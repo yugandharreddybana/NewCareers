@@ -90,4 +90,26 @@ class JobMatchingServiceTest {
 
         assertTrue(matcher.topN(List.of(job), profile, 5).isEmpty());
     }
+
+    @Test
+    void experienceGateRejectsSeniorAndKeepsJuniorForEntryFrontend() {
+        UserProfile profile = new UserProfile();
+        profile.setTargetRoles(new String[]{"Frontend Developer"});
+        profile.setTechStack(new String[]{"React"});
+        profile.setExperienceLevel("Entry");
+
+        Job senior = Job.builder()
+                .title("Senior Frontend Developer")
+                .description("Requires React. Senior engineers only.")
+                .location("Dublin")
+                .build();
+        Job junior = Job.builder()
+                .title("Junior Frontend Developer")
+                .description("Requires React for a junior frontend role.")
+                .location("Dublin")
+                .build();
+
+        assertTrue(matcher.topN(List.of(senior), profile, 5).isEmpty());
+        assertThat(matcher.topN(List.of(junior), profile, 5)).isNotEmpty();
+    }
 }

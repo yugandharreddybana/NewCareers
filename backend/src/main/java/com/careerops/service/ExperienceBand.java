@@ -20,8 +20,9 @@ public final class ExperienceBand {
 
     public static int ofJob(String title, String description) {
         String n = norm(title) + " " + norm(description);
-        if (hasTerm(n, "intern")) return 0;
-        if (hasTerm(n, "junior") || hasTerm(n, "graduate") || hasTerm(n, "entry level") || hasTerm(n, "entry-level")) return 1;
+        if (hasTerm(n, "intern") || hasTerm(n, "internship") || hasTerm(n, "internships")) return 0;
+        if (hasTerm(n, "junior") || hasTerm(n, "juniors") || hasTerm(n, "graduate") || hasTerm(n, "graduates")
+                || hasTerm(n, "entry level") || hasTerm(n, "entry-level")) return 1;
         if (hasTerm(n, "mid-level") || hasTerm(n, "mid level")) return 2;
         if (hasTerm(n, "staff") || hasTerm(n, "principal") || hasTerm(n, "head of")) return 4;
         if (hasTerm(n, "lead")) return 4;
