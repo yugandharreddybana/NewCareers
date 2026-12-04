@@ -202,9 +202,26 @@ public class FirecrawlJobSource implements JobSource {
         listing.setCompany(company);
         listing.setLocation(location);
         listing.setDescription(description);
-        listing.setUrl(JobPostingFingerprint.canonicalPostingUrl(url));
+        listing.setUrl(applyUrl(url));
         listing.setSource(name());
         return listing;
+    }
+
+    /**
+     * Apply URL and dedupe key. LinkedIn {@code /jobs/view/} may use the canonical view URL.
+     * Every other allowed host keeps the original https URL: fragment dropped, query kept.
+     * IrishJobs, Jobs.ie, Indeed, and employer hosts are never rewritten to LinkedIn.
+     */
+    private static String applyUrl(String url) {
+        String trimmed = url.trim();
+        URI uri = URI.create(trimmed);
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        if (hostIs(host, "linkedin.com") && path.startsWith("/jobs/view/")) {
+            return JobPostingFingerprint.canonicalPostingUrl(trimmed);
+        }
+        int hash = trimmed.indexOf('#');
+        return hash >= 0 ? trimmed.substring(0, hash) : trimmed;
     }
 
     private void add(List<JobListing> out, Set<String> seen, JobListing listing) {

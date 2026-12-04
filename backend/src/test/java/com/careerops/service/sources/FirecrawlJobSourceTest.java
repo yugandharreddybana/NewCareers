@@ -133,6 +133,30 @@ class FirecrawlJobSourceTest {
     }
 
     @Test
+    void keepsIndeedJobKeyInApplyUrl() {
+        FakeFirecrawl fake = new FakeFirecrawl();
+        String first = "https://ie.indeed.com/viewjob?jk=abc123def456";
+        String second = "https://ie.indeed.com/viewjob?jk=xyz789uvw012";
+        fake.page(first, REAL_BODY, "Frontend Developer", "Ryanair", "Dublin");
+        fake.page(second, REAL_BODY, "Frontend Developer", "Ryanair", "Dublin");
+        List<JobListing> listings = new FirecrawlJobSource(fake).fetch("Frontend Developer", "Ireland", 2);
+        assertEquals(2, listings.size());
+        assertEquals(first, listings.get(0).getUrl());
+        assertEquals(second, listings.get(1).getUrl());
+    }
+
+    @Test
+    void irishJobsTenDigitIdStaysOnIrishJobs() {
+        FakeFirecrawl fake = new FakeFirecrawl();
+        String url = "https://www.irishjobs.ie/job/1234567890";
+        fake.page(url, REAL_BODY, "Frontend Developer", "Ryanair", "Dublin");
+        List<JobListing> listings = new FirecrawlJobSource(fake).fetch("Frontend Developer", "Ireland", 2);
+        assertEquals(1, listings.size());
+        assertEquals(url, listings.get(0).getUrl());
+        assertFalse(listings.get(0).getUrl().contains("linkedin.com"));
+    }
+
+    @Test
     void dropsLinkedInUnlessJobView() {
         FakeFirecrawl fake = new FakeFirecrawl();
         fake.page("https://www.linkedin.com/jobs/search/?keywords=frontend",
