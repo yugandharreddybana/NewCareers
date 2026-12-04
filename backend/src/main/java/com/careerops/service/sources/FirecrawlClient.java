@@ -21,11 +21,27 @@ import java.util.List;
 import java.util.Optional;
 
 /**
+ * Search and scrape used by {@link FirecrawlJobSource}. Tests fake this instead of
+ * extending {@link FirecrawlClient}, whose constructor needs Spring values.
+ * {@code enabled()} defaults to true; the real client overrides it from the API key.
+ */
+interface FirecrawlApi {
+
+    default boolean enabled() {
+        return true;
+    }
+
+    List<String> searchUrls(String query, int limit);
+
+    Optional<FirecrawlClient.ScrapedPage> scrape(String url);
+}
+
+/**
  * Firecrawl v2 search and scrape. One attempt per call. 401, 402, 429, and 5xx
  * return empty so the ingest loop can move to the next URL.
  */
 @Component
-public class FirecrawlClient {
+public class FirecrawlClient implements FirecrawlApi {
 
     private static final Logger log = LoggerFactory.getLogger(FirecrawlClient.class);
     private static final int TIMEOUT_MS = 20_000;
@@ -48,10 +64,12 @@ public class FirecrawlClient {
                 .build();
     }
 
+    @Override
     public boolean enabled() {
         return apiKey != null && !apiKey.isBlank();
     }
 
+    @Override
     public List<String> searchUrls(String query, int limit) {
         if (!enabled()) {
             return List.of();
@@ -64,6 +82,7 @@ public class FirecrawlClient {
         return post("/v2/search", body).map(FirecrawlClient::urlsFrom).orElse(List.of());
     }
 
+    @Override
     public Optional<ScrapedPage> scrape(String url) {
         if (!enabled() || url == null || url.isBlank()) {
             return Optional.empty();
