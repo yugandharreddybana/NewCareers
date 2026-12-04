@@ -14,6 +14,8 @@ class ExperienceBandTest {
         assertEquals(3, ExperienceBand.ofProfile("Senior"));
         assertEquals(4, ExperienceBand.ofJob("Staff Engineer", "lead a team"));
         assertEquals(-1, ExperienceBand.ofJob("Software Engineer", "build APIs"));
+        assertEquals(-1, ExperienceBand.ofJob("Software Engineer", "internal platform team"));
+        assertEquals(-1, ExperienceBand.ofJob("Engineering Manager", "leadership across squads"));
     }
 
     @Test

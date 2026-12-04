@@ -1,6 +1,7 @@
 package com.careerops.service;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class ExperienceBand {
 
@@ -19,12 +20,12 @@ public final class ExperienceBand {
 
     public static int ofJob(String title, String description) {
         String n = norm(title) + " " + norm(description);
-        if (n.contains("intern")) return 0;
-        if (n.contains("junior") || n.contains("graduate") || n.contains("entry level") || n.contains("entry-level")) return 1;
-        if (n.contains("mid-level") || n.contains("mid level")) return 2;
-        if (n.contains("staff") || n.contains("principal") || n.contains("head of")) return 4;
-        if (n.contains("lead")) return 4;
-        if (n.contains("senior")) return 3;
+        if (hasTerm(n, "intern")) return 0;
+        if (hasTerm(n, "junior") || hasTerm(n, "graduate") || hasTerm(n, "entry level") || hasTerm(n, "entry-level")) return 1;
+        if (hasTerm(n, "mid-level") || hasTerm(n, "mid level")) return 2;
+        if (hasTerm(n, "staff") || hasTerm(n, "principal") || hasTerm(n, "head of")) return 4;
+        if (hasTerm(n, "lead")) return 4;
+        if (hasTerm(n, "senior")) return 3;
         return -1;
     }
 
@@ -41,5 +42,9 @@ public final class ExperienceBand {
 
     private static String norm(String raw) {
         return raw == null ? "" : raw.toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean hasTerm(String text, String term) {
+        return Pattern.compile("\\b" + Pattern.quote(term) + "\\b").matcher(text).find();
     }
 }
