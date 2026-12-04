@@ -135,31 +135,49 @@ public class FirecrawlJobSource implements JobSource {
             }
             String careersUrl = entry.getValue();
             List<Job> jobs = companies.scrape(entry.getKey(), careersUrl);
-            if (jobs == null || jobs.isEmpty()) {
-                if (careersUrl == null || careersUrl.isBlank() || !tried.add(careersUrl)) {
-                    continue;
-                }
-                JobListing listing = fromScrape(careersUrl);
-                if (listing != null && RoleFamily.matches(listing.getTitle(), new String[]{keyword})) {
-                    add(out, seen, listing);
-                }
+            if (keepCompanyRows(keyword, jobs, careersUrl, out, seen)) {
                 continue;
             }
-            for (Job job : jobs) {
-                if (out.size() >= MAX_LISTINGS) {
-                    return;
-                }
-                if (job == null || !RoleFamily.matches(job.getTitle(), new String[]{keyword})) {
-                    continue;
-                }
-                String url = job.getSourceUrl();
-                if (url == null || url.isBlank()) {
-                    url = careersUrl;
-                }
-                add(out, seen, verify(url, null, job.getTitle(), job.getCompany(),
-                        job.getLocation(), job.getDescription()));
+            if (out.size() >= MAX_LISTINGS) {
+                return;
+            }
+            if (careersUrl == null || careersUrl.isBlank() || !tried.add(careersUrl)) {
+                continue;
+            }
+            JobListing listing = fromScrape(careersUrl);
+            if (listing != null && RoleFamily.matches(listing.getTitle(), new String[]{keyword})) {
+                add(out, seen, listing);
             }
         }
+    }
+
+    /** True when a Jsoup row is kept. Empty or all-rejected rows are nothing useful. */
+    private boolean keepCompanyRows(String keyword, List<Job> jobs, String careersUrl,
+                                    List<JobListing> out, Set<String> seen) {
+        if (jobs == null || jobs.isEmpty()) {
+            return false;
+        }
+        boolean kept = false;
+        for (Job job : jobs) {
+            if (out.size() >= MAX_LISTINGS) {
+                break;
+            }
+            if (job == null || !RoleFamily.matches(job.getTitle(), new String[]{keyword})) {
+                continue;
+            }
+            String url = job.getSourceUrl();
+            if (url == null || url.isBlank()) {
+                url = careersUrl;
+            }
+            JobListing listing = verify(url, null, job.getTitle(), job.getCompany(),
+                    job.getLocation(), job.getDescription());
+            if (listing == null) {
+                continue;
+            }
+            kept = true;
+            add(out, seen, listing);
+        }
+        return kept;
     }
 
     private JobListing verify(String url, String markdown, String title, String company,

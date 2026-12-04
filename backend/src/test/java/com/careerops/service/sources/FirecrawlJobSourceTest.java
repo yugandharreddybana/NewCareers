@@ -10,11 +10,13 @@ import org.springframework.web.client.HttpClientErrorException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -94,6 +96,43 @@ class FirecrawlJobSourceTest {
     }
 
     @Test
+    void companyPassScrapesWhenJsoupDescriptionIsEmpty() {
+        FakeFirecrawl fake = new FakeFirecrawl();
+        String emptyCareers = "https://careers.ryanair.com/";
+        String describedCareers = "https://www.aerlingus.com/careers/";
+        String describedPosting = "https://www.aerlingus.com/careers/job/1";
+        String description = "x".repeat(80);
+        fake.scrapeOnly(emptyCareers, REAL_BODY, "Frontend Developer", "Ryanair", "Dublin");
+        FirecrawlJobSource source = new FirecrawlJobSource(fake, (company, url) -> {
+            if ("Ryanair".equals(company) && emptyCareers.equals(url)) {
+                return List.of(Job.builder()
+                        .title("Frontend Developer").company("Ryanair").location("Dublin")
+                        .sourceUrl(emptyCareers).description("").build());
+            }
+            if ("Aer Lingus".equals(company) && describedCareers.equals(url)) {
+                return List.of(Job.builder()
+                        .title("Frontend Developer").company("Aer Lingus").location("Dublin")
+                        .sourceUrl(describedPosting).description(description).build());
+            }
+            return List.of();
+        });
+        List<JobListing> listings = source.fetch("Frontend Developer", "Ireland", 2);
+        assertEquals(1, Collections.frequency(fake.scraped, emptyCareers));
+        assertFalse(fake.scraped.contains(describedCareers));
+        JobListing ryanair = listings.stream()
+                .filter(listing -> "Ryanair".equals(listing.getCompany()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Frontend Developer", ryanair.getTitle());
+        assertEquals(REAL_BODY, ryanair.getDescription());
+        assertEquals(JobPostingFingerprint.canonicalPostingUrl(emptyCareers), ryanair.getUrl());
+        assertTrue(listings.stream().anyMatch(listing ->
+                "Aer Lingus".equals(listing.getCompany())
+                        && description.equals(listing.getDescription())
+                        && JobPostingFingerprint.canonicalPostingUrl(describedPosting).equals(listing.getUrl())));
+    }
+
+    @Test
     void dropsLinkedInUnlessJobView() {
         FakeFirecrawl fake = new FakeFirecrawl();
         fake.page("https://www.linkedin.com/jobs/search/?keywords=frontend",
@@ -113,11 +152,18 @@ class FirecrawlJobSourceTest {
      */
     static final class FakeFirecrawl implements FirecrawlApi {
         private final Map<String, FirecrawlClient.ScrapedPage> pages = new LinkedHashMap<>();
+        private final Set<String> searchable = new LinkedHashSet<>();
         private final Map<String, RuntimeException> errors = new LinkedHashMap<>();
         private final List<String> scraped = new ArrayList<>();
         private int searches;
 
         void page(String url, String markdown, String title, String company, String location) {
+            pages.put(url, new FirecrawlClient.ScrapedPage(markdown, title, company, location, markdown));
+            searchable.add(url);
+        }
+
+        /** Company-pass fallback only. Not returned by search, so the board pass cannot scrape it first. */
+        void scrapeOnly(String url, String markdown, String title, String company, String location) {
             pages.put(url, new FirecrawlClient.ScrapedPage(markdown, title, company, location, markdown));
         }
 
@@ -135,7 +181,7 @@ class FirecrawlJobSourceTest {
             searches++;
             LinkedHashSet<String> urls = new LinkedHashSet<>();
             urls.addAll(errors.keySet());
-            urls.addAll(pages.keySet());
+            urls.addAll(searchable);
             if (limit <= 0) {
                 return List.of();
             }
