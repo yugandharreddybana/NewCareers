@@ -183,6 +183,16 @@ CAREERJET_REFERER=http://localhost:5173/jobs
 
 Without a key, Careerjet is skipped. **Arbeitnow** and **RemoteOK** (no key) still add large free remote/EU feeds alongside Remotive / Jobicy / WeWorkRemotely.
 
+## Firecrawl (optional)
+
+Key from the Firecrawl dashboard. Set `FIRECRAWL_API_KEY` in the repo `.env`, then restart the backend.
+
+```bash
+FIRECRAWL_API_KEY=your_api_key
+```
+
+A blank key means the unified run uses the existing board sources.
+
 ## GDPR & consent (local dev)
 
 | Topic | Detail |
