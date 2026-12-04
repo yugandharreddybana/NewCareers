@@ -18,22 +18,18 @@ import java.util.stream.Collectors;
  * reducing wasted Gemini API calls on irrelevant jobs.
  *
  * Score breakdown (100 points max):
- *   40 pts – tech stack keyword overlap (title + description)
- *   25 pts – role title match (exact = 25, partial = 15)
- *   15 pts – location match (Ireland / Dublin / Remote / Hybrid / IE / UK)
- *   10 pts – salary range compatibility
- *   10 pts – recency bonus (today=10, 3 days=7, week=4)
+ *   35 pts – tech stack keyword overlap (title + description)
+ *   25 pts – exact role family (also a hard gate)
+ *   15 pts – experience band (15 same, 8 adjacent or unstated)
+ *   10 pts – location match
+ *   7 pts – salary range compatibility (3 if unlisted)
+ *   5 pts – recency bonus (today=5, 3 days=3, week=1)
  */
 @Service
 public class JobMatchingService {
 
     public record ScoredJob(Job job, int score, List<String> matchedTerms, List<String> reasons) {}
 
-    // 3.041 — Location terms that earn full 15-pt location score
-    private static final Set<String> LOCATION_MATCH_TOKENS = Set.of(
-        "dublin", "ireland", "remote", "hybrid", "worldwide", "anywhere",
-        "global", "ie", "uk", "london", "belfast", "wfh"
-    );
     private final Clock clock;
 
     public JobMatchingService(Clock clock) {
@@ -83,16 +79,30 @@ public class JobMatchingService {
     }
 
     private ScoredJob score(Job job, UserProfile profile) {
+        if (!RoleFamily.matches(job.getTitle(), profile.getTargetRoles())) {
+            return new ScoredJob(job, 0, List.of(), List.of());
+        }
+        int userBand = ExperienceBand.ofProfile(profile.getExperienceLevel());
+        int jobBand = ExperienceBand.ofJob(job.getTitle(), job.getDescription());
+        if (!ExperienceBand.compatible(userBand, jobBand)) {
+            return new ScoredJob(job, 0, List.of(), List.of());
+        }
+
         int           points  = 0;
         List<String>  matched = new ArrayList<>();
         List<String>  reasons = new ArrayList<>();
 
+        points += ExperienceBand.points(userBand, jobBand);
+        reasons.add("Experience band " + userBand + " vs " + jobBand);
+        points += 25;
+        reasons.add("Exact role family match");
+
         String haystack = ((job.getTitle()       == null ? "" : job.getTitle()) + " "
                         + (job.getDescription()  == null ? "" : job.getDescription())).toLowerCase();
 
-        // ── 1. Tech stack (40 pts) ────────────────────────────────────────────
-        // 3.040 — Filter blanks to avoid divide-by-zero or skewed scoring
-        String[] stack = profile.getTechStack() == null ? new String[0] : 
+        // ── 1. Tech stack (35 pts) ────────────────────────────────────────────
+        // Filter blanks to avoid divide-by-zero or skewed scoring
+        String[] stack = profile.getTechStack() == null ? new String[0] :
                         Arrays.stream(profile.getTechStack())
                               .filter(s -> s != null && !s.isBlank())
                               .toArray(String[]::new);
@@ -106,71 +116,47 @@ public class JobMatchingService {
                     stackHits++;
                 }
             }
-            int stackScore = Math.min(40, (stackHits * 40) / stack.length);
-            points += stackScore;
-            if (stackHits > 0)
-                reasons.add(stackHits + "/" + stack.length + " stack keywords matched");
-        }
-
-        // ── 2. Role title match (25 pts) ─────────────────────────────────────
-        if (profile.getTargetRoles() != null) {
-            String jobTitle = job.getTitle() == null ? "" : job.getTitle().toLowerCase();
-            for (String role : profile.getTargetRoles()) {
-                if (role == null || role.isBlank()) continue;
-                String[] roleParts = Arrays.stream(role.toLowerCase().split("\\s+"))
-                        .filter(p -> !p.isBlank()).toArray(String[]::new);
-                if (roleParts.length == 0) continue;
-
-                long roleHits = Arrays.stream(roleParts).filter(jobTitle::contains).count();
-                if (roleHits == roleParts.length) {
-                    points += 25;
-                    reasons.add("Exact role match: " + role);
-                    break;
-                } else if (roleHits >= Math.ceil(roleParts.length / 2.0)) {
-                    points += 15;
-                    reasons.add("Partial role match: " + role);
-                    break;
-                }
+            if (stackHits == 0) {
+                return new ScoredJob(job, 0, List.of(), List.of());
             }
+            int stackScore = Math.min(35, (stackHits * 35) / stack.length);
+            points += stackScore;
+            reasons.add(stackHits + "/" + stack.length + " stack keywords matched");
         }
 
-        // ── 3. Location (15 pts) ──────────────────────────────────────────────
+        // ── 3. Location (10 pts, exact hit folded in) ─────────────────────────
         String locStr = job.getLocation() == null ? "" : job.getLocation().toLowerCase();
         boolean locationMatch = JobDeliveryFilters.isLocationMatch(locStr, profile);
-
-        if (locationMatch) {
-            points += 15;
-            reasons.add("Location compatible");
-        } else if (locStr.isBlank() || locStr.contains("unknown") || locStr.contains("not specified")) {
-            points += 5;  // neutral — don't penalise unlisted location
-        }
-        
-        // If the user's own location is set, boost exact match
+        boolean exactLocation = false;
         if (profile.getLocation() != null && !profile.getLocation().isBlank()) {
-            String userLoc = profile.getLocation().toLowerCase();
-            if (locStr.contains(userLoc)) {
-                points += 5;
-                reasons.add("Exact location match");
-            }
+            exactLocation = locStr.contains(profile.getLocation().toLowerCase(Locale.ROOT));
         }
 
-        // ── 4. Salary (10 pts) ────────────────────────────────────────────────
+        if (locationMatch || exactLocation) {
+            points += 10;
+            if (locationMatch) reasons.add("Location compatible");
+            if (exactLocation) reasons.add("Exact location match");
+        } else if (locStr.isBlank() || locStr.contains("unknown") || locStr.contains("not specified")) {
+            points += 5;
+        }
+
+        // ── 4. Salary (7 pts, 3 if unlisted, 0 if max is below salaryMin) ────
         if (profile.getSalaryMin() != null && job.getSalaryMax() != null && job.getSalaryMax() > 0) {
             if (job.getSalaryMax() >= profile.getSalaryMin()) {
-                points += 10;
+                points += 7;
                 reasons.add("Salary compatible");
             }
         } else {
-            points += 5; // not listed → neutral
+            points += 3;
         }
 
-        // ── 5. Recency (10 pts) ───────────────────────────────────────────────
+        // ── 5. Recency (5 pts) ────────────────────────────────────────────────
         if (job.getPostedAt() != null) {
             long now = Instant.now(clock).toEpochMilli();
             long hoursOld = (now - job.getPostedAt().toEpochMilli()) / 3_600_000L;
-            if      (hoursOld <= 24)  { points += 10; reasons.add("Posted today"); }
-            else if (hoursOld <= 72)  { points +=  7; reasons.add("Posted last 3 days"); }
-            else if (hoursOld <= 168) { points +=  4; reasons.add("Posted this week"); }
+            if      (hoursOld <= 24)  { points += 5; reasons.add("Posted today"); }
+            else if (hoursOld <= 72)  { points += 3; reasons.add("Posted last 3 days"); }
+            else if (hoursOld <= 168) { points += 1; reasons.add("Posted this week"); }
         }
 
         return new ScoredJob(job, Math.min(100, points), matched, reasons);

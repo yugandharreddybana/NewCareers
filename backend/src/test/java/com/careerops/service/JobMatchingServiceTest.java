@@ -8,9 +8,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(MockitoExtension.class)
 class JobMatchingServiceTest {
@@ -20,6 +22,8 @@ class JobMatchingServiceTest {
 
     @InjectMocks
     private JobMatchingService service;
+
+    private final JobMatchingService matcher = new JobMatchingService(Clock.systemUTC());
 
     @Test
     @DisplayName("topN — exact tech overlap filters and returns top jobs")
@@ -50,7 +54,7 @@ class JobMatchingServiceTest {
     void topN_excludesLocationOnlyMatches() {
         UserProfile profile = new UserProfile();
         profile.setTechStack(new String[]{"React"});
-        profile.setTargetRoles(new String[]{"Software Engineer"});
+        profile.setTargetRoles(new String[]{"Frontend Developer"});
 
         Job irelandOnly = Job.builder()
                 .title("Retail Store Manager")
@@ -58,7 +62,7 @@ class JobMatchingServiceTest {
                 .location("Dublin, Ireland")
                 .build();
         Job relevant = Job.builder()
-                .title("Software Engineer")
+                .title("Frontend Developer")
                 .description("React developer for product team")
                 .location("Dublin, Ireland")
                 .build();
@@ -67,6 +71,23 @@ class JobMatchingServiceTest {
                 service.topN(List.of(irelandOnly, relevant), profile, 5);
 
         assertThat(matches).hasSize(1);
-        assertThat(matches.get(0).job().getTitle()).isEqualTo("Software Engineer");
+        assertThat(matches.get(0).job().getTitle()).isEqualTo("Frontend Developer");
+    }
+
+    @Test
+    void dropsFamilyMismatchAndSeniorityGap() {
+        UserProfile profile = new UserProfile();
+        profile.setTargetRoles(new String[]{"Frontend Developer"});
+        profile.setTechStack(new String[]{"React"});
+        profile.setExperienceLevel("Entry");
+        profile.setLocation("Dublin");
+
+        Job job = new Job();
+        job.setTitle("Staff Backend Engineer");
+        job.setDescription("Java and Spring. Eight years required. Lead the platform team.");
+        job.setLocation("Dublin");
+        job.setCompany("Aer Lingus");
+
+        assertTrue(matcher.topN(List.of(job), profile, 5).isEmpty());
     }
 }
