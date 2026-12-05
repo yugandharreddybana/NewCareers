@@ -25,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -153,6 +154,37 @@ class UnifiedJobIngestServiceTest {
         UnifiedJobIngestService.IngestResult capped = newService().run();
         assertEquals(10, capped.fetched());
         assertEquals(10, capped.inserted());
+    }
+
+    @Test
+    void twoIndeedJobKeysInsertTwoJobs() {
+        when(profiles.findAllByOnboardedTrue()).thenReturn(List.of(profile("Frontend Developer")));
+        when(firecrawl.isEnabled()).thenReturn(true);
+        String first = "https://ie.indeed.com/viewjob?jk=abc123";
+        String second = "https://ie.indeed.com/viewjob?jk=def456";
+        when(firecrawl.fetch(anyString(), anyString(), anyInt())).thenReturn(List.of(
+                listing("Frontend Developer", "Ryanair", first, "Firecrawl"),
+                listing("Frontend Developer", "Ryanair", second, "Firecrawl")));
+
+        Map<String, Job> stored = new LinkedHashMap<>();
+        when(jobs.findByFingerprint(anyString())).thenAnswer(inv ->
+                Optional.ofNullable(stored.get(inv.getArgument(0, String.class))));
+        when(jobs.save(any(Job.class))).thenAnswer(inv -> {
+            Job job = inv.getArgument(0);
+            stored.put(job.getFingerprint(), job);
+            return job;
+        });
+
+        UnifiedJobIngestService.IngestResult result = newService().run();
+
+        assertEquals(2, result.inserted());
+        ArgumentCaptor<Job> saved = ArgumentCaptor.forClass(Job.class);
+        verify(jobs, times(2)).save(saved.capture());
+        assertEquals(first, saved.getAllValues().get(0).getSourceUrl());
+        assertEquals(second, saved.getAllValues().get(1).getSourceUrl());
+        assertNotEquals(
+                saved.getAllValues().get(0).getFingerprint(),
+                saved.getAllValues().get(1).getFingerprint());
     }
 
     private UnifiedJobIngestService newService() {

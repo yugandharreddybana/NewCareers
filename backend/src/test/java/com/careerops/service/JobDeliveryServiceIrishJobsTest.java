@@ -81,13 +81,13 @@ class JobDeliveryServiceIrishJobsTest {
         when(limits.remaining(userId)).thenReturn(1);
         when(limits.getCount(userId)).thenReturn(0);
         when(limits.maxForUser(userId)).thenReturn(5);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of());
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of());
         when(matcher.topN(any(), eq(profile), anyInt())).thenReturn(List.of());
 
         var summary = delivery.deliverFromIrishJobs(userId, 10);
 
         assertThat(summary.delivered()).isZero();
-        verify(cachedJobPool).loadCandidates(profile, 50);
+        verify(cachedJobPool).loadCandidates(profile, 500);
         verify(irishJobs, never()).fetch(any());
         verify(irishJobs, never()).hasBudget();
         verify(scrape, never()).fetchRaw(any());

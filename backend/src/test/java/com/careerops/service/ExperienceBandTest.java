@@ -13,6 +13,8 @@ class ExperienceBandTest {
         assertEquals(1, ExperienceBand.ofProfile("Entry"));
         assertEquals(3, ExperienceBand.ofProfile("Senior"));
         assertEquals(4, ExperienceBand.ofJob("Staff Engineer", "lead a team"));
+        assertEquals(-1, ExperienceBand.ofJob("Software Engineer", "you will lead a team"));
+        assertEquals(-1, ExperienceBand.ofJob("Software Engineer", "the staff and principal report to the head of engineering"));
         assertEquals(-1, ExperienceBand.ofJob("Software Engineer", "build APIs"));
         assertEquals(-1, ExperienceBand.ofJob("Software Engineer", "internal platform team"));
         assertEquals(-1, ExperienceBand.ofJob("Engineering Manager", "leadership across squads"));

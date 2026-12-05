@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -27,6 +28,9 @@ public class FirecrawlJobSource implements JobSource {
 
     private static final Logger log = LoggerFactory.getLogger(FirecrawlJobSource.class);
     private static final int MAX_LISTINGS = 10;
+    private static final int MAX_COMPANY_SCRAPES = 8;
+    private static final List<String> COMPANY_SCRAPE_FIRST = List.of(
+            "Ryanair", "Aer Lingus", "DAA", "Avolon", "SMBC Aviation");
     private static final String[] SITE_LIMITS = {
             "site:irishjobs.ie",
             "site:www.jobs.ie",
@@ -129,7 +133,8 @@ public class FirecrawlJobSource implements JobSource {
     }
 
     private void companyPass(String keyword, List<JobListing> out, Set<String> seen, Set<String> tried) {
-        for (var entry : JsoupCompanySource.careerPages().entrySet()) {
+        int companyScrapes = 0;
+        for (var entry : orderedCareerPages()) {
             if (out.size() >= MAX_LISTINGS) {
                 return;
             }
@@ -141,14 +146,37 @@ public class FirecrawlJobSource implements JobSource {
             if (out.size() >= MAX_LISTINGS) {
                 return;
             }
+            if (companyScrapes >= MAX_COMPANY_SCRAPES) {
+                continue;
+            }
             if (careersUrl == null || careersUrl.isBlank() || !tried.add(careersUrl)) {
                 continue;
             }
+            companyScrapes++;
             JobListing listing = fromScrape(careersUrl);
             if (listing != null && RoleFamily.matches(listing.getTitle(), new String[]{keyword})) {
                 add(out, seen, listing);
             }
         }
+    }
+
+    /** Priority employers first, then the rest of the career-page map. */
+    private static List<Map.Entry<String, String>> orderedCareerPages() {
+        Map<String, String> pages = JsoupCompanySource.careerPages();
+        List<Map.Entry<String, String>> ordered = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (String name : COMPANY_SCRAPE_FIRST) {
+            String url = pages.get(name);
+            if (url != null && seen.add(name)) {
+                ordered.add(Map.entry(name, url));
+            }
+        }
+        for (Map.Entry<String, String> entry : pages.entrySet()) {
+            if (seen.add(entry.getKey())) {
+                ordered.add(entry);
+            }
+        }
+        return ordered;
     }
 
     /** True when a Jsoup row is kept. Empty or all-rejected rows are nothing useful. */

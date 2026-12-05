@@ -112,4 +112,22 @@ class JobMatchingServiceTest {
         assertTrue(matcher.topN(List.of(senior), profile, 5).isEmpty());
         assertThat(matcher.topN(List.of(junior), profile, 5)).isNotEmpty();
     }
+
+    @Test
+    void topN_keepsRoleMatchWhenTechStackIsEmpty() {
+        UserProfile profile = new UserProfile();
+        profile.setTargetRoles(new String[]{"Frontend Developer"});
+        profile.setTechStack(null);
+        profile.setExperienceLevel("Mid");
+        profile.setLocation("Dublin");
+
+        Job job = Job.builder()
+                .title("Mid Frontend Developer")
+                .company("Ryanair")
+                .location("Dublin")
+                .description("Mid Frontend Developer in Dublin. Build the product UI with the design team and ship the booking site for passengers across Ireland.")
+                .build();
+
+        assertThat(matcher.topN(List.of(job), profile, 5)).isNotEmpty();
+    }
 }

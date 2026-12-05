@@ -9,7 +9,6 @@ import com.careerops.repository.UserProfileRepository;
 import com.careerops.service.sources.*;
 import com.careerops.service.sources.company.CompanyCareerSource;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -96,15 +94,16 @@ class JobDeliveryServiceOnboardingCachedTest {
 
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(cvService.activeCvText(userId)).thenReturn("Java developer CV");
-        when(userJobs.countByUserIdAndDeletedAtIsNull(userId)).thenReturn(0L);
+        when(limits.remaining(userId)).thenReturn(5);
         when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of(job));
-        when(dedup.dedupForPipelineDelivery(userId, List.of(job))).thenReturn(List.of());
-        when(matcher.topN(any(), eq(profile), anyInt())).thenReturn(List.of());
+        when(matcher.topN(any(), eq(profile), eq(1))).thenReturn(List.of());
 
         delivery.deliverForOnboarding(userId, 10, 3, p -> {});
 
         verify(cachedJobPool).loadCandidates(profile, 500);
         verify(scrape, never()).fetchRaw(any());
+        verify(nvidia, never()).generateJson(anyString(), anyString(), any(), anyString());
+        verify(prompts, never()).buildFullSystemPrompt(anyString());
     }
 
     @Test
@@ -112,37 +111,27 @@ class JobDeliveryServiceOnboardingCachedTest {
         UserProfile profile = onboardedProfile();
         Job job = sampleJob("Full Stack Developer", "Acme");
         job.setLocation("Dublin, Ireland");
-        job.setFingerprint("fp-" + job.getId());
-
-        ObjectNode aiJson = mapper.createObjectNode();
-        aiJson.put("matchPercent", 85);
-        aiJson.put("overallScore", 85);
 
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(cvService.activeCvText(userId)).thenReturn("Java developer CV");
-        when(userJobs.countByUserIdAndDeletedAtIsNull(userId)).thenReturn(0L);
+        when(limits.remaining(userId)).thenReturn(5);
         when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of(job));
-        when(dedup.dedupForPipelineDelivery(userId, List.of(job))).thenReturn(List.of(job));
-        when(matcher.topN(any(), eq(profile), anyInt()))
+        when(matcher.topN(any(), eq(profile), eq(1)))
             .thenReturn(List.of(new JobMatchingService.ScoredJob(job, 80, List.of("Java"), List.of("role match"))));
-        when(prompts.buildFullSystemPrompt("evaluate")).thenReturn("system");
-        when(nvidia.generateJson(anyString(), anyString(), eq(userId), eq("job-match"))).thenReturn(aiJson);
-        when(evaluationValidator.normalizeOrPartial(eq(aiJson), anyString()))
-            .thenReturn(new EvaluationReportValidator.NormalizationResult(aiJson, true, null));
-        when(evaluationEnrichment.ensureComplete(eq(userId), eq(job), eq(profile), anyString(), eq(aiJson), anyString()))
-            .thenReturn(aiJson);
         when(userJobs.findByUserIdAndJobId(userId, job.getId())).thenReturn(Optional.empty());
         when(userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(userId, job.getId())).thenReturn(Optional.empty());
 
         ArgumentCaptor<UserJob> saved = ArgumentCaptor.forClass(UserJob.class);
         when(userJobs.save(saved.capture())).thenAnswer(inv -> inv.getArgument(0));
 
-        int evaluated = delivery.deliverForOnboarding(userId, 10, 3, p -> {});
+        int stored = delivery.deliverForOnboarding(userId, 10, 3, p -> {});
 
-        assertThat(evaluated).isEqualTo(1);
-        assertThat(saved.getValue().getScoreBreakdown()).isNotNull();
-        assertThat(saved.getValue().getMatchPercent()).isEqualTo(85);
-        verify(nvidia).generateJson(anyString(), anyString(), eq(userId), eq("job-match"));
+        assertThat(stored).isEqualTo(1);
+        assertThat(saved.getValue().getScoreBreakdown().path("source").asText()).isEqualTo("heuristic");
+        assertThat(saved.getValue().getMatchPercent()).isEqualTo(80);
+        verify(cachedJobPool).loadCandidates(profile, 500);
+        verify(nvidia, never()).generateJson(anyString(), anyString(), any(), anyString());
+        verify(prompts, never()).buildFullSystemPrompt(anyString());
         verify(scrape, never()).fetchRaw(any());
     }
 
@@ -152,20 +141,16 @@ class JobDeliveryServiceOnboardingCachedTest {
 
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(cvService.activeCvText(userId)).thenReturn("CV");
-        when(userJobs.countByUserIdAndDeletedAtIsNull(userId)).thenReturn(0L);
+        when(limits.remaining(userId)).thenReturn(5);
         when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of());
-        when(dedup.dedupForPipelineDelivery(userId, List.of())).thenReturn(List.of());
-        when(matcher.topN(any(), eq(profile), anyInt())).thenReturn(List.of());
+        when(matcher.topN(any(), eq(profile), eq(0))).thenReturn(List.of());
 
-        AtomicInteger terminalStage = new AtomicInteger();
-        delivery.deliverForOnboarding(userId, 10, 3, progress -> {
-            if (progress.stage() == com.careerops.dto.OnboardingDeliveryDtos.Stage.failed) {
-                terminalStage.incrementAndGet();
-            }
-        });
+        int stored = delivery.deliverForOnboarding(userId, 10, 3, progress -> {});
 
+        assertThat(stored).isZero();
+        verify(cachedJobPool).loadCandidates(profile, 500);
         verify(scrape, never()).fetchRaw(any());
-        assertThat(terminalStage.get()).isEqualTo(1);
+        verify(nvidia, never()).generateJson(anyString(), anyString(), any(), anyString());
     }
 
     @Test
@@ -177,13 +162,13 @@ class JobDeliveryServiceOnboardingCachedTest {
         when(limits.remaining(userId)).thenReturn(5);
         when(limits.getCount(userId)).thenReturn(0);
         when(limits.maxForUser(userId)).thenReturn(5);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(job));
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of(job));
         when(matcher.topN(any(), eq(profile), eq(1))).thenReturn(List.of());
 
         delivery.deliver(userId, 5);
 
         verify(scrape, never()).fetchRaw(any());
-        verify(cachedJobPool).loadCandidates(profile, 50);
+        verify(cachedJobPool).loadCandidates(profile, 500);
     }
 
     @Test

@@ -110,7 +110,7 @@ class JobDeliveryServiceFetchScoreTest {
         when(limits.remaining(userId)).thenReturn(2);
         when(limits.getCount(userId)).thenReturn(0);
         when(limits.maxForUser(userId)).thenReturn(5);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(job));
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of(job));
         when(matcher.topN(any(), eq(profile), eq(1))).thenReturn(List.of(
             new JobMatchingService.ScoredJob(job, 72, List.of("Java"), List.of())));
         when(userJobs.findByUserIdAndJobId(eq(userId), any())).thenReturn(Optional.empty());
@@ -122,7 +122,7 @@ class JobDeliveryServiceFetchScoreTest {
 
         org.mockito.Mockito.verifyNoInteractions(scrape);
         assertThat(summary.delivered()).isEqualTo(1);
-        verify(cachedJobPool).loadCandidates(profile, 50);
+        verify(cachedJobPool).loadCandidates(profile, 500);
     }
 
     @Test
@@ -131,7 +131,7 @@ class JobDeliveryServiceFetchScoreTest {
         Job job = sampleJob("Backend Engineer", "Acme Corp");
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(limits.remaining(userId)).thenReturn(2);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(job));
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of(job));
         when(matcher.topN(any(), eq(profile), eq(1)))
             .thenReturn(List.of(new JobMatchingService.ScoredJob(job, 72, List.of("Java"), List.of())));
         when(userJobs.findByUserIdAndJobId(userId, job.getId())).thenReturn(Optional.empty());
@@ -185,7 +185,7 @@ class JobDeliveryServiceFetchScoreTest {
         Job low = sampleJob("Intern", "Other");
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(limits.remaining(userId)).thenReturn(2);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(keep, low));
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of(keep, low));
         when(matcher.topN(any(), eq(profile), eq(2))).thenReturn(List.of(
             new JobMatchingService.ScoredJob(low, 10, List.of(), List.of()),
             new JobMatchingService.ScoredJob(keep, 72, List.of("Java"), List.of())));
@@ -203,7 +203,7 @@ class JobDeliveryServiceFetchScoreTest {
         assertThat(saved.getValue().getMatchPercent()).isEqualTo(72);
         assertThat(saved.getValue().getJobId()).isEqualTo(keep.getId());
         assertHeuristicBreakdown(saved.getValue().getScoreBreakdown(), 72);
-        verify(cachedJobPool).loadCandidates(profile, 50);
+        verify(cachedJobPool).loadCandidates(profile, 500);
         org.mockito.Mockito.verifyNoInteractions(parallelEval);
         verify(scrape, never()).fetchRaw(any());
     }
@@ -216,7 +216,7 @@ class JobDeliveryServiceFetchScoreTest {
         List<Job> pool = List.of(belowMin, qualifying);
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(limits.remaining(userId)).thenReturn(1);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(pool);
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(pool);
         when(matcher.topN(any(), eq(profile), anyInt())).thenAnswer(inv -> {
             int limit = inv.getArgument(2);
             JobMatchingService.ScoredJob low =
@@ -264,7 +264,7 @@ class JobDeliveryServiceFetchScoreTest {
         when(limits.remaining(userId)).thenReturn(10);
         when(limits.getCount(userId)).thenReturn(0);
         when(limits.maxForUser(userId)).thenReturn(20);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(pool);
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(pool);
         when(matcher.topN(any(), eq(profile), eq(pool.size()))).thenReturn(List.of(
             new JobMatchingService.ScoredJob(first, 80, List.of("Java"), List.of()),
             new JobMatchingService.ScoredJob(second, 74, List.of("Java"), List.of())));
@@ -291,7 +291,7 @@ class JobDeliveryServiceFetchScoreTest {
         List<Job> pool = List.of(first, second);
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(limits.remaining(userId)).thenReturn(10);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(pool);
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(pool);
         when(matcher.topN(any(), eq(profile), eq(pool.size()))).thenReturn(List.of(
             new JobMatchingService.ScoredJob(first, 80, List.of("Java"), List.of()),
             new JobMatchingService.ScoredJob(second, 74, List.of("Java"), List.of())));
@@ -330,7 +330,7 @@ class JobDeliveryServiceFetchScoreTest {
             .build();
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(limits.remaining(userId)).thenReturn(4);
-        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(job));
+        when(cachedJobPool.loadCandidates(profile, 500)).thenReturn(List.of(job));
         when(matcher.topN(any(), eq(profile), eq(1))).thenReturn(List.of(
             new JobMatchingService.ScoredJob(job, 72, List.of("Java"), List.of())));
         when(userJobs.findByUserIdAndJobId(userId, job.getId()))

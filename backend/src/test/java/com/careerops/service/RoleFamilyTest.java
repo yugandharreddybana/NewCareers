@@ -26,4 +26,11 @@ class RoleFamilyTest {
         assertFalse(RoleFamily.matches("Frontend Developer", new String[]{"Full Stack Developer"}));
         assertTrue(RoleFamily.matches("Full-Stack Engineer", new String[]{"Full Stack Developer"}));
     }
+
+    @Test
+    void stopWordTargetMatchesWhenEveryTokenIsInTheTitle() {
+        assertTrue(RoleFamily.matches("Software Engineer", new String[]{"Software Engineer"}));
+        assertTrue(RoleFamily.matches("Senior Software Engineer", new String[]{"Software Engineer"}));
+        assertFalse(RoleFamily.matches("Frontend Developer", new String[]{"Software Engineer"}));
+    }
 }

@@ -95,7 +95,7 @@ public class JobMatchingService {
         points += ExperienceBand.points(userBand, jobBand);
         reasons.add("Experience band " + userBand + " vs " + jobBand);
         points += 25;
-        reasons.add("Exact role family match");
+        reasons.add("Exact role match");
 
         String haystack = ((job.getTitle()       == null ? "" : job.getTitle()) + " "
                         + (job.getDescription()  == null ? "" : job.getDescription())).toLowerCase();

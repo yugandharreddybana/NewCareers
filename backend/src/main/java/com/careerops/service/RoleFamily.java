@@ -43,12 +43,21 @@ public final class RoleFamily {
         String title = norm(jobTitle);
         String[] parts = norm(role).split(" ");
         int significant = 0;
+        int tokens = 0;
         for (String part : parts) {
-            if (part.isBlank() || STOP.contains(part)) continue;
+            if (part.isBlank()) continue;
+            tokens++;
+            if (STOP.contains(part)) continue;
             significant++;
             if (!title.contains(part)) return false;
         }
-        return significant > 0;
+        if (significant > 0) return true;
+        if (tokens == 0) return false;
+        for (String part : parts) {
+            if (part.isBlank()) continue;
+            if (!title.contains(part)) return false;
+        }
+        return true;
     }
 
     private static String norm(String raw) {

@@ -170,6 +170,16 @@ class FirecrawlJobSourceTest {
         assertEquals("https://www.linkedin.com/jobs/view/12345678", listings.get(0).getUrl());
     }
 
+    @Test
+    void companyPassDoesNotFirecrawlANinthCompanyPage() {
+        FakeFirecrawl fake = new FakeFirecrawl();
+        new FirecrawlJobSource(fake, (company, url) -> List.of())
+                .fetch("Frontend Developer", "Ireland", 2);
+        assertEquals(8, fake.scraped.size());
+        assertTrue(fake.scraped.contains("https://careers.ryanair.com/"));
+        assertFalse(fake.scraped.contains("https://jobs.apple.com/en-ie/search#&t=1&so=&l=Dublin"));
+    }
+
     /**
      * Package stand-in for {@link FirecrawlApi}. The body string is both markdown
      * (login-wall scan) and the JSON description, matching the brief's five-arg fixture.

@@ -5,6 +5,7 @@ import com.careerops.model.JobListing;
 import com.careerops.model.UserProfile;
 import com.careerops.repository.JobRepository;
 import com.careerops.repository.UserProfileRepository;
+import com.careerops.service.sources.FingerprintUtil;
 import com.careerops.service.sources.FirecrawlJobSource;
 import com.careerops.service.sources.IndeedRssSource;
 import com.careerops.service.sources.IrishJobsSource;
@@ -12,10 +13,12 @@ import com.careerops.service.sources.JobPostingFingerprint;
 import com.careerops.service.sources.JobsIeSource;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -98,7 +101,46 @@ public class UnifiedJobIngestService {
         if (url.isBlank()) {
             return listing.getTitle() + "|" + listing.getCompany();
         }
-        return JobPostingFingerprint.canonicalPostingUrl(url);
+        return postingIdentity(url);
+    }
+
+    /**
+     * Indeed view URLs differ only by {@code jk}. canonicalPostingUrl drops the query,
+     * so the key is appended for this ingest only. The stored source URL is unchanged.
+     */
+    private static String postingIdentity(String url) {
+        String key = indeedJobKey(url);
+        String canonical = JobPostingFingerprint.canonicalPostingUrl(url);
+        return key == null ? canonical : canonical + "?jk=" + key;
+    }
+
+    private static String indeedJobKey(String url) {
+        if (url == null || url.isBlank()) {
+            return null;
+        }
+        try {
+            URI uri = URI.create(url.trim());
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+            if (!"indeed.com".equals(host) && !"ie.indeed.com".equals(host)) {
+                return null;
+            }
+            String query = uri.getRawQuery();
+            if (query == null || query.isBlank()) {
+                return null;
+            }
+            for (String part : query.split("&")) {
+                int eq = part.indexOf('=');
+                String name = eq >= 0 ? part.substring(0, eq) : part;
+                if (!"jk".equals(name)) {
+                    continue;
+                }
+                String value = eq >= 0 ? part.substring(eq + 1) : "";
+                return value.isBlank() ? null : value;
+            }
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+        return null;
     }
 
     private static List<JobListing> cap(List<JobListing> listings) {
@@ -116,7 +158,7 @@ public class UnifiedJobIngestService {
             return false;
         }
         String url = listing.getUrl() != null ? listing.getUrl() : "";
-        String fingerprint = JobPostingFingerprint.fingerprint(listing.getTitle(), listing.getCompany(), url);
+        String fingerprint = ingestFingerprint(listing.getTitle(), listing.getCompany(), url);
         if (jobs.findByFingerprint(fingerprint).isPresent()) {
             return false;
         }
@@ -132,6 +174,15 @@ public class UnifiedJobIngestService {
                 .fingerprint(fingerprint)
                 .build());
         return true;
+    }
+
+    private static String ingestFingerprint(String title, String company, String url) {
+        if (indeedJobKey(url) == null) {
+            return JobPostingFingerprint.fingerprint(title, company, url);
+        }
+        String t = title == null ? "" : title.trim();
+        String c = company == null ? "" : company.trim();
+        return FingerprintUtil.fingerprint(t, c, postingIdentity(url));
     }
 
     public record IngestResult(int roles, int fetched, int inserted) {}

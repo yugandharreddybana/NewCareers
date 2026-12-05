@@ -19,14 +19,15 @@ public final class ExperienceBand {
     }
 
     public static int ofJob(String title, String description) {
-        String n = norm(title) + " " + norm(description);
-        if (hasTerm(n, "intern") || hasTerm(n, "internship") || hasTerm(n, "internships")) return 0;
-        if (hasTerm(n, "junior") || hasTerm(n, "juniors") || hasTerm(n, "graduate") || hasTerm(n, "graduates")
-                || hasTerm(n, "entry level") || hasTerm(n, "entry-level")) return 1;
-        if (hasTerm(n, "mid-level") || hasTerm(n, "mid level")) return 2;
-        if (hasTerm(n, "staff") || hasTerm(n, "principal") || hasTerm(n, "head of")) return 4;
-        if (hasTerm(n, "lead")) return 4;
-        if (hasTerm(n, "senior")) return 3;
+        String both = norm(title) + " " + norm(description);
+        String titled = norm(title);
+        if (hasTerm(both, "intern") || hasTerm(both, "internship") || hasTerm(both, "internships")) return 0;
+        if (hasTerm(both, "junior") || hasTerm(both, "juniors") || hasTerm(both, "graduate") || hasTerm(both, "graduates")
+                || hasTerm(both, "entry level") || hasTerm(both, "entry-level")) return 1;
+        if (hasTerm(both, "mid-level") || hasTerm(both, "mid level")) return 2;
+        if (hasTerm(titled, "staff") || hasTerm(titled, "principal") || hasTerm(titled, "head of")
+                || hasTerm(titled, "lead")) return 4;
+        if (hasTerm(both, "senior")) return 3;
         return -1;
     }
 

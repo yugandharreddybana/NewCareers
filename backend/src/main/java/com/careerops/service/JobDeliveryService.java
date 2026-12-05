@@ -314,7 +314,7 @@ public class JobDeliveryService {
                 .orElseThrow(() -> new RuntimeException("Profile not found: " + userId));
         int cap = Math.min(maxInserts, limits.remaining(userId));
         if (cap <= 0) return 0;
-        List<Job> pool = cachedJobPool.loadCandidates(profile, 50);
+        List<Job> pool = cachedJobPool.loadCandidates(profile, 500);
         List<JobMatchingService.ScoredJob> ranked = matcher.topN(pool, profile, pool.size());
         int stored = 0;
         for (JobMatchingService.ScoredJob candidate : ranked) {
@@ -473,19 +473,7 @@ public class JobDeliveryService {
         if (cvService.activeCvText(userId).isBlank())
             throw new ApiException(HttpStatus.BAD_REQUEST, "Upload your CV before job matching");
 
-        boolean cachedPath = willUseCachedPoolForOnboarding(userId);
-        List<Job> raw;
-        if (cachedPath) {
-            raw = cachedJobPool.loadCandidates(p, cachedPoolFetchCap);
-            log.info("Onboarding user {} cached pool: {} candidates", userId, raw.size());
-        } else if (isFirstDelivery(userId)) {
-            // Empty pipeline with the cached pool disabled: assign, do not scrape.
-            return assignFromPool(userId);
-        } else {
-            raw = applyDeliveryFilters(scrape.fetchRaw(p), p);
-            logSourceMix(userId, raw);
-        }
-        return deliverForOnboardingFromPool(userId, p, raw, targetCount, minRequired, onProgress, cachedPath);
+        return assignFromPool(userId);
     }
 
     private int deliverForOnboardingFromPool(
