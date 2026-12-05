@@ -168,39 +168,32 @@ public class JobDeliveryService {
     }
 
     /**
-     * Unified live fetch: tries sources in profile-preference order.
-     * Uses structured local scoring (not evaluateDeep) so the request finishes within the HTTP timeout.
+     * Assigns from the shared pool and returns one card from the rows just inserted.
+     * Does not scrape.
      */
     @Transactional(timeout = 120)
     public JobCardResponse deliverOneLiveMatch(UUID userId) {
-        UserProfile p = profiles.findByUserId(userId)
-            .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Complete your profile first"));
-
-        List<String> errors = new ArrayList<>();
-        JobCardResponse result;
-
-        if (profilePrefersIreland(p)) {
-            result = tryDeliverLive(userId, p, irishJobs,    "irishjobs_live",    errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, jobsIe,       "jobsie_live",       errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, jobsIreland,  "jobsireland_live",  errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, indeed,       "indeed_live",       errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, adzuna,       "adzuna_live",       errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, companyPages, "company_pages_live",errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, linkedInPublic,"linkedin_public_live",errors); if (result != null) return result;
-        } else {
-            result = tryDeliverLive(userId, p, adzuna,       "adzuna_live",       errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, companyPages, "company_pages_live",errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, indeed,       "indeed_live",       errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, irishJobs,    "irishjobs_live",    errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, jobsIe,       "jobsie_live",       errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, jobsIreland,  "jobsireland_live",  errors); if (result != null) return result;
-            result = tryDeliverLive(userId, p, linkedInPublic,"linkedin_public_live",errors); if (result != null) return result;
+        if (profiles.findByUserId(userId).isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Complete your profile first");
         }
-
-        String detail = errors.isEmpty()
-            ? "No live jobs available from any source right now."
-            : String.join(" ", errors);
-        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, detail);
+        Instant started = Instant.now();
+        int stored = assignFromPool(userId);
+        if (stored <= 0) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                "No live jobs available from any source right now.");
+        }
+        UserJob saved = userJobs.findActiveDeliveredSince(userId, started).stream()
+            .max(Comparator.comparingInt(u -> u.getMatchPercent() == null ? 0 : u.getMatchPercent()))
+            .orElseGet(() -> userJobs.findByUserIdOrderByDeliveredAtDesc(userId, PageRequest.of(0, 1))
+                .getContent().stream().findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No live jobs available from any source right now.")));
+        Job job = saved.getJob();
+        if (job == null) {
+            job = jobs.findById(saved.getJobId())
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not save live job"));
+        }
+        return JobCardResponse.from(saved, job);
     }
 
     private static boolean profilePrefersIreland(UserProfile profile) {
@@ -284,58 +277,23 @@ public class JobDeliveryService {
     public JobCardResponse deliverOneLiveIndeedMatch(UUID userId) { return deliverOneLiveMatch(userId); }
 
     public FetchSummary deliverFromIrishJobs(UUID userId, int desiredCount) {
-        if (!irishJobs.hasBudget())
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "IrishJobs source unavailable.");
-        UserProfile p = profiles.findByUserId(userId)
-            .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Complete onboarding first"));
-        List<Job> raw = applyDeliveryFilters(fetchSourceWithTimeout(irishJobs, p), p);
-        if (raw.isEmpty())
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "IrishJobs returned no listings right now.");
-        log.info("User {} IrishJobs raw fetch: {} jobs", userId, raw.size());
-        return deliverScored(userId, p, raw, desiredCount, "irishjobs_delivery");
+        return deliver(userId, desiredCount);
     }
 
-    @SuppressWarnings("unchecked")
     public FetchSummary deliver(UUID userId, int desiredCount) {
         UserProfile p = profiles.findByUserId(userId)
             .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Complete onboarding first"));
-        List<Job> raw = applyDeliveryFilters(scrape.fetchRaw(p), p);
-        logSourceMix(userId, raw);
-        return deliverScored(userId, p, raw, desiredCount, "daily_delivery");
+        if (Boolean.FALSE.equals(p.getOnboarded()))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Complete onboarding first");
+        if (limits.remaining(userId) <= 0)
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, JobFetchSettings.dailyLimitMessage());
+        int delivered = assignFromPool(userId);
+        return new FetchSummary(delivered, limits.getCount(userId), limits.maxForUser(userId), limits.remaining(userId));
     }
 
-    /**
-     * Phase 1 nightly cron: scrape, dedup, heuristic pre-rank, persist without AI scoring.
-     */
+    /** Leftover callers assign from the shared pool. Does not scrape. */
     public void fetchAndStoreOnly(UUID userId) {
-        UserProfile p = profiles.findByUserId(userId)
-            .orElseThrow(() -> new RuntimeException("Profile not found: " + userId));
-        List<Job> raw = applyDeliveryFilters(scrape.fetchRaw(p), p);
-        logSourceMix(userId, raw);
-        List<Job> deduped = dedup.dedupForPipelineDelivery(userId, raw);
-        if (deduped.isEmpty()) {
-            log.info("fetchAndStoreOnly: no new raw jobs for userId={}", userId);
-            return;
-        }
-        int poolLimit = Math.max(batchSize() * 5, preRankPool);
-        List<JobMatchingService.ScoredJob> ranked = matcher.topN(
-            deduped.stream().filter(j -> j.getCompany() != null && !j.getCompany().isBlank()).toList(),
-            p, poolLimit);
-        int stored = 0;
-        List<Job> newlyStored = new ArrayList<>();
-        for (JobMatchingService.ScoredJob candidate : ranked) {
-            Job j = candidate.job();
-            if (userJobs.findByUserIdAndJobId(userId, j.getId()).isPresent()) continue;
-            if (!titleMatchesDesiredRoles(p, j)) continue;
-            boolean inserted = transactionTemplate.execute(
-                status -> insertHeuristicUserJob(userId, j, candidate.score()));
-            if (Boolean.TRUE.equals(inserted)) {
-                stored++;
-                newlyStored.add(j);
-            }
-        }
-        if (!newlyStored.isEmpty()) dedup.markSeen(userId, newlyStored);
-        log.info("fetchAndStoreOnly: stored {} raw jobs for userId={}", stored, userId);
+        assignFromPool(userId);
     }
 
     /**
@@ -511,6 +469,9 @@ public class JobDeliveryService {
         if (cachedPath) {
             raw = cachedJobPool.loadCandidates(p, cachedPoolFetchCap);
             log.info("Onboarding user {} cached pool: {} candidates", userId, raw.size());
+        } else if (isFirstDelivery(userId)) {
+            // Empty pipeline with the cached pool disabled: assign, do not scrape.
+            return assignFromPool(userId);
         } else {
             raw = applyDeliveryFilters(scrape.fetchRaw(p), p);
             logSourceMix(userId, raw);

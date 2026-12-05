@@ -1,7 +1,6 @@
 package com.careerops.service;
 
 import com.careerops.exception.ApiException;
-import com.careerops.model.Job;
 import com.careerops.model.UserProfile;
 import com.careerops.repository.UserJobRepository;
 import com.careerops.repository.UserProfileRepository;
@@ -20,8 +19,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,26 +75,31 @@ class JobDeliveryServiceIrishJobsTest {
     }
 
     @Test
-    void deliverFromIrishJobs_emptyListing_throwsServiceUnavailable() {
+    void deliverFromIrishJobs_readsPoolAndDoesNotCallIrishJobs() {
         UserProfile profile = onboardedProfile();
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(irishJobs.hasBudget()).thenReturn(true);
-        when(irishJobs.fetch(profile)).thenReturn(List.of());
+        when(limits.remaining(userId)).thenReturn(1);
+        when(limits.getCount(userId)).thenReturn(0);
+        when(limits.maxForUser(userId)).thenReturn(5);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of());
+        when(matcher.topN(any(), eq(profile), anyInt())).thenReturn(List.of());
 
-        assertThatThrownBy(() -> delivery.deliverFromIrishJobs(userId, 10))
-            .isInstanceOf(ApiException.class)
-            .satisfies(ex -> org.assertj.core.api.Assertions.assertThat(((ApiException) ex).getStatus())
-                .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        var summary = delivery.deliverFromIrishJobs(userId, 10);
+
+        assertThat(summary.delivered()).isZero();
+        verify(cachedJobPool).loadCandidates(profile, 50);
+        verify(irishJobs, never()).fetch(any());
+        verify(irishJobs, never()).hasBudget();
+        verify(scrape, never()).fetchRaw(any());
     }
 
     @Test
     void deliverFromIrishJobs_noProfile_throwsBadRequest() {
         when(profiles.findByUserId(userId)).thenReturn(Optional.empty());
-        when(irishJobs.hasBudget()).thenReturn(true);
 
         assertThatThrownBy(() -> delivery.deliverFromIrishJobs(userId, 10))
             .isInstanceOf(ApiException.class)
-            .satisfies(ex -> org.assertj.core.api.Assertions.assertThat(((ApiException) ex).getStatus())
+            .satisfies(ex -> assertThat(((ApiException) ex).getStatus())
                 .isEqualTo(HttpStatus.BAD_REQUEST));
     }
 

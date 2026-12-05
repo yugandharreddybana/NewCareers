@@ -170,20 +170,21 @@ class JobDeliveryServiceOnboardingCachedTest {
     }
 
     @Test
-    void deliver_existingUserWithPipeline_stillCallsScrape() {
+    void deliver_existingUserWithPipeline_assignsFromPool() {
         UserProfile profile = onboardedProfile();
         Job job = sampleJob("Backend Engineer", "Beta");
 
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(scrape.fetchRaw(profile)).thenReturn(List.of(job));
-        when(dedup.dedupForPipelineDelivery(eq(userId), any())).thenReturn(List.of());
         when(limits.remaining(userId)).thenReturn(5);
-        when(matcher.topN(any(), eq(profile), anyInt())).thenReturn(List.of());
+        when(limits.getCount(userId)).thenReturn(0);
+        when(limits.maxForUser(userId)).thenReturn(5);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(job));
+        when(matcher.topN(any(), eq(profile), eq(1))).thenReturn(List.of());
 
         delivery.deliver(userId, 5);
 
-        verify(scrape).fetchRaw(profile);
-        verify(cachedJobPool, never()).loadCandidates(any(), anyInt());
+        verify(scrape, never()).fetchRaw(any());
+        verify(cachedJobPool).loadCandidates(profile, 50);
     }
 
     @Test

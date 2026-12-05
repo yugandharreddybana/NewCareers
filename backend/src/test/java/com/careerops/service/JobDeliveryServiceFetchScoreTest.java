@@ -101,13 +101,36 @@ class JobDeliveryServiceFetchScoreTest {
     }
 
     @Test
+    void deliver_assignsFromPoolAndScrapeReceivesNoCalls() {
+        UserProfile profile = onboardedProfile();
+        Job job = sampleJob("Backend Engineer", "Acme Corp");
+        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(limits.remaining(userId)).thenReturn(2);
+        when(limits.getCount(userId)).thenReturn(0);
+        when(limits.maxForUser(userId)).thenReturn(5);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(job));
+        when(matcher.topN(any(), eq(profile), eq(1))).thenReturn(List.of(
+            new JobMatchingService.ScoredJob(job, 72, List.of("Java"), List.of())));
+        when(userJobs.findByUserIdAndJobId(eq(userId), any())).thenReturn(Optional.empty());
+        when(userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(eq(userId), any()))
+            .thenReturn(Optional.empty());
+        when(userJobs.save(any(UserJob.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var summary = delivery.deliver(userId, 5);
+
+        org.mockito.Mockito.verifyNoInteractions(scrape);
+        assertThat(summary.delivered()).isEqualTo(1);
+        verify(cachedJobPool).loadCandidates(profile, 50);
+    }
+
+    @Test
     void fetchAndStoreOnly_persistsHeuristicMatchWithoutScoreBreakdown() {
         UserProfile profile = onboardedProfile();
         Job job = sampleJob("Backend Engineer", "Acme Corp");
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(scrape.fetchRaw(profile)).thenReturn(List.of(job));
-        when(dedup.dedupForPipelineDelivery(userId, List.of(job))).thenReturn(List.of(job));
-        when(matcher.topN(any(), eq(profile), eq(50)))
+        when(limits.remaining(userId)).thenReturn(2);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(job));
+        when(matcher.topN(any(), eq(profile), eq(1)))
             .thenReturn(List.of(new JobMatchingService.ScoredJob(job, 72, List.of("Java"), List.of())));
         when(userJobs.findByUserIdAndJobId(userId, job.getId())).thenReturn(Optional.empty());
         when(userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(userId, job.getId()))
@@ -120,7 +143,7 @@ class JobDeliveryServiceFetchScoreTest {
 
         assertThat(saved.getValue().getScoreBreakdown()).isNull();
         assertThat(saved.getValue().getMatchPercent()).isEqualTo(72);
-        verify(dedup).markSeen(eq(userId), eq(List.of(job)));
+        verify(scrape, never()).fetchRaw(any());
         verify(limits, never()).increment(any(), any(Integer.class));
     }
 
