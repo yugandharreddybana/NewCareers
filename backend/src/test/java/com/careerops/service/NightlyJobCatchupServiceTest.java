@@ -6,11 +6,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.util.Optional;
+import java.time.LocalTime;
 
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -30,29 +27,56 @@ class NightlyJobCatchupServiceTest {
     }
 
     @Test
-    void runCatchupIfMissed_skipsWhenScoreCronAlreadyRanToday() {
+    void runCatchupIfMissed_skipsWhenIngestLockAlreadyRanToday() {
         LocalDate today = LocalDate.now(ShedlockLastRunProbe.DUBLIN);
-        when(shedlock.ranOnLocalDate("nightly_job_score", today, ShedlockLastRunProbe.DUBLIN)).thenReturn(true);
+        LocalTime now = LocalTime.now(ShedlockLastRunProbe.DUBLIN);
+        // Clock is LocalTime.now(Dublin); this asserts only the window that is open now.
+        if (now.isBefore(LocalTime.of(7, 0))) {
+            service.runCatchupIfMissed();
+            verifyNoIngest();
+            return;
+        }
+        String lock = now.isBefore(LocalTime.of(18, 0))
+                ? "unified_job_ingest_morning"
+                : "unified_job_ingest_evening";
+        when(shedlock.ranOnLocalDate(lock, today, ShedlockLastRunProbe.DUBLIN)).thenReturn(true);
 
         service.runCatchupIfMissed();
 
+        verifyNoIngest();
+    }
+
+    @Test
+    void runCatchupIfMissed_runsMissedIngestForOpenWindow() {
+        LocalDate today = LocalDate.now(ShedlockLastRunProbe.DUBLIN);
+        LocalTime now = LocalTime.now(ShedlockLastRunProbe.DUBLIN);
+        // Clock is LocalTime.now(Dublin); this asserts only the window that is open now.
+        if (now.isBefore(LocalTime.of(7, 0))) {
+            service.runCatchupIfMissed();
+            verifyNoIngest();
+            return;
+        }
+        if (now.isBefore(LocalTime.of(18, 0))) {
+            when(shedlock.ranOnLocalDate("unified_job_ingest_morning", today, ShedlockLastRunProbe.DUBLIN))
+                    .thenReturn(false);
+            service.runCatchupIfMissed();
+            verify(cronJobs).morningJobIngest();
+            verify(cronJobs, never()).eveningJobIngest();
+        } else {
+            when(shedlock.ranOnLocalDate("unified_job_ingest_evening", today, ShedlockLastRunProbe.DUBLIN))
+                    .thenReturn(false);
+            service.runCatchupIfMissed();
+            verify(cronJobs).eveningJobIngest();
+            verify(cronJobs, never()).morningJobIngest();
+        }
         verify(cronJobs, never()).nightlyJobFetch();
         verify(cronJobs, never()).nightlyJobScore();
     }
 
-    @Test
-    void runCatchupIfMissed_runsPipelineWhenScoreNotYetRanToday() {
-        LocalDate today = LocalDate.now(ShedlockLastRunProbe.DUBLIN);
-        when(shedlock.ranOnLocalDate("nightly_job_score", today, ShedlockLastRunProbe.DUBLIN)).thenReturn(false);
-
-        ZonedDateTime morning = ZonedDateTime.of(today, java.time.LocalTime.of(9, 0), ShedlockLastRunProbe.DUBLIN);
-        if (morning.toLocalTime().isBefore(java.time.LocalTime.of(6, 0))) {
-            return;
-        }
-
-        service.runCatchupIfMissed();
-
-        verify(cronJobs).nightlyJobFetch();
-        verify(cronJobs).nightlyJobScore();
+    private void verifyNoIngest() {
+        verify(cronJobs, never()).morningJobIngest();
+        verify(cronJobs, never()).eveningJobIngest();
+        verify(cronJobs, never()).nightlyJobFetch();
+        verify(cronJobs, never()).nightlyJobScore();
     }
 }

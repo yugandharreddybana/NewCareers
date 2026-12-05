@@ -348,7 +348,7 @@ public class JobDeliveryService {
         int remaining = limits.remaining(userId);
         if (remaining <= 0) return 0;
         List<Job> pool = cachedJobPool.loadCandidates(profile, 50);
-        List<JobMatchingService.ScoredJob> ranked = matcher.topN(pool, profile, remaining);
+        List<JobMatchingService.ScoredJob> ranked = matcher.topN(pool, profile, pool.size());
         int stored = 0;
         for (JobMatchingService.ScoredJob candidate : ranked) {
             if (!JobProfileMatchPolicy.meetsMinMatch(candidate.score(), profile)) continue;

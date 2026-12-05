@@ -16,8 +16,9 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * When the JVM starts after the 06:00 Europe/Dublin nightly fetch window (e.g. laptop slept),
- * runs the missed fetch + score pipeline once per day.
+ * When the JVM starts after a missed Europe/Dublin ingest slot, runs that slot once.
+ * Before 07:00 does nothing. From 07:00 until 18:00 catches up the morning ingest.
+ * From 18:00 catches up the evening ingest only.
  */
 @Service
 public class NightlyJobCatchupService {
@@ -62,34 +63,39 @@ public class NightlyJobCatchupService {
         LocalDate today = LocalDate.now(ShedlockLastRunProbe.DUBLIN);
         LocalTime now = LocalTime.now(ShedlockLastRunProbe.DUBLIN);
 
-        if (now.isBefore(LocalTime.of(6, 0))) {
-            log.debug("Nightly catch-up skipped: before 06:00 Dublin (now={})", now);
+        if (now.isBefore(LocalTime.of(7, 0))) {
+            log.debug("Nightly catch-up skipped: before 07:00 Dublin (now={})", now);
             return;
         }
 
-        if (shedlock.ranOnLocalDate("nightly_job_score", today, ShedlockLastRunProbe.DUBLIN)) {
-            log.info("Nightly catch-up skipped: nightly_job_score already ran today ({})", today);
+        boolean evening = !now.isBefore(LocalTime.of(18, 0));
+        String lockName = evening ? "unified_job_ingest_evening" : "unified_job_ingest_morning";
+        if (shedlock.ranOnLocalDate(lockName, today, ShedlockLastRunProbe.DUBLIN)) {
+            log.info("Nightly catch-up skipped: {} already ran today ({})", lockName, today);
             // #region agent log
             DebugSessionLog.write(
                     "NightlyJobCatchupService.runCatchupIfMissed",
-                    "catch-up skipped score already ran",
+                    "catch-up skipped ingest already ran",
                     "H1",
-                    Map.of("today", today.toString(), "dublinNow", now.toString(), "action", "skip"));
+                    Map.of("today", today.toString(), "dublinNow", now.toString(), "lock", lockName, "action", "skip"));
             // #endregion
             return;
         }
 
-        log.info("Nightly catch-up starting — missed 06:00 Dublin cron while JVM was down (date={})", today);
+        log.info("Nightly catch-up starting {} (date={})", lockName, today);
         // #region agent log
         DebugSessionLog.write(
                 "NightlyJobCatchupService.runCatchupIfMissed",
-                "catch-up starting missed nightly pipeline",
+                "catch-up starting missed ingest",
                 "H1",
-                Map.of("today", today.toString(), "dublinNow", now.toString(), "action", "run"));
+                Map.of("today", today.toString(), "dublinNow", now.toString(), "lock", lockName, "action", "run"));
         // #endregion
 
-        cronJobs.nightlyJobFetch();
-        cronJobs.nightlyJobScore();
+        if (evening) {
+            cronJobs.eveningJobIngest();
+        } else {
+            cronJobs.morningJobIngest();
+        }
 
         log.info("Nightly catch-up complete for {}", today);
         // #region agent log
@@ -97,7 +103,7 @@ public class NightlyJobCatchupService {
                 "NightlyJobCatchupService.runCatchupIfMissed",
                 "catch-up finished",
                 "H1",
-                Map.of("today", today.toString(), "action", "complete"));
+                Map.of("today", today.toString(), "lock", lockName, "action", "complete"));
         // #endregion
     }
 }

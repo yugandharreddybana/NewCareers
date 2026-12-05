@@ -184,6 +184,41 @@ class JobDeliveryServiceFetchScoreTest {
     }
 
     @Test
+    void assignFromPool_insertsLowerRankedJobWhenHigherRankedMissesMinimum() {
+        UserProfile profile = onboardedProfile();
+        Job belowMin = sampleJob("Intern", "Other");
+        Job qualifying = sampleJob("Backend Engineer", "Acme Corp");
+        List<Job> pool = List.of(belowMin, qualifying);
+        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(limits.remaining(userId)).thenReturn(1);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(pool);
+        when(matcher.topN(any(), eq(profile), anyInt())).thenAnswer(inv -> {
+            int limit = inv.getArgument(2);
+            JobMatchingService.ScoredJob low =
+                new JobMatchingService.ScoredJob(belowMin, 10, List.of(), List.of());
+            if (limit < pool.size()) {
+                return List.of(low);
+            }
+            return List.of(low, new JobMatchingService.ScoredJob(qualifying, 72, List.of("Java"), List.of()));
+        });
+        when(userJobs.findByUserIdAndJobId(eq(userId), any())).thenReturn(Optional.empty());
+        when(userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(eq(userId), any()))
+            .thenReturn(Optional.empty());
+
+        ArgumentCaptor<UserJob> saved = ArgumentCaptor.forClass(UserJob.class);
+        when(userJobs.save(saved.capture())).thenAnswer(inv -> inv.getArgument(0));
+
+        int stored = delivery.assignFromPool(userId);
+
+        assertThat(stored).isEqualTo(1);
+        assertThat(saved.getAllValues()).hasSize(1);
+        assertThat(saved.getValue().getJobId()).isEqualTo(qualifying.getId());
+        assertThat(saved.getValue().getMatchPercent()).isEqualTo(72);
+        verify(matcher).topN(eq(pool), eq(profile), eq(pool.size()));
+        org.mockito.Mockito.verifyNoInteractions(parallelEval);
+    }
+
+    @Test
     void assignFromPool_returnsZeroWhenNothingRemaining() {
         UserProfile profile = onboardedProfile();
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
