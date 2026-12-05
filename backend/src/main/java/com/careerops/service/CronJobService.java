@@ -19,13 +19,8 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import io.micrometer.core.instrument.MeterRegistry;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.CompletableFuture;
-import jakarta.annotation.PreDestroy;
 
 /**
  * Task 124 — Added nightly expired-refresh-token purge at 02:00 Dublin time.
@@ -36,8 +31,9 @@ import jakarta.annotation.PreDestroy;
  *   03:00        — runGdprRetentionCleanup
  *   03:15        — pruneFetchLogs
  *   07:50        — pruneSeenJobs
- *   06:00        — nightlyJobFetch
- *   06:15        — nightlyJobScore
+ *   07:00        — morningJobIngest
+ *   18:00        — eveningJobIngest
+ *   06:15        — nightlyJobScore (skipped; feed score is deterministic)
  *   08:30        — sendDeadlineReminders   ← Phase 3 addition
  *   09:05        — dailyDigestEmail
  *   08:00 MON    — weeklyDigestEmail
@@ -56,6 +52,7 @@ public class CronJobService {
     private static final int DEADLINE_LOOKAHEAD_DAYS = 2;
 
     private final JobDeliveryService          delivery;
+    private final UnifiedJobIngestService     unifiedIngest;
     private final UserProfileRepository       profiles;
     private final JobDigestService            digest;
     private final DeduplicationService        dedup;
@@ -74,9 +71,6 @@ public class CronJobService {
     private final UserConsentRepository userConsents;
     private final AuditLogService audit;
 
-    /** 3.067 — Bounded pool for parallel user job delivery */
-    private final ExecutorService deliveryExecutor = Executors.newFixedThreadPool(10);
-
     public CronJobService(JobDeliveryService d, UserProfileRepository p,
                           JobDigestService digest, DeduplicationService dedup,
                           DailyFetchLogRepository fetchLogs,
@@ -92,8 +86,10 @@ public class CronJobService {
                           AuditLogRepository auditLogs,
                           PasswordResetRepository passwordResets,
                           UserConsentRepository userConsents,
-                          AuditLogService audit) {
+                          AuditLogService audit,
+                          UnifiedJobIngestService unifiedIngest) {
         this.delivery      = d;
+        this.unifiedIngest = unifiedIngest;
         this.profiles      = p;
         this.digest        = digest;
         this.dedup         = dedup;
@@ -193,55 +189,53 @@ public class CronJobService {
         }
     }
 
-    // ─── 06:00 Dublin — Phase 1: fetch and store raw jobs (no AI) ─────────────
+    // ─── 07:00 and 18:00 Dublin — shared pool ingest, then per-user assign ──
 
-    @Scheduled(cron = "0 0 6 * * *", zone = "Europe/Dublin")
-    @SchedulerLock(name = "nightly_job_fetch", lockAtMostFor = "45m", lockAtLeastFor = "5m")
-    public void nightlyJobFetch() {
-        try { Thread.sleep(new Random().nextInt(30000)); }
-        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        log.info("Phase 1 job fetch cron firing");
-        var allProfiles = profiles.findAllByOnboardedTrue();
-        CompletableFuture.allOf(
-            allProfiles.stream()
-                .map(p -> CompletableFuture.runAsync(() -> {
-                    try {
-                        try { Thread.sleep(new Random().nextInt(30000)); }
-                        catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
-                        delivery.fetchAndStoreOnly(p.getUserId());
-                    } catch (Exception e) {
-                        log.warn("fetchAndStoreOnly failed for {}: {}", p.getUserId(), e.getMessage());
-                    }
-                }, deliveryExecutor))
-                .toArray(CompletableFuture[]::new)
-        ).join();
-        log.info("Phase 1 fetch complete for {} users", allProfiles.size());
+    @Scheduled(cron = "0 0 7 * * *", zone = "Europe/Dublin")
+    @SchedulerLock(name = "unified_job_ingest_morning", lockAtMostFor = "45m", lockAtLeastFor = "5m")
+    public void morningJobIngest() {
+        ingestThenAssign("morning");
     }
 
-    // ─── 06:15 Dublin — Phase 2: AI score stored unscored jobs ───────────────
+    @Scheduled(cron = "0 0 18 * * *", zone = "Europe/Dublin")
+    @SchedulerLock(name = "unified_job_ingest_evening", lockAtMostFor = "45m", lockAtLeastFor = "5m")
+    public void eveningJobIngest() {
+        ingestThenAssign("evening");
+    }
+
+    /**
+     * Startup catch-up still calls this. The 06:00 schedule is gone; morning and evening own the clock.
+     */
+    public void nightlyJobFetch() {
+        ingestThenAssign("catchup");
+    }
+
+    private void ingestThenAssign(String slot) {
+        log.info("Unified job ingest slot={}", slot);
+        try {
+            UnifiedJobIngestService.IngestResult result = unifiedIngest.run();
+            log.info("Unified ingest roles={} fetched={} inserted={}", result.roles(), result.fetched(), result.inserted());
+        } catch (Exception e) {
+            log.warn("Unified ingest failed slot={}: {}", slot, e.getMessage());
+            meterRegistry.counter("cron.job.failed", "job", "unifiedJobIngest").increment();
+            return;
+        }
+        var allProfiles = profiles.findAllByOnboardedTrue();
+        for (var profile : allProfiles) {
+            try {
+                delivery.assignFromPool(profile.getUserId());
+            } catch (Exception e) {
+                log.warn("assignFromPool failed for {}: {}", profile.getUserId(), e.getMessage());
+            }
+        }
+    }
+
+    // ─── 06:15 Dublin — lock retained; scoring moved to deterministic assign ─
 
     @Scheduled(cron = "0 15 6 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "nightly_job_score", lockAtMostFor = "90m", lockAtLeastFor = "5m")
     public void nightlyJobScore() {
-        try { Thread.sleep(new Random().nextInt(30000)); }
-        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        log.info("Phase 2 AI scoring cron firing");
-        var allProfiles = profiles.findAllByOnboardedTrue();
-        CompletableFuture.allOf(
-            allProfiles.stream()
-                .map(p -> CompletableFuture.runAsync(() -> {
-                    try {
-                        try { Thread.sleep(new Random().nextInt(30000)); }
-                        catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
-                        delivery.scoreStoredJobs(p.getUserId(), delivery.batchSize());
-                    } catch (Exception e) {
-                        log.warn("scoreStoredJobs failed for {}: {}", p.getUserId(), e.getMessage());
-                        meterRegistry.counter("cron.job.failed", "job", "nightlyJobScore").increment();
-                    }
-                }, deliveryExecutor))
-                .toArray(CompletableFuture[]::new)
-        ).join();
-        log.info("Phase 2 scoring complete for {} users", allProfiles.size());
+        log.info("skipped; feed score is deterministic");
     }
 
     // ─── 08:30 — deadline reminders (Phase 3) ─────────────────────────────────
@@ -373,11 +367,5 @@ public class CronJobService {
             log.warn("Backup restore test failed: {}", e.getMessage());
             meterRegistry.counter("cron.job.failed", "job", "monthlyBackupRestoreTest").increment();
         }
-    }
- 
-    @PreDestroy
-    public void shutdown() {
-        log.info("Shutting down CronJobService executors...");
-        deliveryExecutor.shutdown();
     }
 }

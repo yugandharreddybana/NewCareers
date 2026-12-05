@@ -29,6 +29,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -150,6 +151,47 @@ class JobDeliveryServiceFetchScoreTest {
         assertThat(uj.getScoreBreakdown()).isEqualTo(breakdown);
         assertThat(uj.getMatchPercent()).isEqualTo(88);
         verify(limits).increment(userId, 1);
+    }
+
+    @Test
+    void assignFromPool_persistsScoreAsMatchPercentAndSkipsBelowMin() {
+        UserProfile profile = onboardedProfile();
+        Job keep = sampleJob("Backend Engineer", "Acme Corp");
+        Job low = sampleJob("Intern", "Other");
+        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(limits.remaining(userId)).thenReturn(2);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(keep, low));
+        when(matcher.topN(any(), eq(profile), eq(2))).thenReturn(List.of(
+            new JobMatchingService.ScoredJob(low, 10, List.of(), List.of()),
+            new JobMatchingService.ScoredJob(keep, 72, List.of("Java"), List.of())));
+        when(userJobs.findByUserIdAndJobId(eq(userId), any())).thenReturn(Optional.empty());
+        when(userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(eq(userId), any()))
+            .thenReturn(Optional.empty());
+
+        ArgumentCaptor<UserJob> saved = ArgumentCaptor.forClass(UserJob.class);
+        when(userJobs.save(saved.capture())).thenAnswer(inv -> inv.getArgument(0));
+
+        int stored = delivery.assignFromPool(userId);
+
+        assertThat(stored).isEqualTo(1);
+        assertThat(saved.getAllValues()).hasSize(1);
+        assertThat(saved.getValue().getMatchPercent()).isEqualTo(72);
+        assertThat(saved.getValue().getJobId()).isEqualTo(keep.getId());
+        assertThat(saved.getValue().getScoreBreakdown()).isNull();
+        verify(cachedJobPool).loadCandidates(profile, 50);
+        org.mockito.Mockito.verifyNoInteractions(parallelEval);
+        verify(scrape, never()).fetchRaw(any());
+    }
+
+    @Test
+    void assignFromPool_returnsZeroWhenNothingRemaining() {
+        UserProfile profile = onboardedProfile();
+        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(limits.remaining(userId)).thenReturn(0);
+
+        assertThat(delivery.assignFromPool(userId)).isZero();
+        verify(cachedJobPool, never()).loadCandidates(any(), anyInt());
+        org.mockito.Mockito.verifyNoInteractions(parallelEval);
     }
 
     private UserProfile onboardedProfile() {

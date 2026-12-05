@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,6 +48,7 @@ class CronJobServiceNightlyJobsTest {
     @Mock PasswordResetRepository passwordResets;
     @Mock UserConsentRepository userConsents;
     @Mock AuditLogService audit;
+    @Mock UnifiedJobIngestService unifiedIngest;
 
     private SimpleMeterRegistry meterRegistry;
     private CronJobService cronJobService;
@@ -59,47 +60,63 @@ class CronJobServiceNightlyJobsTest {
                 delivery, profiles, digest, dedup, fetchLogs, weeklyDigest,
                 users, taskRepo, email, referralService, referralOutbox,
                 skillRuns, meterRegistry, refreshTokens,
-                auditLogs, passwordResets, userConsents, audit);
+                auditLogs, passwordResets, userConsents, audit,
+                unifiedIngest);
     }
 
     @Test
-    void nightlyJobFetch_callsFetchAndStoreOnlyPerOnboardedUser() {
-        UUID userId = UUID.randomUUID();
-        UserProfile profile = new UserProfile();
-        profile.setUserId(userId);
-        when(profiles.findAllByOnboardedTrue()).thenReturn(List.of(profile));
+    void morningJobIngest_runsUnifiedIngestOnceAndAssignsEachProfile() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        when(profiles.findAllByOnboardedTrue()).thenReturn(List.of(profile(first), profile(second)));
+        when(unifiedIngest.run()).thenReturn(new UnifiedJobIngestService.IngestResult(2, 4, 3));
 
-        cronJobService.nightlyJobFetch();
+        cronJobService.morningJobIngest();
 
-        verify(delivery).fetchAndStoreOnly(userId);
-        verify(delivery, never()).deliver(org.mockito.ArgumentMatchers.any(), anyInt());
+        verify(unifiedIngest).run();
+        verify(delivery).assignFromPool(first);
+        verify(delivery).assignFromPool(second);
+        verify(delivery, never()).fetchAndStoreOnly(any());
     }
 
     @Test
-    void nightlyJobScore_callsScoreStoredJobsWithBatchSize() {
+    void eveningJobIngest_runsUnifiedIngestOnceAndAssignsEachProfile() {
         UUID userId = UUID.randomUUID();
-        UserProfile profile = new UserProfile();
-        profile.setUserId(userId);
-        when(profiles.findAllByOnboardedTrue()).thenReturn(List.of(profile));
-        when(delivery.batchSize()).thenReturn(12);
+        when(profiles.findAllByOnboardedTrue()).thenReturn(List.of(profile(userId)));
+        when(unifiedIngest.run()).thenReturn(new UnifiedJobIngestService.IngestResult(1, 1, 1));
 
-        cronJobService.nightlyJobScore();
+        cronJobService.eveningJobIngest();
 
-        verify(delivery).scoreStoredJobs(userId, 12);
+        verify(unifiedIngest).run();
+        verify(delivery).assignFromPool(userId);
+        verify(delivery, never()).fetchAndStoreOnly(any());
     }
 
     @Test
-    void nightlyJobScore_incrementsFailureMetricWhenScoringThrows() {
-        UUID userId = UUID.randomUUID();
-        UserProfile profile = new UserProfile();
-        profile.setUserId(userId);
-        when(profiles.findAllByOnboardedTrue()).thenReturn(List.of(profile));
-        when(delivery.batchSize()).thenReturn(10);
-        doThrow(new RuntimeException("boom")).when(delivery).scoreStoredJobs(userId, 10);
+    void morningJobIngest_doesNotAssignWhenIngestFails() {
+        when(unifiedIngest.run()).thenThrow(new RuntimeException("firecrawl down"));
 
-        cronJobService.nightlyJobScore();
+        cronJobService.morningJobIngest();
 
-        assertThat(meterRegistry.counter("cron.job.failed", "job", "nightlyJobScore").count())
+        verify(delivery, never()).assignFromPool(any());
+        verify(delivery, never()).fetchAndStoreOnly(any());
+        assertThat(meterRegistry.counter("cron.job.failed", "job", "unifiedJobIngest").count())
             .isEqualTo(1.0);
+    }
+
+    @Test
+    void nightlyJobScore_skipsDeterministicFeedScore() {
+        cronJobService.nightlyJobScore();
+
+        verify(delivery, never()).scoreStoredJobs(any(), anyInt());
+        verify(profiles, never()).findAllByOnboardedTrue();
+        assertThat(meterRegistry.counter("cron.job.failed", "job", "nightlyJobScore").count())
+            .isEqualTo(0.0);
+    }
+
+    private static UserProfile profile(UUID userId) {
+        UserProfile profile = new UserProfile();
+        profile.setUserId(userId);
+        return profile;
     }
 }

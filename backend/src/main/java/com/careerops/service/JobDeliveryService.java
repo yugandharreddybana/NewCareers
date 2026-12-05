@@ -339,6 +339,28 @@ public class JobDeliveryService {
     }
 
     /**
+     * Assigns scored rows from the shared pool. matchPercent is the deterministic score.
+     * Does not call NVIDIA, scoreStoredJobs, or parallelEval.
+     */
+    public int assignFromPool(UUID userId) {
+        UserProfile profile = profiles.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Profile not found: " + userId));
+        int remaining = limits.remaining(userId);
+        if (remaining <= 0) return 0;
+        List<Job> pool = cachedJobPool.loadCandidates(profile, 50);
+        List<JobMatchingService.ScoredJob> ranked = matcher.topN(pool, profile, remaining);
+        int stored = 0;
+        for (JobMatchingService.ScoredJob candidate : ranked) {
+            if (!JobProfileMatchPolicy.meetsMinMatch(candidate.score(), profile)) continue;
+            if (stored >= remaining) break;
+            boolean inserted = transactionTemplate.execute(
+                    status -> insertHeuristicUserJob(userId, candidate.job(), candidate.score()));
+            if (Boolean.TRUE.equals(inserted)) stored++;
+        }
+        return stored;
+    }
+
+    /**
      * Phase 2 nightly cron: AI-score jobs stored in Phase 1 (cache-aware evaluateDeep).
      */
     public void scoreStoredJobs(UUID userId, int desiredCount) {

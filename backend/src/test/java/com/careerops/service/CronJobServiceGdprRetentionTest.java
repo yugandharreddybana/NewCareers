@@ -50,6 +50,7 @@ class CronJobServiceGdprRetentionTest {
     @Mock PasswordResetRepository passwordResets;
     @Mock UserConsentRepository userConsents;
     @Mock AuditLogService audit;
+    @Mock UnifiedJobIngestService unifiedIngest;
 
     private CronJobService cronJobService;
 
@@ -59,7 +60,8 @@ class CronJobServiceGdprRetentionTest {
                 delivery, profiles, digest, dedup, fetchLogs, weeklyDigest,
                 users, taskRepo, email, referralService, referralOutbox,
                 skillRuns, meterRegistry, refreshTokens,
-                auditLogs, passwordResets, userConsents, audit);
+                auditLogs, passwordResets, userConsents, audit,
+                unifiedIngest);
     }
 
     @Test
