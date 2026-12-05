@@ -11,7 +11,6 @@ import com.careerops.service.sources.IrishJobsSource;
 import com.careerops.service.sources.JobPostingFingerprint;
 import com.careerops.service.sources.JobsIeSource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -51,8 +50,6 @@ public class UnifiedJobIngestService {
         this.indeed = indeed;
     }
 
-    // ponytail: one transaction covers the scrapes. Ceiling is a DB connection held for every query's HTTP; split fetch and persist if that stalls the pool.
-    @Transactional
     public IngestResult run() {
         List<UserProfile> onboarded = profiles.findAllByOnboardedTrue();
         List<String> queries = RoleQueryCatalog.queries(onboarded);
