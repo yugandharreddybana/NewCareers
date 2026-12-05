@@ -137,7 +137,7 @@ public class OutreachCampaignService {
         // Rule-based suggestion: Tuesday/Wednesday 10-11am gets highest reply rates
         return new SendTimeSuggestionResponse(
             "Tuesday or Wednesday",
-            "10:00 – 11:00 AM recipient time zone",
+            "10:00 - 11:00 AM recipient time zone",
             "Studies show mid-week morning outreach achieves 25-40% higher open rates for professional contacts."
         );
     }

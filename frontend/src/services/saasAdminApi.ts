@@ -1,5 +1,5 @@
 /**
- * saasAdminApi.ts — Admin SaaS operations dashboard API
+ * saasAdminApi.ts - Admin SaaS operations dashboard API
  */
 import { api } from './api';
 

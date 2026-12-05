@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { useAuth } from '@/context/authCtx';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
 import {
@@ -60,7 +61,7 @@ export function ChangePasswordCard() {
         </p>
       ) : (
         <form onSubmit={handleSubmit}>
-          <div className="mb-4">
+          <div className="settings-field settings-field--outlined mb-4">
             <label className="settings-label" htmlFor="sec-current-pw">Current Password</label>
             <input
               id="sec-current-pw"
@@ -74,7 +75,7 @@ export function ChangePasswordCard() {
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
-            <div>
+            <div className="settings-field settings-field--outlined">
               <label className="settings-label" htmlFor="sec-new-pw">New Password</label>
               <input
                 id="sec-new-pw"
@@ -87,7 +88,7 @@ export function ChangePasswordCard() {
                 required
               />
             </div>
-            <div>
+            <div className="settings-field settings-field--outlined">
               <label className="settings-label" htmlFor="sec-confirm-pw">Confirm Password</label>
               <input
                 id="sec-confirm-pw"
@@ -103,7 +104,7 @@ export function ChangePasswordCard() {
           </div>
           {newPassword && (
             <p className="text-xs text-on-surface-variant mb-2">
-              Strength: {strength.label || '—'}
+              Strength: {strength.label || '-'}
             </p>
           )}
           <div className="security-password-footer">
@@ -112,7 +113,7 @@ export function ChangePasswordCard() {
               We also require upper and lower case letters (minimum 8).
             </p>
             <button type="submit" className="security-btn-outline" disabled={loading}>
-              {loading ? 'Updating…' : 'Update Password'}
+              {loading ? <AppLoader layout="inline" size="sm" /> : 'Update Password'}
             </button>
           </div>
         </form>

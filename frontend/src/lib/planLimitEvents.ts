@@ -2,6 +2,8 @@ export interface PlanLimitPayload {
   feature: string;
   currentPlan: string;
   upgradeUrl: string;
+  requiredPlan?: string | null;
+  skillName?: string | null;
 }
 
 type PlanLimitListener = (payload: PlanLimitPayload) => void;
@@ -15,7 +17,13 @@ export function parsePlanLimitResponse(body: Record<string, unknown>): PlanLimit
     feature,
     currentPlan: typeof body.currentPlan === 'string' ? body.currentPlan : 'FREE',
     upgradeUrl: typeof body.upgradeUrl === 'string' ? body.upgradeUrl : '/pricing',
+    requiredPlan: typeof body.requiredPlan === 'string' ? body.requiredPlan : null,
+    skillName: typeof body.skillName === 'string' ? body.skillName : null,
   };
+}
+
+export function isSkillEntitlementLimit(feature: string | null | undefined): boolean {
+  return feature === 'skill_entitlement' || (typeof feature === 'string' && feature.startsWith('skill:'));
 }
 
 export function emitPlanLimitExceeded(payload: PlanLimitPayload): void {

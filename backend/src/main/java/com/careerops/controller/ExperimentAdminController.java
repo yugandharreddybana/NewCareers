@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.*;
 
 /**
- * Section 3.6 Tasks 79+80 — Admin-safe experiment management.
+ * Section 3.6 Tasks 79+80 - Admin-safe experiment management.
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}
@@ -46,7 +46,7 @@ public class ExperimentAdminController {
         Short trafficPct
     ) {}
 
-    // Task 80 — results dashboard data
+    // Task 80 - results dashboard data
     @GetMapping("/results")
     public List<com.careerops.dto.ExperimentDTO.ExperimentResultResponse> getResults() {
         List<Experiment> all = experimentRepo.findAll();
@@ -83,7 +83,7 @@ public class ExperimentAdminController {
         @jakarta.validation.constraints.NotBlank(message = "status is required") String status
     ) {}
 
-    // Task 79 — enable / pause / complete experiment (config flag toggle)
+    // Task 79 - enable / pause / complete experiment (config flag toggle)
     @PatchMapping("/{id}/status")
     public com.careerops.dto.ExperimentDTO updateStatus(
             @PathVariable UUID id,
@@ -98,7 +98,7 @@ public class ExperimentAdminController {
         return toDTO(experimentRepo.save(exp));
     }
 
-    // Task 79 — create a new experiment via API (admin only)
+    // Task 79 - create a new experiment via API (admin only)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public com.careerops.dto.ExperimentDTO create(

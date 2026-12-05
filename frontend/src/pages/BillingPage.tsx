@@ -10,20 +10,26 @@ import { BRAND_NAME, SALES_EMAIL } from '@/lib/brand';
 import { subscriptionPlanToCardId } from '@/lib/subscriptionUtils';
 import { assignStripeHostedUrl } from '@/lib/stripeRedirect';
 import { billingApi, type SubscriptionPlanCode } from '@/services/billingApi';
+import {
+  excludedSkillsForPlan,
+  skillsForPlan,
+} from '@/lib/skillCatalog';
 
 interface PlanFeature {
   text: string;
   iconColor?: 'primary' | 'secondary' | 'tertiary';
   textVariant?: 'default' | 'muted';
+  excluded?: boolean;
 }
 
 interface PricingPlan {
   id: string;
   checkoutPlan?: SubscriptionPlanCode;
+  planCode: SubscriptionPlanCode;
   name: string;
   monthlyPrice: number;
   description: string;
-  features: PlanFeature[];
+  limitFeatures: PlanFeature[];
   cta: string;
   ctaVariant: 'outline' | 'primary' | 'tertiary';
   highlighted?: boolean;
@@ -33,30 +39,28 @@ interface PricingPlan {
 const PLANS: PricingPlan[] = [
   {
     id: 'free',
+    planCode: 'FREE',
     name: 'Free',
     monthlyPrice: 0,
-    description: 'Start your solo job search with the essentials.',
-    features: [
+    description: 'Try one application with the core AI apply pack.',
+    limitFeatures: [
       { text: '5 AI runs per month' },
       { text: '10 auto-apply runs per month' },
-      { text: '1 CV profile' },
     ],
     cta: 'Get Started Free',
     ctaVariant: 'outline',
   },
   {
     id: 'pro',
+    planCode: 'PRO',
     name: 'Pro',
     checkoutPlan: 'PRO',
     monthlyPrice: 19,
-    description: 'Full toolkit for one person running a serious job search.',
-    features: [
+    description: 'Run your full job search: apply, interview, and pipeline tools.',
+    limitFeatures: [
       { text: '200 AI runs per month', textVariant: 'default' },
       { text: 'Unlimited job tracking', textVariant: 'default' },
       { text: '10 CV profiles', textVariant: 'default' },
-      { text: 'Interview Prep Suite', iconColor: 'secondary', textVariant: 'default' },
-      { text: 'Personal Networking CRM', iconColor: 'secondary', textVariant: 'default' },
-      { text: 'Transition Analytics', iconColor: 'secondary', textVariant: 'default' },
     ],
     cta: 'Upgrade to Pro',
     ctaVariant: 'primary',
@@ -65,21 +69,35 @@ const PLANS: PricingPlan[] = [
   },
   {
     id: 'elite',
+    planCode: 'ENTERPRISE',
     name: 'Elite',
     checkoutPlan: 'ENTERPRISE',
     monthlyPrice: 299,
-    description: 'Unlimited power for one individual at peak search intensity.',
-    features: [
+    description: 'Unlimited intensity plus Elite-only polish tools.',
+    limitFeatures: [
       { text: 'Unlimited AI runs', iconColor: 'tertiary' },
       { text: 'Unlimited job tracking', iconColor: 'tertiary' },
       { text: 'Unlimited CV profiles', iconColor: 'tertiary' },
-      { text: 'Work Permit Intel', iconColor: 'tertiary' },
       { text: 'Priority support', iconColor: 'tertiary' },
     ],
     cta: 'Upgrade to Elite',
     ctaVariant: 'primary',
   },
 ];
+
+function planFeatureRows(plan: PricingPlan): PlanFeature[] {
+  const included = skillsForPlan(plan.planCode).map(s => ({
+    text: s.label,
+    textVariant: 'default' as const,
+    iconColor: plan.highlighted ? ('secondary' as const) : ('primary' as const),
+  }));
+  const excluded = excludedSkillsForPlan(plan.planCode).map(s => ({
+    text: s.label,
+    excluded: true,
+    textVariant: 'muted' as const,
+  }));
+  return [...plan.limitFeatures, ...included, ...excluded];
+}
 
 function displayPrice(monthlyPrice: number): number {
   return monthlyPrice;
@@ -161,7 +179,7 @@ export default function BillingPage() {
               Invest in your career operating system.
             </h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant">
-              Simple pricing for individual job seekers. Pick the plan that fits your search — one account,
+              Simple pricing for individual job seekers. Pick the plan that fits your search - one account,
               one career, upgrade anytime.
             </p>
           </div>
@@ -192,7 +210,7 @@ export default function BillingPage() {
             <button
               type="button"
               disabled
-              title="Annual billing is coming soon — all plans are billed monthly today"
+              title="Annual billing is coming soon - all plans are billed monthly today"
               className="font-label-md text-label-md px-6 py-2 rounded-full flex items-center gap-2 text-on-surface-variant opacity-60 cursor-not-allowed"
               aria-pressed={false}
             >
@@ -209,10 +227,9 @@ export default function BillingPage() {
                 item.name === plan.checkoutPlan || item.name === plan.name.toUpperCase(),
               );
               const price = displayPrice(Number(catalogPlan?.price ?? plan.monthlyPrice));
-              const featureRows =
-                catalogPlan?.features?.length
-                  ? catalogPlan.features.map(text => ({ text }))
-                  : plan.features;
+              // Skill matrix comes from catalog minPlan (source of truth with backend entitlements).
+              // API features may supply limit copy; we always render included + excluded skills.
+              const featureRows: PlanFeature[] = planFeatureRows(plan);
               const featureTextClass =
                 plan.highlighted ? 'text-on-surface' : 'text-on-surface-variant';
               const isCurrentPlan =
@@ -223,7 +240,7 @@ export default function BillingPage() {
                   key={plan.id}
                   className={`glass-panel rounded p-gutter flex flex-col h-full shadow-sm hover:shadow-md transition-shadow ${
                     plan.highlighted
-                      ? 'border-primary relative transform md:-translate-y-4 shadow-lg bg-white border'
+                      ? 'border-primary relative transform md:-translate-y-4 shadow-lg bg-surface-container-lowest border'
                       : 'border border-outline-variant/40 hover:border-primary/30 transition-colors'
                   }`}
                 >
@@ -256,15 +273,21 @@ export default function BillingPage() {
                   <ul className="flex flex-col gap-stack-sm mb-stack-lg flex-grow">
                     {featureRows.map((feature) => (
                       <li
-                        key={feature.text}
+                        key={`${feature.excluded ? 'x' : 'i'}-${feature.text}`}
                         className={`flex items-center gap-2 font-body-md text-body-md ${
-                          feature.textVariant === 'default' ? featureTextClass : 'text-on-surface-variant'
+                          feature.excluded
+                            ? 'text-on-surface-variant/70 line-through'
+                            : feature.textVariant === 'default'
+                              ? featureTextClass
+                              : 'text-on-surface-variant'
                         }`}
                       >
                         <span
-                          className={`material-symbols-outlined text-[20px] ${checkIconColor(feature.iconColor)}`}
+                          className={`material-symbols-outlined text-[20px] ${
+                            feature.excluded ? 'text-on-surface-variant/50' : checkIconColor(feature.iconColor)
+                          }`}
                         >
-                          check
+                          {feature.excluded ? 'close' : 'check'}
                         </span>
                         {feature.text}
                       </li>

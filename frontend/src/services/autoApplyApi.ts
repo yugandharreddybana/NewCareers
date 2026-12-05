@@ -1,7 +1,7 @@
 /**
- * autoApplyApi.ts — typed client for /auto-apply.
+ * autoApplyApi.ts - typed client for /auto-apply.
  *
- * Pass 6 #6.011 — consolidated from src/api/autoApplyApi.ts. The shape
+ * Pass 6 #6.011 - consolidated from src/api/autoApplyApi.ts. The shape
  * preserved here is the one consumed by AutoApplyPage.tsx (AnswerBankEntry,
  * ApplicationRun, RunStep). The earlier services/ duplicate (AutoApplyAnswer,
  * AutoApplyRun) was a scaffolded stub; it is replaced by this canonical impl.

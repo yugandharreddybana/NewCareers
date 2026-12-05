@@ -15,7 +15,7 @@ function verdictColor(v: string): string {
   for (const [k, cls] of Object.entries(VERDICT_COLORS)) {
     if (v.toLowerCase().includes(k.toLowerCase().slice(0, 10))) return cls;
   }
-  return 'text-slate-700 bg-slate-50 border-slate-200';
+  return 'text-on-surface bg-surface-container-low border-outline-variant';
 }
 
 export default function TriagePanel({ data, open, onClose }: Props) {
@@ -26,8 +26,8 @@ export default function TriagePanel({ data, open, onClose }: Props) {
   return (
     <SkillPanel title="Pipeline Triage" open={open} onClose={onClose}>
       <div className="space-y-3">
-        <p className="text-sm text-slate-500">Gemini re-ranked your full pipeline. Click any row to view the job.</p>
-        {ranked.length === 0 && <p className="text-slate-400 text-sm">No jobs in pipeline yet.</p>}
+        <p className="text-sm text-on-surface-variant">Gemini re-ranked your full pipeline. Click any row to view the job.</p>
+        {ranked.length === 0 && <p className="text-on-surface-variant text-sm">No jobs in pipeline yet.</p>}
         {ranked.map((item, i) => (
           <div
             key={item.userJobId || i}

@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Section 3.6 Task 77 — ExperimentAssignmentService
+ * Section 3.6 Task 77 - ExperimentAssignmentService
  * Deterministically assigns users to AB test variants.
  * Uses a seeded hash on (experimentId + userId) so assignments are
  * stable across restarts without persisting first, and then persists

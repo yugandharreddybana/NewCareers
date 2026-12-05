@@ -52,7 +52,11 @@ function isSilentPath(url?: string): boolean {
 function shouldTrack(config?: InternalAxiosRequestConfig): boolean {
   if (!config) return false;
   if (config.skipGlobalLoader) return false;
-  return !isSilentPath(config.url);
+  if (isSilentPath(config.url)) return false;
+  // ponytail: GETs use in-page loaders; global overlay is for mutations only (avoids double loaders).
+  const method = (config.method ?? 'get').toLowerCase();
+  if (method === 'get' || method === 'head') return false;
+  return true;
 }
 
 function messageFor(config: InternalAxiosRequestConfig): string {
@@ -82,8 +86,8 @@ function messageFor(config: InternalAxiosRequestConfig): string {
   if (path.includes('/cv') && (method === 'post' || method === 'put')) {
     return 'Uploading your CV…';
   }
-  if (method === 'get') return 'Loading…';
-  return 'Processing your request…';
+  if (method === 'get') return 'Please wait';
+  return 'Please wait';
 }
 
 export type ApiLoadingSnapshot = {

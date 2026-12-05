@@ -6,7 +6,7 @@ package com.careerops.util;
 public final class DeliveryErrorSanitizer {
 
     private static final String GENERIC =
-            "Job matching hit a snag — try again from the dashboard.";
+            "Job matching hit a snag - try again from the dashboard.";
 
     private DeliveryErrorSanitizer() {}
 

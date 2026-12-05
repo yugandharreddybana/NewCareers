@@ -34,7 +34,7 @@ public class WorkspaceService {
     private final com.careerops.repository.OrgMemberRepository orgMemberRepo;
 
     // ----------------------------------------------------------------
-    // Task 49 — Create workspace
+    // Task 49 - Create workspace
     // ----------------------------------------------------------------
     @Transactional(timeout = 10)
     public WorkspaceDTO.WorkspaceResponse createWorkspace(UUID ownerId, WorkspaceDTO.CreateRequest req) {
@@ -67,7 +67,7 @@ public class WorkspaceService {
     }
 
     // ----------------------------------------------------------------
-    // Task 50 — Invite member (only owner can invite)
+    // Task 50 - Invite member (only owner can invite)
     // ----------------------------------------------------------------
     @Transactional(timeout = 10)
     public WorkspaceDTO.MemberResponse inviteMember(UUID workspaceId, UUID requestingUserId,
@@ -77,7 +77,7 @@ public class WorkspaceService {
         SharedWorkspace ws = workspaceRepo.findById(workspaceId)
                 .orElseThrow(() -> new IllegalArgumentException("Workspace not found"));
 
-        // 2.055 — Security: Check membership-quota / org plan
+        // 2.055 - Security: Check membership-quota / org plan
         if (ws.getOrgId() != null) {
             com.careerops.model.Organization organization = orgRepo.findById(ws.getOrgId()).orElse(null);
             if (organization != null) {
@@ -105,7 +105,7 @@ public class WorkspaceService {
                 .build();
         member = memberRepo.save(member);
 
-        // Task 58 — send email invite
+        // Task 58 - send email invite
         emailService.sendWorkspaceInvite(req.getEmail(), ws.getName(), role.name(), token);
 
         return toMemberResponse(member);
@@ -133,7 +133,7 @@ public class WorkspaceService {
     }
 
     // ----------------------------------------------------------------
-    // Task 51 — Get workspace (access controlled)
+    // Task 51 - Get workspace (access controlled)
     // ----------------------------------------------------------------
     public WorkspaceDTO.WorkspaceResponse getWorkspace(UUID workspaceId, UUID requestingUserId) {
         assertMember(workspaceId, requestingUserId);
@@ -156,7 +156,7 @@ public class WorkspaceService {
     }
 
     // ----------------------------------------------------------------
-    // Task 52 — Add shared note
+    // Task 52 - Add shared note
     // ----------------------------------------------------------------
     @Transactional(timeout = 10)
     public WorkspaceDTO.NoteResponse addNote(UUID workspaceId, UUID authorId, WorkspaceDTO.NoteRequest req) {

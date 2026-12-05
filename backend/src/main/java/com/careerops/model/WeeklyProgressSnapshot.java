@@ -78,7 +78,7 @@ public class WeeklyProgressSnapshot {
 
     // ---------------------------------------------------------------------------
     // Transient fields populated by the native query join in the scheduler
-    // (not persisted columns — populated at query time via aliases)
+    // (not persisted columns - populated at query time via aliases)
     // ---------------------------------------------------------------------------
     @Transient
     private String userEmail;

@@ -1,13 +1,13 @@
 /**
- * Forgot password — email → 8-digit OTP → new password (end-to-end with backend).
+ * Forgot password - email → 8-digit OTP → new password (end-to-end with backend).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { OtpInput } from '@/components/auth/OtpInput';
 import { Link, useLocation } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/authCtx';
 import { PageMeta } from '@/components/PageMeta';
 import { AuthPageShell } from '@/components/auth/AuthPageShell';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { legalPaths } from '@/lib/brand';
 import {
   evaluatePasswordStrength,
@@ -198,7 +198,7 @@ export default function ForgotPasswordPage() {
                   className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded bg-primary hover:bg-primary/90 text-on-primary font-label-md transition-colors disabled:opacity-60"
                 >
                   {loading ? (
-                    <Loader2 size={18} className="animate-spin" />
+                    <AppLoader layout="inline" size="sm" />
                   ) : (
                     <>
                       Send verification code
@@ -285,7 +285,7 @@ export default function ForgotPasswordPage() {
                   className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded bg-primary hover:bg-primary/90 text-on-primary font-label-md transition-colors disabled:opacity-60"
                 >
                   {loading ? (
-                    <Loader2 size={18} className="animate-spin" />
+                    <AppLoader layout="inline" size="sm" />
                   ) : (
                     <>
                       Reset password

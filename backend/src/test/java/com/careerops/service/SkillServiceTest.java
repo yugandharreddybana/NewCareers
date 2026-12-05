@@ -79,6 +79,7 @@ class SkillServiceTest {
     @Mock private TailorResumeBuilderService tailorResumeBuilder;
     @Mock private SkillMdExecutorService skillMdExecutor;
     @Mock private UserConsentService consentService;
+    @Mock private PlanEnforcementService planEnforcement;
     @Mock private AiProviderRouter aiProviderRouter;                  // Prompt 4
     @Mock private SkillExecutionContextBuilder contextBuilder;        // Prompt 4
     @Mock private CoverLetterNormalizer coverLetterNormalizer;
@@ -106,11 +107,12 @@ class SkillServiceTest {
                 tokenUsageService, meterRegistry, catalogSkills,
                 evaluationValidator, cvHumanScoreService, cvService, tailorResumePending,
                 localFallback, profiles, planTierService, quotaGrantService, evaluationEnrichment, skillMatchService,
-                tailorResumeBuilder, skillMdExecutor, consentService, txManager,
+                tailorResumeBuilder, skillMdExecutor, consentService, planEnforcement, txManager,
                 aiProviderRouter, contextBuilder, coverLetterNormalizer);  // Prompt 4
 
         lenient().when(quotaGrantService.tokenBudget(any(), any()))
                 .thenAnswer(inv -> PlanTierLimits.tokenBudget(inv.getArgument(1)));
+        lenient().doNothing().when(planEnforcement).checkSkillAllowed(any(), any());
     }
 
     // ================================================================

@@ -1,5 +1,5 @@
 /**
- * Task 138 — CV Manager API client.
+ * Task 138 - CV Manager API client.
  * Wired to /cv/** backend routes.
  */
 import { api } from '@/services/api';
@@ -39,7 +39,7 @@ export const cvApi = {
   list: (): Promise<CvRecord[]> =>
     api.get<UserCvDto[]>('/cv').then(r => r.data.map(toCvRecord)),
 
-  /** Upload a new CV (multipart/form-data) — no progress tracking */
+  /** Upload a new CV (multipart/form-data) - no progress tracking */
   upload: (file: File): Promise<CvRecord> => {
     const fd = new FormData();
     fd.append('file', file);

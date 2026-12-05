@@ -14,7 +14,7 @@ export default function GetStarted() {
 
   return (
     <div className="get-started-page">
-      <PageMeta title="Choose your path — NewCareers" />
+      <PageMeta title="Choose your path - NewCareers" />
 
       <main className="get-started-main">
         <header className="get-started-header">

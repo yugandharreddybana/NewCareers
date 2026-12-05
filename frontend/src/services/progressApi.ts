@@ -1,5 +1,5 @@
 /**
- * progressApi.ts — typed client for /progress.
+ * progressApi.ts - typed client for /progress.
  */
 import { api } from './api';
 

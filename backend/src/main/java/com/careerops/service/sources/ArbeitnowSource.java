@@ -16,7 +16,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Free Arbeitnow job-board API (no key) — EU-heavy remote/onsite listings.
+ * Free Arbeitnow job-board API (no key) - EU-heavy remote/onsite listings.
  * Same aggregator-style volume boost as Careerjet without publisher signup.
  */
 @Component

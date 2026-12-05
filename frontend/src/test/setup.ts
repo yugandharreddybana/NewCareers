@@ -1,3 +1,4 @@
+import './localStoragePolyfill';
 import '@testing-library/jest-dom';
 import 'vitest-axe/extend-expect';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';

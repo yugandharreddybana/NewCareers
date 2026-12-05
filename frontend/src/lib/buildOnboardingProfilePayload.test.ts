@@ -41,6 +41,8 @@ describe('buildOnboardingProfilePayload', () => {
           schoolName: 'State U',
           degree: 'bachelors',
           fieldOfStudy: 'CS',
+          startYear: '2016',
+          endYear: '2020',
           graduationYear: '2020',
         },
       ],

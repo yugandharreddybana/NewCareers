@@ -1,5 +1,5 @@
 /**
- * experimentsApi.ts — typed service layer for /api/experiments
+ * experimentsApi.ts - typed service layer for /api/experiments
  */
 import { api } from './api';
 
@@ -13,22 +13,22 @@ export interface Experiment {
   id: string;
   key: string;
   name: string;
-  status: 'active' | 'paused' | 'completed';
+  status: 'draft' | 'active' | 'paused' | 'completed';
   variants: string[];
-  trafficPercent: number;
+  trafficPct: number;
   createdAt: string;
 }
 
 export interface ExperimentResults {
   id: string;
   key: string;
-  variants: {
-    name: string;
-    participants: number;
-    conversions: number;
-    conversionRate: number;
-    isWinner: boolean;
-  }[];
+  name: string;
+  status: Experiment['status'];
+  variants: string[];
+  trafficPct: number;
+  createdAt: string;
+  assignmentCounts: Record<string, number>;
+  totalAssigned: number;
 }
 
 function normalizeVariants(
@@ -57,11 +57,12 @@ export const experimentsApi = {
   createExperiment: (body: {
     key: string;
     name: string;
+    status: Experiment['status'];
     variants: string[];
-    trafficPercent: number;
+    trafficPct: number;
   }): Promise<Experiment> =>
     api.post<Experiment>('/experiments/admin', body).then(r => r.data),
 
-  toggleStatus: (id: string): Promise<Experiment> =>
-    api.patch<Experiment>(`/experiments/admin/${id}/status`).then(r => r.data),
+  toggleStatus: (id: string, status: Experiment['status']): Promise<Experiment> =>
+    api.patch<Experiment>(`/experiments/admin/${id}/status`, { status }).then(r => r.data),
 };

@@ -32,7 +32,7 @@ import java.util.concurrent.*;
  * Agentic loop service backed by NVIDIA NIM (OpenAI tool_calls format).
  *
  * This is the ACTIVE AI provider. ClaudeAgentService is maintained as a ready
- * drop-in for future migration back to Anthropic — both services share identical
+ * drop-in for future migration back to Anthropic - both services share identical
  * public API, tool definitions, and agentic loop semantics.
  *
  * Tool-calling differences vs Anthropic:
@@ -360,7 +360,7 @@ public class NvidiaAgentService {
     private JsonNode callWithRetry(ObjectNode body, UUID userId, String feature) {
         Timer.Sample sample     = Timer.start(meterRegistry);
         int          maxAttempts = 3;
-        long         backoffMs   = 1000; // reduced from 2000 — faster first retry
+        long         backoffMs   = 1000; // reduced from 2000 - faster first retry
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
@@ -391,7 +391,7 @@ public class NvidiaAgentService {
 
             } catch (io.github.resilience4j.circuitbreaker.CallNotPermittedException e) {
                 sample.stop(meterRegistry.timer("outbound.call.latency", "service", "nvidia_agent", "status", "failure"));
-                log.error("NVIDIA circuit breaker OPEN — fast-failing.");
+                log.error("NVIDIA circuit breaker OPEN - fast-failing.");
                 throw com.careerops.exception.ApiException.internalError("AI engine currently unavailable (circuit breaker open).");
 
             } catch (RestClientResponseException ex) {

@@ -18,15 +18,21 @@ public final class JobSalaryExtractor {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    /** Hyphen / to / and only - never put `-` mid character-class (illegal range). */
+    private static final String RANGE_SEP = "(?:\\s*-\\s*|\\s+to\\s+|\\s+and\\s+)";
+
     private static final Pattern LABELED_RANGE = Pattern.compile(
             "(?i)(?:salary|compensation|pay|remuneration)\\s*:\\s*"
                     + "((?:€|EUR|£|GBP|\\$|USD)\\s*[\\d,]+(?:\\.\\d+)?(?:\\s*k)?"
-                    + "\\s*(?:[-–—]|to|and)\\s*(?:€|EUR|£|GBP|\\$|USD)?\\s*[\\d,]+(?:\\.\\d+)?(?:\\s*k)?"
+                    + RANGE_SEP
+                    + "(?:€|EUR|£|GBP|\\$|USD)?\\s*[\\d,]+(?:\\.\\d+)?(?:\\s*k)?"
                     + "|(?:€|EUR|£|GBP|\\$|USD)\\s*[\\d,]+(?:\\.\\d+)?(?:\\s*k)?(?:\\s*(?:per\\s+)?(?:annum|year|pa))?)",
             Pattern.MULTILINE);
 
     private static final Pattern BARE_EUR_RANGE = Pattern.compile(
-            "(?i)(?:€|EUR)\\s*([\\d,]+(?:\\.\\d+)?)(?:\\s*k)?\\s*(?:[-–—]|to)\\s*(?:€|EUR)?\\s*([\\d,]+(?:\\.\\d+)?)(?:\\s*k)?");
+            "(?i)(?:€|EUR)\\s*([\\d,]+(?:\\.\\d+)?)(?:\\s*k)?"
+                    + RANGE_SEP
+                    + "(?:€|EUR)?\\s*([\\d,]+(?:\\.\\d+)?)(?:\\s*k)?");
 
     private static final Pattern BARE_SINGLE_EUR = Pattern.compile(
             "(?i)(?:€|EUR)\\s*([\\d,]+(?:\\.\\d+)?)(?:\\s*k)?(?:\\s*(?:per\\s+)?(?:annum|year|pa))?");
@@ -95,6 +101,8 @@ public final class JobSalaryExtractor {
     }
 
     private static SalaryInfo parseFromText(String text) {
+        // Normalize en/em dashes so RANGE_SEP can stay hyphen/`to`/`and` only.
+        text = DashSanitizer.sanitize(text);
         Matcher labeled = LABELED_RANGE.matcher(text);
         if (labeled.find()) {
             String snippet = labeled.group(1).trim();
@@ -262,7 +270,7 @@ public final class JobSalaryExtractor {
                 || label.contains("£") || label.contains("$")) {
             return true;
         }
-        return label.matches(".*\\d[\\d,]*(?:\\s*k)?(?:\\s*(?:-|–|—|to)\\s*\\d[\\d,]*(?:\\s*k)?)?.*");
+        return label.matches(".*\\d[\\d,]*(?:\\s*k)?(?:" + RANGE_SEP + "\\d[\\d,]*(?:\\s*k)?)?.*");
     }
 
     private static void absorbSalaryObject(JsonNode obj, SalaryBuilder builder) {
@@ -410,7 +418,7 @@ public final class JobSalaryExtractor {
     private static String formatRangeLabel(Integer min, Integer max, String currency) {
         String sym = symbolFor(currency);
         if (min != null && max != null) {
-            return sym + formatK(min) + " – " + sym + formatK(max);
+            return sym + formatK(min) + " - " + sym + formatK(max);
         }
         if (min != null) return sym + formatK(min) + "+";
         if (max != null) return "Up to " + sym + formatK(max);

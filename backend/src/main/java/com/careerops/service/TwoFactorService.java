@@ -10,6 +10,7 @@ import com.careerops.repository.UserRepository;
 import com.careerops.repository.UserTwoFactorRepository;
 import com.careerops.security.AesGcmCodec;
 import com.careerops.security.JwtService;
+import io.jsonwebtoken.Claims;
 import dev.samstevens.totp.code.*;
 import dev.samstevens.totp.qr.QrData;
 import dev.samstevens.totp.secret.DefaultSecretGenerator;
@@ -145,25 +146,39 @@ public class TwoFactorService {
 
     @Transactional
     public TwoFactorLoginVerification verifyLoginCode(String challengeToken, String code) {
-        UUID userId = jwt.parseTwoFactorChallengeUserId(challengeToken);
-        boolean rememberMe = jwt.parseTwoFactorRememberMe(challengeToken);
+        // Parse once: validates signature, issuer, audience, purpose claim, and
+        // rejects already-revoked challenge JTIs (single-use enforcement).
+        Claims claims = jwt.parseTwoFactorChallenge(challengeToken);
+        UUID userId = UUID.fromString(claims.getSubject());
+        Boolean remember = claims.get("rememberMe", Boolean.class);
+        boolean rememberMe = Boolean.TRUE.equals(remember);
+        String jti = claims.getId();
+
         UserTwoFactor row = repo.findById(userId)
                 .orElseThrow(() -> ApiException.unauthorized("Two-factor authentication is not configured"));
         if (!row.isEnabled()) {
+            jwt.revokeTokenByJti(jti);
             throw ApiException.unauthorized("Two-factor authentication is not enabled");
         }
         String secret = decrypt(row.getSecretEncrypted());
         if (secret == null) {
+            jwt.revokeTokenByJti(jti);
             throw ApiException.unauthorized("Two-factor authentication is not configured");
         }
-        if (verifier.isValidCode(secret, code)) {
-            return new TwoFactorLoginVerification(userId, rememberMe);
+        boolean valid = verifier.isValidCode(secret, code);
+        if (!valid) {
+            valid = consumeBackupCode(row, code);
+            if (valid) {
+                repo.save(row);
+            }
         }
-        if (consumeBackupCode(row, code)) {
-            repo.save(row);
-            return new TwoFactorLoginVerification(userId, rememberMe);
+        // Consume the challenge on the first attempt (valid or invalid code) so
+        // it cannot be replayed with a different TOTP code within its TTL.
+        jwt.revokeTokenByJti(jti);
+        if (!valid) {
+            throw ApiException.unauthorized("Invalid verification code");
         }
-        throw ApiException.unauthorized("Invalid verification code");
+        return new TwoFactorLoginVerification(userId, rememberMe);
     }
 
     private boolean consumeBackupCode(UserTwoFactor row, String code) {

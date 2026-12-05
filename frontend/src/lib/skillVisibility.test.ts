@@ -7,6 +7,7 @@ describe('skillVisibility', () => {
     const saved = skillsForKanbanColumn('Saved');
     expect(discovered).toContain('evaluate');
     expect(discovered).toContain('apply');
+    expect(discovered).not.toContain('culture-fit');
     expect(saved).toEqual(discovered);
     expect(discovered).not.toContain('prep-interview');
   });

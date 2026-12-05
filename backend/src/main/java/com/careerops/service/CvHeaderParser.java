@@ -40,9 +40,12 @@ public final class CvHeaderParser {
         String text = headerText != null ? headerText.trim() : "";
         String displayName = "";
         String phone = "";
+        // Account and profile fields win over the header frozen into an older tailored CV.
         String email = user != null && user.getEmail() != null ? user.getEmail().trim() : "";
+        boolean keepAccountEmail = !email.isBlank();
         String location = profile != null && profile.getLocation() != null
             ? profile.getLocation().trim() : "";
+        boolean keepProfileLocation = !location.isBlank();
         String linkedIn = "";
         String github = "";
         String portfolio = "";
@@ -61,24 +64,28 @@ public final class CvHeaderParser {
                 phone = phoneM.group(1).trim();
             }
 
-            Matcher emailLabel = EMAIL_LABEL.matcher(text);
-            if (emailLabel.find()) {
-                email = emailLabel.group(1).trim();
-            } else {
-                Matcher emailM = EMAIL.matcher(text);
-                if (emailM.find()) {
-                    email = emailM.group().trim();
+            if (!keepAccountEmail) {
+                Matcher emailLabel = EMAIL_LABEL.matcher(text);
+                if (emailLabel.find()) {
+                    email = emailLabel.group(1).trim();
+                } else {
+                    Matcher emailM = EMAIL.matcher(text);
+                    if (emailM.find()) {
+                        email = emailM.group().trim();
+                    }
                 }
             }
 
-            for (String line : lines) {
-                String t = line.strip();
-                if (t.contains("|") && (t.toLowerCase(Locale.ROOT).contains("t:")
-                        || t.toLowerCase(Locale.ROOT).contains("e:")
-                        || EMAIL.matcher(t).find())) {
-                    String loc = extractLocationFromContactLine(t, email, phone);
-                    if (!loc.isBlank()) {
-                        location = loc;
+            if (!keepProfileLocation) {
+                for (String line : lines) {
+                    String t = line.strip();
+                    if (t.contains("|") && (t.toLowerCase(Locale.ROOT).contains("t:")
+                            || t.toLowerCase(Locale.ROOT).contains("e:")
+                            || EMAIL.matcher(t).find())) {
+                        String loc = extractLocationFromContactLine(t, email, phone);
+                        if (!loc.isBlank()) {
+                            location = loc;
+                        }
                     }
                 }
             }
@@ -129,27 +136,21 @@ public final class CvHeaderParser {
             return "";
         }
         List<String> contactParts = new ArrayList<>();
+        if (data.location() != null && !data.location().isBlank()) {
+            contactParts.add("<span class=\"contact-item\">" + escape(data.location()) + "</span>");
+        }
         if (data.phone() != null && !data.phone().isBlank()) {
-            contactParts.add("<strong>T:</strong> " + escape(data.phone()));
+            contactParts.add("<span class=\"contact-item\">" + escape(data.phone()) + "</span>");
         }
         if (data.email() != null && !data.email().isBlank()) {
-            contactParts.add("<strong>E:</strong> <a href=\"mailto:" + escapeAttr(data.email()) + "\">"
-                + escape(data.email()) + "</a>");
-        }
-        if (data.location() != null && !data.location().isBlank()) {
-            contactParts.add(escape(data.location()));
+            contactParts.add("<span class=\"contact-item\"><a href=\"mailto:" + escapeAttr(data.email()) + "\">"
+                + escape(data.email()) + "</a></span>");
         }
 
         List<String> linkParts = new ArrayList<>();
-        if (data.linkedInUrl() != null && !data.linkedInUrl().isBlank()) {
-            linkParts.add(link("LinkedIn", data.linkedInUrl()));
-        }
-        if (data.githubUrl() != null && !data.githubUrl().isBlank()) {
-            linkParts.add(link("GitHub", data.githubUrl()));
-        }
-        if (data.portfolioUrl() != null && !data.portfolioUrl().isBlank()) {
-            linkParts.add(link("Portfolio", data.portfolioUrl()));
-        }
+        addProfileLink(linkParts, data.linkedInUrl());
+        addProfileLink(linkParts, data.githubUrl());
+        addProfileLink(linkParts, data.portfolioUrl());
 
         if (contactParts.isEmpty() && linkParts.isEmpty()) {
             return "";
@@ -157,21 +158,33 @@ public final class CvHeaderParser {
 
         StringBuilder html = new StringBuilder("<div class=\"header-preamble\">");
         if (!contactParts.isEmpty()) {
-            html.append("<p class=\"contact-row\">")
-                .append(String.join(" | ", contactParts))
-                .append("</p>");
+            html.append("<p class=\"contact-row\">").append(String.join("", contactParts)).append("</p>");
         }
         if (!linkParts.isEmpty()) {
-            html.append("<p class=\"links-row\">")
-                .append(String.join(" | ", linkParts))
-                .append("</p>");
+            html.append("<p class=\"links-row\">").append(String.join("", linkParts)).append("</p>");
         }
         html.append("</div>");
         return html.toString();
     }
 
-    private static String link(String label, String url) {
-        return "<a href=\"" + escapeAttr(normalizeUrl(url)) + "\">" + escape(label) + "</a>";
+    /** Readable URL for the contact line (no scheme). */
+    public static String displayUrl(String url) {
+        if (url == null || url.isBlank()) {
+            return "";
+        }
+        String u = url.trim().replaceFirst("(?i)^https?://", "").replaceFirst("(?i)^www\\.", "");
+        while (u.endsWith("/")) {
+            u = u.substring(0, u.length() - 1);
+        }
+        return u;
+    }
+
+    private static void addProfileLink(List<String> links, String url) {
+        if (url == null || url.isBlank()) {
+            return;
+        }
+        String href = normalizeUrl(url);
+        links.add("<a href=\"" + escapeAttr(href) + "\">" + escape(displayUrl(href)) + "</a>");
     }
 
     private static boolean looksLikeName(String line) {
@@ -228,9 +241,6 @@ public final class CvHeaderParser {
     }
 
     private static String pickUrl(UserProfile profile, String kind, String fromHeader) {
-        if (fromHeader != null && !fromHeader.isBlank()) {
-            return fromHeader;
-        }
         if (profile != null) {
             if ("linkedin".equals(kind) && profile.getLinkedInUrl() != null && !profile.getLinkedInUrl().isBlank()) {
                 return normalizeUrl(profile.getLinkedInUrl());
@@ -238,6 +248,9 @@ public final class CvHeaderParser {
             if ("github".equals(kind) && profile.getGithubUrl() != null && !profile.getGithubUrl().isBlank()) {
                 return normalizeUrl(profile.getGithubUrl());
             }
+        }
+        if (fromHeader != null && !fromHeader.isBlank()) {
+            return fromHeader;
         }
         if (profile == null || profile.getPortfolioItems() == null) {
             return "";
@@ -261,11 +274,11 @@ public final class CvHeaderParser {
             String fromHeader,
             String linkedIn,
             String github) {
-        if (fromHeader != null && !fromHeader.isBlank()) {
-            return fromHeader;
-        }
         if (profile != null && profile.getWebsiteUrl() != null && !profile.getWebsiteUrl().isBlank()) {
             return normalizeUrl(profile.getWebsiteUrl());
+        }
+        if (fromHeader != null && !fromHeader.isBlank()) {
+            return fromHeader;
         }
         if (profile == null || profile.getPortfolioItems() == null) {
             return "";

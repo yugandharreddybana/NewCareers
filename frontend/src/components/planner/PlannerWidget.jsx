@@ -54,20 +54,20 @@ export default function PlannerWidget({ onOpenJob }) {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 animate-pulse">
-        <div className="h-5 bg-gray-200 rounded w-1/3 mb-4" />
+      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-sm p-5 animate-pulse">
+        <div className="h-5 bg-surface-container-high rounded w-1/3 mb-4" />
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="h-4 bg-gray-100 rounded mb-2" />
+          <div key={i} className="h-4 bg-surface-container rounded mb-2" />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
+    <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-sm p-5 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-gray-800 text-base flex items-center gap-2">
+        <h2 className="font-semibold text-on-surface text-base flex items-center gap-2">
           🗓️ Application Planner
           {overdueCount > 0 && (
             <span className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1
@@ -78,7 +78,7 @@ export default function PlannerWidget({ onOpenJob }) {
         </h2>
         <button
           onClick={() => setRefreshKey(k => k + 1)}
-          className="text-gray-400 hover:text-gray-600 text-xs transition-colors"
+          className="text-on-surface-variant hover:text-on-surface-variant text-xs transition-colors"
           title="Refresh"
         >↺</button>
       </div>
@@ -107,7 +107,7 @@ export default function PlannerWidget({ onOpenJob }) {
         {/* Upcoming deadlines */}
         {upcomingEvents.length > 0 ? (
           <section>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Deadlines</p>
+            <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">Deadlines</p>
             <ul className="space-y-2">
               {upcomingEvents.slice(0, 4).map(ev => (
                 <li
@@ -117,12 +117,12 @@ export default function PlannerWidget({ onOpenJob }) {
                 >
                   <span className="text-lg">{EVENT_ICONS[ev.eventType] ?? '📌'}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="truncate text-gray-700 group-hover:text-blue-600 transition-colors">
+                    <p className="truncate text-on-surface group-hover:text-blue-600 transition-colors">
                       {ev.title}
                     </p>
                   </div>
                   <span className={`text-xs font-medium ${
-                    isPast(new Date(ev.eventDate)) ? 'text-red-500' : 'text-gray-400'
+                    isPast(new Date(ev.eventDate)) ? 'text-red-500' : 'text-on-surface-variant'
                   }`}>
                     {formatDate(ev.eventDate)}
                   </span>
@@ -135,7 +135,7 @@ export default function PlannerWidget({ onOpenJob }) {
         {/* Pending tasks */}
         {pendingTasks.length > 0 ? (
           <section>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Tasks</p>
+            <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">Tasks</p>
             <ul className="space-y-2">
               {pendingTasks.slice(0, 5).map(t => (
                 <li
@@ -147,11 +147,11 @@ export default function PlannerWidget({ onOpenJob }) {
                     t.priority === 'HIGH' ? 'bg-red-400' :
                     t.priority === 'MEDIUM' ? 'bg-yellow-400' : 'bg-green-400'
                   }`} />
-                  <p className="flex-1 truncate text-gray-700 group-hover:text-blue-600 transition-colors">
+                  <p className="flex-1 truncate text-on-surface group-hover:text-blue-600 transition-colors">
                     {t.title}
                   </p>
                   {t.dueDate && (
-                    <span className="text-xs text-gray-400 flex-shrink-0">
+                    <span className="text-xs text-on-surface-variant flex-shrink-0">
                       {formatDate(t.dueDate)}
                     </span>
                   )}
@@ -166,7 +166,7 @@ export default function PlannerWidget({ onOpenJob }) {
       {pendingTasks.length === 0 && upcomingEvents.length === 0 && overdueCount === 0 && (
         <div className="text-center py-4">
           <p className="text-3xl mb-1">✅</p>
-          <p className="text-sm text-gray-500">All caught up! No pending tasks.</p>
+          <p className="text-sm text-on-surface-variant">All caught up! No pending tasks.</p>
         </div>
       )}
     </div>

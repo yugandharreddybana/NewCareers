@@ -51,7 +51,7 @@ public class AgentMemoryController {
         memoryService.delete(AuthUtil.currentUserId(), id);
     }
 
-    /** Reset all — deletes every memory entry for the user. */
+    /** Reset all - deletes every memory entry for the user. */
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetAll() {

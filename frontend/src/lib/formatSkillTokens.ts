@@ -20,3 +20,24 @@ export function formatSkillTokensCompact(totalTokens: number | null | undefined)
   }
   return String(totalTokens);
 }
+
+/** Accessible detail string with exact token count and optional input/output split. */
+export function formatTokenBreakdown(
+  totalTokens: number | null | undefined,
+  inputTokens?: number | null,
+  outputTokens?: number | null,
+): string | null {
+  if (totalTokens == null || totalTokens <= 0) {
+    return null;
+  }
+  const exact = `${totalTokens.toLocaleString()} tokens used`;
+  if (
+    typeof inputTokens === 'number' &&
+    inputTokens >= 0 &&
+    typeof outputTokens === 'number' &&
+    outputTokens >= 0
+  ) {
+    return `${exact} (${inputTokens.toLocaleString()} input / ${outputTokens.toLocaleString()} output)`;
+  }
+  return exact;
+}

@@ -82,6 +82,6 @@ export function SkillResultModal({
         )}
       </div>
     </div>,
-    document.body,
+    document.getElementById('root') ?? document.body,
   );
 }

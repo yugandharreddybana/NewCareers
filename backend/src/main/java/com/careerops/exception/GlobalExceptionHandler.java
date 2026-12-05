@@ -82,7 +82,9 @@ public class GlobalExceptionHandler {
                 "PLAN_LIMIT_EXCEEDED",
                 ex.getFeature(),
                 ex.getPlan().name(),
-                ex.getUpgradeUrl()
+                ex.getUpgradeUrl(),
+                ex.getRequiredPlan() != null ? ex.getRequiredPlan().name() : null,
+                ex.getSkillName()
         ));
     }
 

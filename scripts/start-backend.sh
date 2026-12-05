@@ -5,12 +5,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 "$ROOT/scripts/bootstrap-local.sh"
 
 export SPRING_PROFILES_ACTIVE=test
-if [[ -x "$ROOT/scraper/.venv/bin/python" ]]; then
-  export SCRAPER_PYTHON_COMMAND="$ROOT/scraper/.venv/bin/python"
-fi
 
-# Load non-blank keys only from repo .env (blank values must not override test defaults)
-if [[ -f "$ROOT/.env" ]]; then
+# Load non-blank keys only from backend/.env (blank values must not override test defaults)
+if [[ -f "$ROOT/backend/.env" ]]; then
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$line" =~ ^[[:space:]]*# ]] && continue
     [[ "$line" =~ ^[[:space:]]*$ ]] && continue
@@ -22,7 +19,7 @@ if [[ -f "$ROOT/.env" ]]; then
         export "$key=$val"
       fi
     fi
-  done < "$ROOT/.env"
+  done < "$ROOT/backend/.env"
 fi
 
 echo "Starting backend (profile=test, port 8100)..."

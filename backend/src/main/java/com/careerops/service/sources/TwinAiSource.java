@@ -21,7 +21,7 @@ import java.util.Map;
  * Uses Twin AI browser-automation agent to fetch LinkedIn job listings.
  *
  * Twin AI (https://twin.so) runs a real browser session, searches LinkedIn Jobs,
- * and returns structured results — no direct scraping or LinkedIn auth needed.
+ * and returns structured results - no direct scraping or LinkedIn auth needed.
  *
  * Set twin.api.key + twin.enabled=true in application.properties to activate.
  * Default: twin.enabled=false (zero cost until you opt in).
@@ -52,7 +52,7 @@ public class TwinAiSource implements JobSource {
     public List<Job> fetch(UserProfile profile) {
         List<Job> out = new ArrayList<>();
         if (!enabled) {
-            log.info("Twin AI disabled – set twin.enabled=true and twin.api.key to activate LinkedIn jobs");
+            log.info("Twin AI disabled - set twin.enabled=true and twin.api.key to activate LinkedIn jobs");
             return out;
         }
 
@@ -132,12 +132,12 @@ public class TwinAiSource implements JobSource {
             Go to https://www.linkedin.com/jobs/search/ and search for \"%s\" jobs in \"%s\".
             Filter by: date posted = past %d day(s), job type = full-time.
             For each job listing visible on the first 2 pages, extract:
-              - title       (string)
-              - company     (string)
-              - location    (string)
-              - url         (string — full LinkedIn job URL)
-              - description (string — first 500 chars of the job description)
-              - posted_at   (string — ISO 8601 if available, otherwise empty string)
+ - title       (string)
+ - company     (string)
+ - location    (string)
+ - url         (string - full LinkedIn job URL)
+ - description (string - first 500 chars of the job description)
+ - posted_at   (string - ISO 8601 if available, otherwise empty string)
             Return ONLY a valid JSON array of these objects with no extra text.
             Limit to 25 results maximum.
             """, role, location, days);

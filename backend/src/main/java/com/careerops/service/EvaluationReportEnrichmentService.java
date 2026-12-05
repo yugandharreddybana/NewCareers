@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Ensures persisted job evaluations include full EvaluationReportV2 sections (A–F)
+ * Ensures persisted job evaluations include full EvaluationReportV2 sections (A-F)
  * and dimension rubric when AI output is partial or legacy.
  */
 @Service

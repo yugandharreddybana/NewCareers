@@ -248,11 +248,11 @@ final class TailorResumeDeterministicSupport {
         for (UserProfile.WorkExperienceEntry w : profile.getWorkExperience()) {
             sb.append(nullSafe(w.getJobTitle()));
             if (!nullSafe(w.getCompanyName()).isBlank()) {
-                sb.append(" — ").append(nullSafe(w.getCompanyName()));
+                sb.append(" - ").append(nullSafe(w.getCompanyName()));
             }
             sb.append("\n");
             if (w.getStartDate() != null || w.getEndDate() != null || w.isCurrent()) {
-                sb.append(nullSafe(w.getStartDate())).append(" – ")
+                sb.append(nullSafe(w.getStartDate())).append(" - ")
                     .append(w.isCurrent() ? "Present" : nullSafe(w.getEndDate())).append("\n");
             }
             if (w.getDescription() != null && !w.getDescription().isBlank()) {
@@ -361,7 +361,7 @@ final class TailorResumeDeterministicSupport {
     }
 
     private static String safe(String s) {
-        return s == null || s.isBlank() ? "—" : s.trim();
+        return s == null || s.isBlank() ? "-" : s.trim();
     }
 
     private static String truncate(String s, int max) {

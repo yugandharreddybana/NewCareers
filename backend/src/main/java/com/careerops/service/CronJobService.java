@@ -23,20 +23,20 @@ import io.micrometer.core.instrument.MeterRegistry;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 
 /**
- * Task 124 — Added nightly expired-refresh-token purge at 02:00 Dublin time.
- * Phase 3 — Added deadline-reminder cron at 08:30 Dublin time.
+ * Task 124 - Added nightly expired-refresh-token purge at 02:00 Dublin time.
+ * Phase 3 - Added deadline-reminder cron at 08:30 Dublin time.
  *
  * All cron schedules (Dublin timezone):
- *   02:00        — purgeExpiredRefreshTokens
- *   03:00        — runGdprRetentionCleanup
- *   03:15        — pruneFetchLogs
- *   07:50        — pruneSeenJobs
- *   07:00        — morningJobIngest
- *   18:00        — eveningJobIngest
- *   06:15        — nightlyJobScore (skipped; feed score is deterministic)
- *   08:30        — sendDeadlineReminders   ← Phase 3 addition
- *   09:05        — dailyDigestEmail
- *   08:00 MON    — weeklyDigestEmail
+ *   02:00 - purgeExpiredRefreshTokens
+ *   03:00 - runGdprRetentionCleanup
+ *   03:15 - pruneFetchLogs
+ *   07:50 - pruneSeenJobs
+ *   07:00 - morningJobIngest
+ *   18:00 - eveningJobIngest
+ *   06:15 - nightlyJobScore (skipped; feed score is deterministic)
+ *   08:30 - sendDeadlineReminders   ← Phase 3 addition
+ *   09:05 - dailyDigestEmail
+ *   08:00 MON - weeklyDigestEmail
  */
 @Service
 public class CronJobService {
@@ -109,7 +109,7 @@ public class CronJobService {
         this.audit         = audit;
     }
 
-    // ─── 02:00 — purge expired refresh tokens ─────────────────────────────────
+    // ─── 02:00 - purge expired refresh tokens ─────────────────────────────────
 
     @Scheduled(cron = "0 0 2 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "purgeExpiredRefreshTokens", lockAtMostFor = "15m", lockAtLeastFor = "2m")
@@ -125,7 +125,7 @@ public class CronJobService {
         }
     }
 
-    // ─── 03:00 — GDPR retention cleanup ─────────────────────────────────────────
+    // ─── 03:00 - GDPR retention cleanup ─────────────────────────────────────────
 
     @Scheduled(cron = "0 0 3 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "runGdprRetentionCleanup", lockAtMostFor = "30m", lockAtLeastFor = "2m")
@@ -159,7 +159,7 @@ public class CronJobService {
         }
     }
 
-    // ─── 03:15 — prune fetch logs ──────────────────────────────────────────────
+    // ─── 03:15 - prune fetch logs ──────────────────────────────────────────────
 
     @Scheduled(cron = "0 15 3 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "pruneFetchLogs", lockAtMostFor = "15m", lockAtLeastFor = "2m")
@@ -173,7 +173,7 @@ public class CronJobService {
         }
     }
 
-    // ─── 07:50 — prune seen jobs ───────────────────────────────────────────────
+    // ─── 07:50 - prune seen jobs ───────────────────────────────────────────────
 
     @Scheduled(cron = "0 0 2 * * *") // 2 AM
     @SchedulerLock(name = "pruneOldJobs", lockAtMostFor = "30m", lockAtLeastFor = "1m")
@@ -189,7 +189,7 @@ public class CronJobService {
         }
     }
 
-    // ─── 07:00 and 18:00 Dublin — shared pool ingest, then per-user assign ──
+    // ─── 07:00 and 18:00 Dublin - shared pool ingest, then per-user assign ──
 
     @Scheduled(cron = "0 0 7 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "unified_job_ingest_morning", lockAtMostFor = "45m", lockAtLeastFor = "5m")
@@ -230,7 +230,7 @@ public class CronJobService {
         }
     }
 
-    // ─── 06:15 Dublin — lock retained; scoring moved to deterministic assign ─
+    // ─── 06:15 Dublin - lock retained; scoring moved to deterministic assign ─
 
     @Scheduled(cron = "0 15 6 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "nightly_job_score", lockAtMostFor = "90m", lockAtLeastFor = "5m")
@@ -238,7 +238,7 @@ public class CronJobService {
         log.info("skipped; feed score is deterministic");
     }
 
-    // ─── 08:30 — deadline reminders (Phase 3) ─────────────────────────────────
+    // ─── 08:30 - deadline reminders (Phase 3) ─────────────────────────────────
 
     /**
      * Fires at 08:30 every day. Finds all ApplicationTask rows whose dueDate
@@ -288,7 +288,7 @@ public class CronJobService {
         }
     }
 
-    // ─── 09:05 — daily digest emails ──────────────────────────────────────────
+    // ─── 09:05 - daily digest emails ──────────────────────────────────────────
 
     @Scheduled(cron = "0 5 9 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "dailyDigestEmail", lockAtMostFor = "30m", lockAtLeastFor = "5m")
@@ -304,7 +304,7 @@ public class CronJobService {
         }
     }
 
-    // ─── 08:00 MON — weekly digest ────────────────────────────────────────────
+    // ─── 08:00 MON - weekly digest ────────────────────────────────────────────
 
     @Scheduled(cron = "0 0 8 * * MON", zone = "Europe/Dublin")
     @SchedulerLock(name = "weeklyDigestEmail", lockAtMostFor = "1h", lockAtLeastFor = "10m")
@@ -320,7 +320,7 @@ public class CronJobService {
         }
     }
 
-    // ─── 01:00 — process referral outbox (3.011) ──────────────────────────────
+    // ─── 01:00 - process referral outbox (3.011) ──────────────────────────────
 
     @Scheduled(cron = "0 0 1 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "processReferralOutbox", lockAtMostFor = "10m", lockAtLeastFor = "1m")
@@ -336,7 +336,7 @@ public class CronJobService {
         }
     }
  
-    // ─── 01:15 — prune expired skill runs (3.058) ─────────────────────────────
+    // ─── 01:15 - prune expired skill runs (3.058) ─────────────────────────────
  
     @Scheduled(cron = "0 15 1 * * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "pruneExpiredSkillRuns", lockAtMostFor = "20m", lockAtLeastFor = "2m")
@@ -352,7 +352,7 @@ public class CronJobService {
         }
     }
 
-    // ─── Monthly on the 1st at 04:00 Dublin time — backup restore test (3.092) ─
+    // ─── Monthly on the 1st at 04:00 Dublin time - backup restore test (3.092) ─
 
     @Scheduled(cron = "0 0 4 1 * *", zone = "Europe/Dublin")
     @SchedulerLock(name = "monthlyBackupRestoreTest", lockAtMostFor = "1h", lockAtLeastFor = "5m")

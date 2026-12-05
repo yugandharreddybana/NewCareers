@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { PageMeta } from '@/components/PageMeta';
-import { PageLoader } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import {
   resumeVersionsApi,
@@ -29,7 +29,7 @@ const OUTCOME_STYLES: Record<ResumeOutcome, string> = {
   interview: 'bg-indigo-100 text-indigo-700',
   offer: 'bg-emerald-100 text-emerald-700',
   rejected: 'bg-red-100 text-red-600',
-  unknown: 'bg-gray-100 text-gray-500',
+  unknown: 'bg-surface-container text-on-surface-variant',
 };
 
 function stripExtension(name: string) {
@@ -219,7 +219,7 @@ const ResumeVersionsPage = () => {
   };
 
   if (loading) {
-    return <PageLoader />;
+    return <AppLoader layout="block" />;
   }
 
   return (
@@ -228,8 +228,8 @@ const ResumeVersionsPage = () => {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Resume Versions</h1>
-            <p className="text-sm text-gray-500 mt-1">Track multiple resume variants and their real-world outcomes.</p>
+            <h1 className="text-2xl font-semibold text-on-surface">Resume Versions</h1>
+            <p className="text-sm text-on-surface-variant mt-1">Track multiple resume variants and their real-world outcomes.</p>
           </div>
           <div>
             <input
@@ -271,15 +271,15 @@ const ResumeVersionsPage = () => {
         )}
 
         {versions.length >= 2 && (
-          <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-4">
-            <p className="text-xs font-semibold text-gray-700">Compare Two Versions</p>
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-4">
+            <p className="text-xs font-semibold text-on-surface">Compare Two Versions</p>
             <div className="flex gap-3 items-center">
-              <select aria-label="Select version A" value={compareA} onChange={event => { setCompareA(event.target.value); setCompareResult(null); }} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+              <select aria-label="Select version A" value={compareA} onChange={event => { setCompareA(event.target.value); setCompareResult(null); }} className="flex-1 px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
                 <option value="">Select version A</option>
                 {versions.map(version => <option key={version.id} value={version.id}>{version.name}</option>)}
               </select>
-              <span className="text-gray-400 text-sm">vs</span>
-              <select aria-label="Select version B" value={compareB} onChange={event => { setCompareB(event.target.value); setCompareResult(null); }} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+              <span className="text-on-surface-variant text-sm">vs</span>
+              <select aria-label="Select version B" value={compareB} onChange={event => { setCompareB(event.target.value); setCompareResult(null); }} className="flex-1 px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
                 <option value="">Select version B</option>
                 {versions.filter(version => version.id !== compareA).map(version => <option key={version.id} value={version.id}>{version.name}</option>)}
               </select>
@@ -315,45 +315,45 @@ const ResumeVersionsPage = () => {
             const knownOutcome = isKnownOutcome(outcome) ? outcome : null;
 
             return (
-              <div key={version.id} className={`bg-white border rounded-xl p-4 ${version.isActive ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-gray-200'}`}>
+              <div key={version.id} className={`bg-surface-container-lowest border rounded-xl p-4 ${version.isActive ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-outline-variant'}`}>
                 <div className="flex items-start gap-3">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${version.isActive ? 'bg-indigo-100 text-indigo-600' : 'bg-gray-100 text-gray-400'}`}>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${version.isActive ? 'bg-indigo-100 text-indigo-600' : 'bg-surface-container text-on-surface-variant'}`}>
                     <FileText size={17} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-semibold text-gray-900">{version.name}</p>
+                      <p className="text-sm font-semibold text-on-surface">{version.name}</p>
                       {version.isActive && <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-100 text-indigo-700 text-[10px] font-bold rounded-full"><CheckCircle size={10} /> Active</span>}
                       {version.isFavorite && <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded-full">Favorite</span>}
-                      {outcome && <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full capitalize ${knownOutcome ? OUTCOME_STYLES[knownOutcome] : 'bg-gray-100 text-gray-600'}`}>{outcome}</span>}
+                      {outcome && <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full capitalize ${knownOutcome ? OUTCOME_STYLES[knownOutcome] : 'bg-surface-container text-on-surface-variant'}`}>{outcome}</span>}
                     </div>
-                    {version.bestForRoleType && <p className="text-xs text-gray-400 mt-0.5">Best for: {version.bestForRoleType}</p>}
-                    {version.roleTags.length > 0 && <p className="text-xs text-gray-400 mt-0.5">Tags: {version.roleTags.join(', ')}</p>}
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    {version.bestForRoleType && <p className="text-xs text-on-surface-variant mt-0.5">Best for: {version.bestForRoleType}</p>}
+                    {version.roleTags.length > 0 && <p className="text-xs text-on-surface-variant mt-0.5">Tags: {version.roleTags.join(', ')}</p>}
+                    <p className="text-xs text-on-surface-variant mt-0.5">
                       Version {version.versionNumber} - {version.source} - {version.applicationCount} application{version.applicationCount !== 1 ? 's' : ''} - {version.interviewCount} interview{version.interviewCount !== 1 ? 's' : ''} - {version.offerCount} offer{version.offerCount !== 1 ? 's' : ''}
                     </p>
-                    <p className="text-xs text-gray-400 mt-0.5">Created {new Date(version.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                    <p className="text-xs text-on-surface-variant mt-0.5">Created {new Date(version.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button aria-label="Download resume version" onClick={() => void handleDownload(version.id)} disabled={downloading === version.id} title="Download resume version" className="p-2 rounded-lg text-gray-400 hover:text-indigo-500 hover:bg-indigo-50 transition-colors disabled:opacity-40">
+                    <button aria-label="Download resume version" onClick={() => void handleDownload(version.id)} disabled={downloading === version.id} title="Download resume version" className="p-2 rounded-lg text-on-surface-variant hover:text-indigo-500 hover:bg-indigo-50 transition-colors disabled:opacity-40">
                       <Download size={14} />
                     </button>
-                    {!version.isActive && <button aria-label="Set active version" onClick={() => void handleActivate(version.id)} disabled={activating === version.id} title="Set active version" className="p-2 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-40">
+                    {!version.isActive && <button aria-label="Set active version" onClick={() => void handleActivate(version.id)} disabled={activating === version.id} title="Set active version" className="p-2 rounded-lg text-on-surface-variant hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-40">
                       <CheckCircle size={14} />
                     </button>}
-                    <button aria-label="Record resume outcome" onClick={() => setShowOutcomeFor(showOutcomeFor === version.id ? null : version.id)} title="Record resume outcome" className="p-2 rounded-lg text-gray-400 hover:text-indigo-500 hover:bg-indigo-50 transition-colors">
+                    <button aria-label="Record resume outcome" onClick={() => setShowOutcomeFor(showOutcomeFor === version.id ? null : version.id)} title="Record resume outcome" className="p-2 rounded-lg text-on-surface-variant hover:text-indigo-500 hover:bg-indigo-50 transition-colors">
                       <BarChart2 size={14} />
                     </button>
-                    {!version.isActive && <button aria-label="Delete resume version" onClick={() => void handleDelete(version.id)} disabled={deleting === version.id} title="Delete resume version" className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-40">
+                    {!version.isActive && <button aria-label="Delete resume version" onClick={() => void handleDelete(version.id)} disabled={deleting === version.id} title="Delete resume version" className="p-2 rounded-lg text-on-surface-variant hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-40">
                       <Trash2 size={14} />
                     </button>}
                   </div>
                 </div>
                 {showOutcomeFor === version.id && (
-                  <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
-                    <p className="text-xs text-gray-500 w-full">Record outcome for this version:</p>
+                  <div className="mt-3 pt-3 border-t border-outline-variant flex flex-wrap gap-2">
+                    <p className="text-xs text-on-surface-variant w-full">Record outcome for this version:</p>
                     {OUTCOME_OPTIONS.map(outcomeOption => (
-                      <button key={outcomeOption} onClick={() => void handleSetOutcome(version.id, outcomeOption)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${version.outcomeAssociation === outcomeOption ? 'bg-indigo-500 text-white' : 'border border-gray-300 text-gray-600 hover:bg-gray-50'}`}>
+                      <button key={outcomeOption} onClick={() => void handleSetOutcome(version.id, outcomeOption)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${version.outcomeAssociation === outcomeOption ? 'bg-indigo-500 text-white' : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'}`}>
                         {outcomeOption}
                       </button>
                     ))}
@@ -365,9 +365,9 @@ const ResumeVersionsPage = () => {
         </div>
 
         {versions.length === 0 && (
-          <div className="bg-gray-50 border border-gray-200 rounded-xl p-10 text-center">
+          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-10 text-center">
             <FileText size={24} className="mx-auto text-gray-300 mb-2" />
-            <p className="text-sm text-gray-500">No versions yet. Upload your first resume to get started.</p>
+            <p className="text-sm text-on-surface-variant">No versions yet. Upload your first resume to get started.</p>
           </div>
         )}
       </div>

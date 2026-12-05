@@ -1,5 +1,5 @@
 /**
- * Section 8 — Task 85
+ * Section 8 - Task 85
  * NotificationBell
  *
  * Bell icon button with absolute-positioned unread count badge.

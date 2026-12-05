@@ -47,7 +47,7 @@ export function CompareJobsModal({
       open={open}
       onClose={onClose}
       title="Compare jobs"
-      subtitle={`Pick ${minJobs}–${maxJobs} roles to compare side by side`}
+      subtitle={`Pick ${minJobs}-${maxJobs} roles to compare side by side`}
       testId="compare-jobs-modal"
     >
       {eligible.length < minJobs ? (

@@ -13,10 +13,10 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const variants: Record<Variant, string> = {
-  default:  'bg-white border border-border shadow-card',
-  elevated: 'bg-white border border-border shadow-lg',
-  bordered: 'bg-white border-2 border-border',
-  flat:     'bg-surface-raised border border-border',
+  default:  'bg-surface-container-lowest border border-outline-variant shadow-card',
+  elevated: 'bg-surface-container-lowest border border-outline-variant shadow-lg',
+  bordered: 'bg-surface-container-lowest border-2 border-outline-variant',
+  flat:     'bg-surface-container-low border border-outline-variant',
   ghost:    'bg-transparent',
 };
 
@@ -63,7 +63,7 @@ export function CardContent({ className, children, ...props }: HTMLAttributes<HT
 
 export function CardFooter({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('px-6 py-4 border-t border-border bg-surface-raised/60 rounded-b-xl', className)} {...props}>
+    <div className={cn('px-6 py-4 border-t border-outline-variant bg-surface-container-low rounded-b-xl', className)} {...props}>
       {children}
     </div>
   );

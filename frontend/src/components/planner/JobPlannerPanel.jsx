@@ -33,10 +33,10 @@ const EVENT_TYPE_OPTIONS = [
 ];
 
 const STATUS_STYLE = {
-  PENDING:     'bg-gray-100 text-gray-600',
+  PENDING:     'bg-surface-container text-on-surface-variant',
   IN_PROGRESS: 'bg-blue-100 text-blue-600',
   DONE:        'bg-green-100 text-green-600 line-through',
-  SKIPPED:     'bg-gray-100 text-gray-400 line-through',
+  SKIPPED:     'bg-surface-container text-gray-400 line-through',
 };
 
 const PRIORITY_DOT = {
@@ -79,14 +79,14 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
   }
 
   return (
-    <div className="flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full bg-surface-container-lowest">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
         <div>
           <p className="text-xs text-gray-400 uppercase tracking-wide">Application Planner</p>
-          <h2 className="font-semibold text-gray-800 text-sm mt-0.5 truncate max-w-xs">{jobTitle}</h2>
+          <h2 className="font-semibold text-on-surface text-sm mt-0.5 truncate max-w-xs">{jobTitle}</h2>
         </div>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-700 text-xl leading-none">✕</button>
+        <button onClick={onClose} className="text-gray-400 hover:text-on-surface text-xl leading-none">✕</button>
       </div>
 
       {/* Tabs */}
@@ -98,7 +98,7 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
             className={`py-3 text-sm font-medium capitalize border-b-2 transition-colors ${
               tab === t
                 ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-400 hover:text-gray-600'
+                : 'border-transparent text-gray-400 hover:text-on-surface-variant'
             }`}
           >
             {t === 'tasks' ? `📋 Tasks (${tasks.length})` : `📅 Deadlines (${deadlines.length})`}
@@ -133,7 +133,7 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
                 className={`flex items-start gap-3 p-3 rounded-xl border transition-opacity ${
                   task.status === 'DONE' || task.status === 'SKIPPED'
                     ? 'opacity-50 border-gray-100'
-                    : 'border-gray-200 hover:border-blue-200'
+                    : 'border-outline-variant hover:border-blue-200'
                 }`}
               >
                 {/* Complete checkbox */}
@@ -153,7 +153,7 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
 
                 <div className="flex-1 min-w-0">
                   <p className={`text-sm font-medium ${
-                    STATUS_STYLE[task.status]?.includes('line-through') ? 'line-through text-gray-400' : 'text-gray-700'
+                    STATUS_STYLE[task.status]?.includes('line-through') ? 'line-through text-gray-400' : 'text-on-surface'
                   }`}>
                     {task.title}
                   </p>
@@ -187,11 +187,11 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
             </button>
 
             {showAddDeadline && (
-              <form onSubmit={handleAddDeadline} className="bg-gray-50 rounded-xl p-4 space-y-3">
+              <form onSubmit={handleAddDeadline} className="bg-surface-container-low rounded-xl p-4 space-y-3">
                 <select
                   value={dlForm.eventType}
                   onChange={e => setDlForm(f => ({ ...f, eventType: e.target.value }))}
-                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white"
+                  className="w-full text-sm border border-outline-variant rounded-lg px-3 py-2 bg-surface-container-lowest text-on-surface"
                 >
                   {EVENT_TYPE_OPTIONS.map(o => (
                     <option key={o.value} value={o.value}>{o.label}</option>
@@ -204,27 +204,27 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
                   value={dlForm.title}
                   onChange={e => setDlForm(f => ({ ...f, title: e.target.value }))}
                   required
-                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2"
+                  className="w-full text-sm border border-outline-variant rounded-lg px-3 py-2"
                 />
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs text-gray-500">Event Date *</label>
+                    <label className="text-xs text-on-surface-variant">Event Date *</label>
                     <input
                       type="datetime-local"
                       value={dlForm.eventDate}
                       onChange={e => setDlForm(f => ({ ...f, eventDate: e.target.value }))}
                       required
-                      className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 mt-1"
+                      className="w-full text-sm border border-outline-variant rounded-lg px-3 py-2 mt-1"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500">Remind me at</label>
+                    <label className="text-xs text-on-surface-variant">Remind me at</label>
                     <input
                       type="datetime-local"
                       value={dlForm.remindAt}
                       onChange={e => setDlForm(f => ({ ...f, remindAt: e.target.value }))}
-                      className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 mt-1"
+                      className="w-full text-sm border border-outline-variant rounded-lg px-3 py-2 mt-1"
                     />
                   </div>
                 </div>
@@ -234,7 +234,7 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
                   value={dlForm.notes}
                   onChange={e => setDlForm(f => ({ ...f, notes: e.target.value }))}
                   rows={2}
-                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 resize-none"
+                  className="w-full text-sm border border-outline-variant rounded-lg px-3 py-2 resize-none"
                 />
 
                 <button
@@ -257,15 +257,15 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
             {deadlines.map(ev => (
               <div
                 key={ev.id}
-                className="flex items-start gap-3 p-3 rounded-xl border border-gray-200"
+                className="flex items-start gap-3 p-3 rounded-xl border border-outline-variant"
               >
                 <span className="text-xl flex-shrink-0">
                   {EVENT_TYPE_OPTIONS.find(o => o.value === ev.eventType)?.label.split(' ')[0] ?? '📌'}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-700 truncate">{ev.title}</p>
+                  <p className="text-sm font-medium text-on-surface truncate">{ev.title}</p>
                   {ev.notes && <p className="text-xs text-gray-400 truncate">{ev.notes}</p>}
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-xs text-on-surface-variant mt-0.5">
                     {format(new Date(ev.eventDate), 'MMM d, yyyy • h:mm a')}
                   </p>
                   {ev.remindAt && (

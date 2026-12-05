@@ -18,14 +18,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Section 7 — Task 68
+ * Section 7 - Task 68
  * Google Jobs via SerpAPI.
  * API docs: https://serpapi.com/google-jobs-api
  *
  * Activation:
- *   - Set serpapi.api.key property to enable.
- *   - fetch() always returns empty (background scraping not supported).
- *   - search() performs live Google Jobs queries.
+ * - Set serpapi.api.key property to enable.
+ * - fetch() always returns empty (background scraping not supported).
+ * - search() performs live Google Jobs queries.
  */
 @Component
 public class SerpApiJobSource implements JobSource {
@@ -41,7 +41,7 @@ public class SerpApiJobSource implements JobSource {
     private final WebClient webClient;
 
     public SerpApiJobSource() {
-        // 3.023 — Disable redirects to prevent API key leak in Referer headers
+        // 3.023 - Disable redirects to prevent API key leak in Referer headers
         HttpClient httpClient = HttpClient.create().followRedirect(false);
         this.webClient = WebClient.builder()
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
@@ -122,7 +122,7 @@ public class SerpApiJobSource implements JobSource {
                     combined.contains("work permit")
                 );
 
-                // Remote heuristic (3.046 — added null guard)
+                // Remote heuristic (3.046 - added null guard)
                 if (job.getLocation() != null) {
                     String locL = job.getLocation().toLowerCase();
                     if (!locL.contains("remote") && combined.contains("remote")) {

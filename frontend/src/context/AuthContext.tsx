@@ -1,5 +1,5 @@
 /**
- * AuthContext.tsx — single source of truth for authentication state.
+ * AuthContext.tsx - single source of truth for authentication state.
  */
 import {
   useState, useEffect,
@@ -15,6 +15,7 @@ import {
   authApi,
   profileApi,
   ensureFreshSession,
+  initCsrfToken,
   AUTH_REFRESHED_EVENT,
   AUTH_LOGGED_OUT_EVENT,
   shouldSkipInitialSessionProbe,
@@ -36,6 +37,8 @@ import { SUBSCRIPTION_QUERY_KEY } from '@/lib/subscriptionUtils';
 import { payloadAffectsPipelineMatch } from '@/lib/profileMerge';
 import { invalidatePipelineAfterProfileChange, resetPipelineSkillsSync } from '@/hooks/queries/useJobs';
 import type { Profile } from '@/types';
+import { DEV_BYPASS } from '@/lib/env';
+import { DEV_BYPASS_USER } from '@/lib/devBypassUser';
 
 export type {
   OnboardingWorkEntry,
@@ -60,11 +63,16 @@ const isUsernameTakenError = (err: unknown): boolean => {
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUserState] = useState<User | null>(null);
-  const [sessionLoading, setSessionLoading] = useState(true);
+  const [user, setUserState] = useState<User | null>(DEV_BYPASS ? DEV_BYPASS_USER : null);
+  const [sessionLoading, setSessionLoading] = useState(!DEV_BYPASS);
   const [actionLoading, setActionLoading] = useState(false);
 
   const setUser = useCallback((u: User | null) => {
+    // ponytail: stay signed in as the synthetic user while guards are bypassed
+    if (DEV_BYPASS && !u) {
+      setUserState(DEV_BYPASS_USER);
+      return;
+    }
     setUserState(u);
     if (!u) tokenStore.clear();
   }, []);
@@ -72,6 +80,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const inFlightMe = useRef<Promise<User | null> | null>(null);
 
   const refresh = useCallback(async (): Promise<User | null> => {
+    if (DEV_BYPASS) {
+      // Prefer existing cookies; only seed-login when /me fails (avoids login rate limits).
+      try {
+        await initCsrfToken();
+        try {
+          const me = await authApi.me();
+          setUserState(me);
+          return me;
+        } catch {
+          /* no session yet */
+        }
+        const login = await authApi.login({
+          email: 'dev@careerops.ie',
+          password: 'password',
+        });
+        if ('requiresTwoFactor' in login && login.requiresTwoFactor) {
+          setUser(DEV_BYPASS_USER);
+          return DEV_BYPASS_USER;
+        }
+        const real = 'user' in login && login.user ? login.user : await authApi.me();
+        setUserState(real);
+        return real;
+      } catch {
+        setUser(DEV_BYPASS_USER);
+        return DEV_BYPASS_USER;
+      }
+    }
+
     if (inFlightMe.current) return inFlightMe.current;
 
     const promise = (async (): Promise<User | null> => {
@@ -185,8 +221,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const baseUsername = usernameFromEmail(input.email);
       const attempts: string[] = [baseUsername];
       const usedSuffixes = new Set<number>();
+
+      // Cryptographically secure random suffixes for username collision retries.
+      const randomSuffix = (): number => {
+        const buf = new Uint32Array(1);
+        if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+          crypto.getRandomValues(buf);
+          return 1000 + ((buf[0] ?? 0) % 9000);
+        }
+        return Math.floor(Math.random() * 9000 + 1000);
+      };
+
       while (attempts.length < 5) {
-        const suffix = Math.floor(Math.random() * 9000 + 1000);
+        const suffix = randomSuffix();
         if (usedSuffixes.has(suffix)) continue;
         usedSuffixes.add(suffix);
         attempts.push(`${baseUsername}${suffix}`);
@@ -262,6 +309,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [setUser]);
 
   const signOut = useCallback(async (): Promise<void> => {
+    if (DEV_BYPASS) {
+      setUser(DEV_BYPASS_USER);
+      return;
+    }
     setActionLoading(true);
     try { await authApi.logout(); }
     finally {
@@ -274,7 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         queryClient.clear();
         resetPipelineSkillsSync();
       } catch {
-        // Cache clear best-effort — user already signed out above
+        // Cache clear best-effort - user already signed out above
       }
       setActionLoading(false);
     }

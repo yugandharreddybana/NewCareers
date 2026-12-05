@@ -10,23 +10,23 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Batch 3 — AI Provider Router (updated: Prompt 3 — skill-aware routing)
+ * Batch 3 - AI Provider Router (updated: Prompt 3 - skill-aware routing)
  *
  * Routes lightweight AI scoring calls through a primary + fallback provider.
  *
  * Primary:  GeminiService  (cheap, fast single-turn calls)
  * Fallback: ClaudeDirectService (reliable, slightly slower)
  *
- * NvidiaAgentService is intentionally NOT used here — it implements a
+ * NvidiaAgentService is intentionally NOT used here - it implements a
  * multi-turn agentic loop (run()) that is incompatible with simple
  * text-in / text-out light-scoring calls.
  *
  * Failover triggers when Gemini is "degraded" as measured by
  * AiProviderMetricsService (3+ consecutive failures OR avg latency > threshold).
  *
- * Prompt 3 addition — routeSkill():
+ * Prompt 3 addition - routeSkill():
  *   Heavy skills (tailor-resume, prep-interview, skills-gap-plan, linkedin-optimize)
- *   always use Claude — quality is non-negotiable, no Gemini fallback.
+ *   always use Claude - quality is non-negotiable, no Gemini fallback.
  *   All other skills use Gemini primary → Claude fallback via existing route().
  *   Emits ai.skill.route{skill, provider} counter on every call.
  */
@@ -39,7 +39,7 @@ public class AiProviderRouter {
     private final AiProviderMetricsService metrics;
     private final GeminiService            gemini;
     private final ClaudeDirectService      claudeDirect;
-    private final MeterRegistry            meterRegistry;  // NEW — Prompt 3
+    private final MeterRegistry            meterRegistry;  // NEW - Prompt 3
 
     @Value("${ai.router.latency.threshold.ms:8000}")
     private long latencyThresholdMs;
@@ -54,7 +54,7 @@ public class AiProviderRouter {
         "You are a job-matching engine. Return only valid JSON. No markdown, no explanation.";
 
     /**
-     * Skills where quality is non-negotiable — always routed to Claude, no Gemini fallback.
+     * Skills where quality is non-negotiable - always routed to Claude, no Gemini fallback.
      * Validated against SkillPromptLibrary.ALL_SKILLS.
      */
     private static final Set<String> HEAVY_SKILLS = Set.of(
@@ -93,7 +93,7 @@ public class AiProviderRouter {
     public String route(Supplier<String> primary, Supplier<String> fallback, String context) {
         // If Gemini is already degraded, skip straight to Claude
         if (metrics.isDegraded(PROVIDER_GEMINI, latencyThresholdMs)) {
-            log.warn("[AiRouter] Gemini degraded (consecutive={} avgLatency={}ms) — routing to Claude for context={}",
+            log.warn("[AiRouter] Gemini degraded (consecutive={} avgLatency={}ms) - routing to Claude for context={}",
                     metrics.consecutiveFailures(PROVIDER_GEMINI),
                     metrics.avgLatency(PROVIDER_GEMINI),
                     context);
@@ -108,7 +108,7 @@ public class AiProviderRouter {
             return result;
         } catch (Exception primaryEx) {
             metrics.recordFailure(PROVIDER_GEMINI);
-            log.warn("[AiRouter] Gemini failed for context={}: {} — falling back to Claude",
+            log.warn("[AiRouter] Gemini failed for context={}: {} - falling back to Claude",
                     context, primaryEx.getMessage());
         }
 
@@ -132,10 +132,10 @@ public class AiProviderRouter {
     }
 
     /**
-     * Skill-aware routing — Prompt 3 addition.
+     * Skill-aware routing - Prompt 3 addition.
      *
      * Heavy skills (tailor-resume, prep-interview, skills-gap-plan, linkedin-optimize):
-     *   Always routed to Claude. No Gemini, no fallback. Exceptions propagate —
+     *   Always routed to Claude. No Gemini, no fallback. Exceptions propagate - 
      *   quality is non-negotiable for these skills.
      *
      * Light skills (all others):
@@ -161,7 +161,7 @@ public class AiProviderRouter {
                 .increment();
 
         if (heavy) {
-            // Heavy skills: Claude only — no Gemini, no fallback, exception propagates
+            // Heavy skills: Claude only - no Gemini, no fallback, exception propagates
             long start = System.currentTimeMillis();
             try {
                 String result = claudeDirect.generate(systemPrompt, userPrompt, userId, skillName);

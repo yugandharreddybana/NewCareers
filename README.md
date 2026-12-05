@@ -4,9 +4,7 @@ AI-powered career intelligence platform: job discovery, AI matching, Kanban pipe
 
 ```
 Browser (React + Vite)  →  http://localhost:5173
-         ↓  /api proxy
-Node middleware (Express)  →  http://localhost:4000
-         ↓  internal HTTP + HMAC
+         ↓  /api proxy (same-origin cookies)
 Java Spring Boot  →  http://localhost:8100/api   (default local: H2)
 ```
 
@@ -18,8 +16,8 @@ Java Spring Boot  →  http://localhost:8100/api   (default local: H2)
 2. [Clone the repo](#2-clone-the-repo)
 3. [Recommended: first-time setup on any laptop](#3-recommended-first-time-setup-on-any-laptop)
 4. [How to run the backend (Java)](#4-how-to-run-the-backend-java)
-5. [How to run the Node middleware](#5-how-to-run-the-node-middleware)
-6. [How to run the frontend](#6-how-to-run-the-frontend)
+5. [How to run the frontend](#5-how-to-run-the-frontend)
+6. [How the browser session works](#6-how-the-browser-session-works)
 7. [Configuration files (what to create and what to set)](#7-configuration-files-what-to-create-and-what-to-set)
 8. [Login credentials (local seed)](#8-login-credentials-local-seed)
 9. [Optional API keys (jobs, AI, email, OAuth)](#9-optional-api-keys-jobs-ai-email-oauth)
@@ -35,11 +33,10 @@ Java Spring Boot  →  http://localhost:8100/api   (default local: H2)
 | Software | Version | Why | How to check |
 |----------|---------|-----|--------------|
 | **Git** | any recent | Clone / push | `git --version` |
-| **Node.js** | **20+** (LTS) | Frontend + middleware | `node -v` |
+| **Node.js** | **20+** (LTS) | Frontend | `node -v` |
 | **npm** | comes with Node | Install JS deps | `npm -v` |
 | **JDK** | **21+** | Java backend | `java -version` |
 | **Apache Maven** | **3.9+** | Build / run Spring Boot | `mvn -v` |
-| **Python** | **3.11+** (optional) | Playwright job scraper sidecar | `python --version` |
 
 **Not required for the default local stack**
 
@@ -48,6 +45,7 @@ Java Spring Boot  →  http://localhost:8100/api   (default local: H2)
 | PostgreSQL | Only if you run Spring profile `dev` / `prod` |
 | Redis | Staging/prod rate limits; optional locally |
 | Docker | Optional (compose files exist for prod-like runs) |
+| Firecrawl API key | Job ingest + company careers scrape (`FIRECRAWL_API_KEY`) |
 
 Install notes:
 
@@ -68,27 +66,22 @@ cd NewCareers
 
 ## 3. Recommended: first-time setup on any laptop
 
-This path uses the **`test` Spring profile**: file H2 database on port **8100**. No Postgres, no Redis, and **no filled root `.env` secrets** are required.
+This path uses the **`test` Spring profile**: file H2 database on port **8100**. No Postgres, no Redis, and **no filled `backend/.env` secrets** are required.
 
 ### Windows (PowerShell)
 
 ```powershell
-# 1) Diagnose machine (Java, Maven, Node, middleware .env, port 8100)
+# 1) Diagnose machine (Java, Maven, Node, port 8100)
 .\scripts\doctor-local.ps1
 
-# 2) One-time bootstrap (creates middleware/.env, H2 folder, optional scraper venv)
+# 2) One-time bootstrap (H2 folder)
 .\scripts\bootstrap-local.ps1
 
 # 3) Terminal 1 — Java backend
 .\scripts\start-backend.ps1
 
-# 4) Terminal 2 — Node middleware
-cd middleware
-npm install
-npm run dev
-
-# 5) Terminal 3 — React frontend
-cd ..\frontend
+# 4) Terminal 2 — React frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -105,20 +98,16 @@ chmod +x scripts/*.sh
 ./scripts/start-backend.sh
 
 # Terminal 2
-cd middleware && npm install && npm run dev
-
-# Terminal 3
-cd ../frontend && npm install && npm run dev
+cd frontend && npm install && npm run dev
 ```
 
 ### Open the app
 
 1. Wait until Java logs show `Started CareerOpsApplication` and `Tomcat started on port 8100`.
-2. Confirm middleware is listening on **4000**.
-3. Open **http://localhost:5173**
-4. Log in with the seed account (see [§8](#8-login-credentials-local-seed)).
+2. Open **http://localhost:5173**
+3. Log in with the seed account (see [§8](#8-login-credentials-local-seed)).
 
-**Shortcut:** from `frontend/`, `npm run dev:stack` starts Vite **and** middleware together. You still need the Java backend running separately.
+Vite proxies `/api` to Java on port **8100**, so you do not start a third process.
 
 ---
 
@@ -164,47 +153,13 @@ mvn spring-boot:run -Dspring-boot.run.profiles=test
 - `Tomcat started on port 8100`
 - `GET http://127.0.0.1:8100/api/health` → `{"status":"UP",...}`
 
-### Optional: scraper sidecar
+### Optional: Firecrawl
 
-Java can auto-start the Python scraper on port **5500** when a venv exists (`SCRAPER_AUTO_START=true`). Bootstrap installs it if Python is available. Without it, free HTTP job sources (Remotive, Jobicy, Arbeitnow, RemoteOK, etc.) still work.
-
----
-
-## 5. How to run the Node middleware
-
-The browser **never** talks to Java directly. The frontend calls the middleware; the middleware proxies to Java with HMAC signing.
-
-| Item | Value |
-|------|--------|
-| Folder | `middleware/` |
-| Port | **4000** |
-| Public API | `http://localhost:4000/api/v1/...` |
-| Config file | `middleware/.env` (copy from `middleware/.env.example`) |
-
-```bash
-cd middleware
-cp .env.example .env          # first time only (Windows: Copy-Item .env.example .env)
-npm install
-npm run dev
-```
-
-### Critical middleware settings for local H2
-
-Edit `middleware/.env` and ensure:
-
-| Variable | Required local value | Why |
-|----------|----------------------|-----|
-| `JAVA_BACKEND_URL` | `http://localhost:8100` | Must match Java `test` port (**not** `8080`) |
-| `APP_INTERNAL_SECRET` | `test-internal-trust-secret-minimum-32-characters-long` | Must match Java test default |
-| `JWT_PUBLIC_KEY` | (keep value from `.env.example`) | Must match Java test JWT public key |
-| `ALLOWED_ORIGINS` | includes `http://localhost:5173` | CORS for Vite |
-| `PORT` | `4000` | Default |
-
-`scripts/bootstrap-local.*` creates/fixes `JAVA_BACKEND_URL` and a blank `APP_INTERNAL_SECRET` for you.
+Set `FIRECRAWL_API_KEY` in `backend/.env` for Firecrawl job search and company careers scraping. Without it, ATS APIs, Jsoup company pages, and free HTTP job boards still work.
 
 ---
 
-## 6. How to run the frontend
+## 5. How to run the frontend
 
 | Item | Value |
 |------|--------|
@@ -220,12 +175,18 @@ npm run dev
 
 ### Important frontend rules
 
-1. **Leave `VITE_API_URL` unset** during `npm run dev`. Vite proxies `/api` → middleware `:4000`. Setting `VITE_API_URL=http://localhost:4000` often causes CORS / connection issues if middleware is down.
+1. **Leave `VITE_API_URL` unset** during `npm run dev`. Vite proxies `/api` to Java on `:8100`. Setting `VITE_API_URL` to a localhost API skips that proxy and the browser will not send the session cookies.
 2. Only set `VITE_API_URL` for production builds or `vite preview` when the API is on another origin.
 3. Optional local keys go in `frontend/.env.local` (never commit it):
    - `VITE_GOOGLE_CLIENT_ID`
    - `VITE_RECAPTCHA_SITE_KEY`
    - feature flags (`VITE_FEATURE_*`)
+
+---
+
+## 6. How the browser session works
+
+The browser calls Java at `/api/v1/...`. Java checks the `co_session` access JWT (cookie or `Authorization: Bearer`), sets HttpOnly `co_session` / `co_refresh` / `co_remember` cookies, and checks the `co_csrf` double-submit cookie on mutating requests. The refresh token is never returned in JSON. Login responses are `{ user }` only; `POST /auth/refresh` returns `{ token, user }` for the in-memory access token.
 
 ---
 
@@ -235,38 +196,29 @@ npm run dev
 
 | File | Action | Required? |
 |------|--------|-----------|
-| `middleware/.env` | Copy from `middleware/.env.example` (or run bootstrap) | **Yes** |
-| Repo root `.env` | **Not required** for `test` profile. Blank secret lines are OK; defaults fill in. | No |
+| `backend/.env` | **Not required** for `test` profile. Blank secret lines are OK; defaults fill in. | No |
 | `frontend/.env.local` | Optional; leave `VITE_API_URL` unset | No |
-| `scraper/.env` | Optional | No |
 
 ### Full matrix (all environments)
 
 | File | Used by | Purpose |
 |------|---------|---------|
-| `middleware/.env` | Node | `JAVA_BACKEND_URL`, `APP_INTERNAL_SECRET`, `JWT_PUBLIC_KEY`, CORS, cookies |
-| Repo root `.env` | Java (loaded when running from `backend/`) | Secrets, DB, NVIDIA, Adzuna, Careerjet, Resend, Stripe, etc. Start from `.env.example` |
+| `backend/.env` | Java (loaded from `backend/` via `spring.config.import`) | Secrets, DB, NVIDIA, Firecrawl, Adzuna, Careerjet, Resend, Stripe, etc. Start from `backend/.env.example` |
 | `frontend/.env.local` | Vite | Only `VITE_*` keys (Google, reCAPTCHA, flags) |
 | `frontend/.env.example` | Docs only | Template — do not rely on committing secrets |
-| `scraper/.env` | Python scraper | LLM keys for scrape sidecar; optional |
 | `backend/.../application.properties` | Java | Non-secret defaults. **Never put real passwords/API keys here.** |
 | `backend/.../application-test.properties` | Java `test` | H2 URL, port 8100, local captcha/stripe knobs |
 
-### Secrets that must match across services
+### Secrets
 
-| Secret | Java | Middleware |
-|--------|------|------------|
-| Internal HMAC | `APP_INTERNAL_SECRET` | `APP_INTERNAL_SECRET` (same string, ≥32 chars) |
-| JWT | `JWT_PRIVATE_KEY_PEM` + `JWT_PUBLIC_KEY_PEM` | `JWT_PUBLIC_KEY` = public half (Base64 SPKI in local example) |
+Java signs and verifies access tokens with `JWT_PRIVATE_KEY_PEM` and `JWT_PUBLIC_KEY_PEM`. The `test` profile fills local defaults when those are blank. `APP_INTERNAL_SECRET` is no longer required for browser calls.
 
-For the **`test`** profile, matching defaults are already baked in — use the middleware `.env.example` values as-is.
+### `backend/.env.example` note
 
-### Root `.env.example` note
-
-The checked-in `.env.example` documents **all** production-oriented variables. For laptop H2:
+The checked-in `backend/.env.example` documents **all** production-oriented variables. For laptop H2:
 
 - Prefer **not** setting `SPRING_PROFILES_ACTIVE=dev`
-- Prefer leaving secret lines blank **or** omitting root `.env` entirely
+- Prefer leaving secret lines blank **or** omitting `backend/.env` entirely
 - Use `SPRING_PROFILES_ACTIVE=test` only if you override env explicitly
 
 Deep detail: [docs/LOCAL_ENV.md](docs/LOCAL_ENV.md).
@@ -288,7 +240,7 @@ If login fails after an old broken DB, stop Java, delete `%USERPROFILE%\.careero
 
 ## 9. Optional API keys (jobs, AI, email, OAuth)
 
-None of these are required to **boot** the stack. Add them to repo root `.env` (and restart Java) when you want the feature.
+None of these are required to **boot** the stack. Add them to `backend/.env` (and restart Java) when you want the feature.
 
 | Feature | Variables | Where to get |
 |---------|-----------|--------------|
@@ -310,12 +262,12 @@ None of these are required to **boot** the stack. Add them to repo root `.env` (
 
 Only when you intentionally want Postgres:
 
-1. Copy `.env.example` → `.env` and fill **all** required secrets (`APP_MASTER_KEK`, `APP_INTERNAL_SECRET`, JWT PEMs, `SPRING_DATASOURCE_*` / Supabase).
+1. Copy `backend/.env.example` → `backend/.env` and fill **all** required secrets (`APP_MASTER_KEK`, `APP_INTERNAL_SECRET`, JWT PEMs, `SPRING_DATASOURCE_*` / Supabase).
 2. Set `SPRING_PROFILES_ACTIVE=dev` (Java port **8080**).
-3. Point middleware: `JAVA_BACKEND_URL=http://localhost:8080`.
-4. Start: `cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=dev`
+3. Start: `cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=dev`
+4. Point the Vite proxy at `:8080` if you are not using the H2 port **8100** (`frontend/vite.config.ts`).
 
-Staging/prod use Railway/Docker and platform-injected secrets — see `.env.example` environment matrix and `docker-compose*.yml`.
+Staging/prod use Railway/Docker and platform-injected secrets — see `backend/.env.example` environment matrix and `docker-compose*.yml`.
 
 ---
 
@@ -330,13 +282,13 @@ Run this first on a new machine:
 | Symptom | Fix |
 |---------|-----|
 | Postgres / connection refused on boot | You activated `dev`. Use `.\scripts\start-backend.ps1` or `mvn spring-boot:run` with default **`test`**. |
-| FATAL missing `APP_INTERNAL_SECRET` / `APP_MASTER_KEK` / JWT | Blank root `.env` overrides. Use `test` profile (defaults apply) or fill real values / remove blank lines. |
+| FATAL missing `APP_INTERNAL_SECRET` / `APP_MASTER_KEK` / JWT | Blank `backend/.env` overrides. Use `test` profile (defaults apply) or fill real values / remove blank lines. |
 | Port 8100 already in use / H2 lock | Stop other Java processes; delete `~/.careerops/db/*.lock.db` only after Java is stopped. |
-| Middleware 401 / HMAC errors | `APP_INTERNAL_SECRET` must match Java; use the test string from `middleware/.env.example`. |
-| Frontend loads but API fails | Middleware must use `JAVA_BACKEND_URL=http://localhost:8100` (not `:8080`). |
+| 401 on API calls | Sign in again. The access cookie lasts 15 minutes; refresh uses the HttpOnly `co_refresh` cookie. |
+| Frontend loads but API fails | Java must be up on `:8100`. Vite proxies `/api` there. |
 | `Schema "careerops" not found` | Reset H2 files under `~/.careerops/db/`, restart backend. |
-| Scraper / Python errors | Optional — ignore, or re-run bootstrap with Python 3.11+. |
-| Vite on 5174 | Port 5173 busy; ensure `ALLOWED_ORIGINS` includes `http://localhost:5174`. |
+| Firecrawl disabled / empty results | Set `FIRECRAWL_API_KEY` in `backend/.env`, or rely on ATS/Jsoup/HTTP boards. |
+| Vite on 5174 | Port 5173 busy. Java CORS allows any localhost origin outside production. |
 
 ---
 
@@ -344,11 +296,9 @@ Run this first on a new machine:
 
 ```
 frontend/       React + Vite + TypeScript (UI)
-middleware/     Node.js Express (auth cookies, CORS, rate limit, proxy to Java)
-backend/        Spring Boot (business logic, jobs, AI, Flyway, H2/Postgres)
-scraper/        Optional Python Playwright sidecar (:5500)
+backend/        Spring Boot (API, auth cookies, CSRF, jobs, AI, Flyway, H2/Postgres)
 scripts/        bootstrap / doctor / start-backend (Windows + Unix)
-docs/           LOCAL_ENV, GDPR, evaluation contract, …
+docs/           LOCAL_ENV, GDPR, evaluation contract, limits
 shared/         Shared fixtures (e.g. canonical mock job)
 ```
 
@@ -361,7 +311,8 @@ shared/         Shared fixtures (e.g. canonical mock job)
 | [docs/LOCAL_ENV.md](docs/LOCAL_ENV.md) | Ports, secrets matrix, Google/Resend/CAPTCHA, job fetch |
 | [docs/GDPR.md](docs/GDPR.md) | Consent, export, erasure, retention |
 | [docs/EVALUATION_CONTRACT.md](docs/EVALUATION_CONTRACT.md) | Job evaluation JSON schema |
-| [pagesflow/README.md](pagesflow/README.md) | Per-page frontend flows |
+| [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | Quotas, rate limits, job-source caps |
+| [docs/SECURITY_EXCEPTIONS.md](docs/SECURITY_EXCEPTIONS.md) | Known scanner false positives |
 | [frontend/e2e/README.md](frontend/e2e/README.md) | Playwright E2E |
 
 ### Database migrations
@@ -376,7 +327,6 @@ Schema changes live in `backend/src/main/resources/db/migration` as Flyway scrip
 - [ ] `git clone` … `cd NewCareers`  
 - [ ] `.\scripts\bootstrap-local.ps1` (or `.sh`)  
 - [ ] Terminal 1: `.\scripts\start-backend.ps1` → health UP on `:8100`  
-- [ ] Terminal 2: `cd middleware && npm i && npm run dev` → `:4000`  
-- [ ] Terminal 3: `cd frontend && npm i && npm run dev` → `:5173`  
+- [ ] Terminal 2: `cd frontend && npm i && npm run dev` → `:5173`  
 - [ ] Login `dev@careerops.ie` / `password`  
 - [ ] Do **not** use Spring `dev` profile unless Postgres + secrets are ready  

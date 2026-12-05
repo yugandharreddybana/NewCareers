@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PageMeta } from '@/components/PageMeta';
-import { PageLoader } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { cvApi, type CvRecord } from '@/services/cvApi';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import toast from 'react-hot-toast';
@@ -55,17 +55,17 @@ const CvCard: React.FC<{
   onDownload: (id: string, name: string) => void;
   deleting: boolean;
 }> = ({ cv, onSetActive, onDelete, onDownload, deleting }) => (
-  <div className={`bg-white border rounded-xl p-4 flex items-start gap-4 transition-shadow hover:shadow-sm ${
-    cv.isActive ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-gray-200'
+  <div className={`bg-surface-container-lowest border rounded-xl p-4 flex items-start gap-4 transition-shadow hover:shadow-sm ${
+    cv.isActive ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-outline-variant'
   }`}>
     <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-      cv.isActive ? 'bg-indigo-100 text-indigo-600' : 'bg-gray-100 text-gray-500'
+      cv.isActive ? 'bg-indigo-100 text-indigo-600' : 'bg-surface-container text-on-surface-variant'
     }`}>
       <FileText size={18} />
     </div>
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2 flex-wrap">
-        <p className="text-sm font-semibold text-gray-900 truncate max-w-xs">{cv.name}</p>
+        <p className="text-sm font-semibold text-on-surface truncate max-w-xs">{cv.name}</p>
         {cv.isActive && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-100 text-indigo-700 text-[10px] font-bold rounded-full">
             <CheckCircle size={10} /> Active
@@ -77,7 +77,7 @@ const CvCard: React.FC<{
           </span>
         )}
       </div>
-      <p className="text-xs text-gray-400 mt-1 flex items-center gap-3">
+      <p className="text-xs text-on-surface-variant mt-1 flex items-center gap-3">
         <span className="flex items-center gap-1"><Clock size={11} /> {relativeTime(cv.uploadedAt)}</span>
         {cv.size && <span>{cv.size}</span>}
       </p>
@@ -85,17 +85,17 @@ const CvCard: React.FC<{
     <div className="flex items-center gap-1 shrink-0">
       {!cv.isActive && (
         <button onClick={() => onSetActive(cv.id)} title="Set as active CV"
-          className="p-2 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+          className="p-2 rounded-lg text-on-surface-variant hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
           <Star size={15} />
         </button>
       )}
       <button onClick={() => onDownload(cv.id, cv.name)} title="Download"
-        className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+        className="p-2 rounded-lg text-on-surface-variant hover:text-blue-600 hover:bg-blue-50 transition-colors">
         <Download size={15} />
       </button>
       {!cv.isActive && (
         <button onClick={() => onDelete(cv.id)} disabled={deleting} title="Delete"
-          className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-40">
+          className="p-2 rounded-lg text-on-surface-variant hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-40">
           <Trash2 size={15} />
         </button>
       )}
@@ -105,9 +105,9 @@ const CvCard: React.FC<{
 
 // ── Tips ───────────────────────────────────────────────────────────────────────
 const CV_TIPS = [
-  'Keep your active CV to 1–2 pages for most roles.',
+  'Keep your active CV to 1-2 pages for most roles.',
   'Use the AI Tailor Skill on the Job Detail page to generate a targeted CV version.',
-  'Quantify your achievements — numbers stand out to ATS and recruiters.',
+  'Quantify your achievements - numbers stand out to ATS and recruiters.',
   'Mirror the language used in each job description wherever truthful.',
   'Save a plain-text copy alongside your PDF for ATS compatibility.',
 ];
@@ -187,18 +187,18 @@ const CvManagerPage: React.FC = () => {
     } catch { toast.error('Download failed.'); }
   };
 
-  if (loading) return <PageLoader />;
+  if (loading) return <AppLoader layout="block" />;
 
   return (
     <>
-      <PageMeta title="CV Manager — NewCareers" />
+      <PageMeta title="CV Manager - NewCareers" />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
         {/* Header */}
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">CV Manager</h1>
-            <p className="text-sm text-gray-500 mt-1">Manage your CV versions. The <strong>Active</strong> version is used by all AI Skills.</p>
+            <h1 className="text-2xl font-semibold text-on-surface">CV Manager</h1>
+            <p className="text-sm text-on-surface-variant mt-1">Manage your CV versions. The <strong>Active</strong> version is used by all AI Skills.</p>
           </div>
           <div>
             <input ref={fileRef} type="file" accept=".pdf,.docx" className="hidden"
@@ -233,27 +233,27 @@ const CvManagerPage: React.FC = () => {
           <div
             onDragOver={e => e.preventDefault()}
             onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) handleFilePick(f); }}
-            className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-indigo-300 transition-colors cursor-pointer"
+            className="border-2 border-dashed border-outline-variant rounded-xl p-8 text-center hover:border-indigo-300 transition-colors cursor-pointer"
             onClick={() => fileRef.current?.click()}
           >
             <Upload size={28} className="mx-auto text-gray-300 mb-2" />
-            <p className="text-sm text-gray-500">Drag &amp; drop your CV here, or <span className="text-indigo-500 font-medium">browse</span></p>
-            <p className="text-xs text-gray-400 mt-1">PDF or DOCX · Max 5 MB</p>
+            <p className="text-sm text-on-surface-variant">Drag &amp; drop your CV here, or <span className="text-indigo-500 font-medium">browse</span></p>
+            <p className="text-xs text-on-surface-variant mt-1">PDF or DOCX · Max 5 MB</p>
           </div>
         )}
 
         {/* Versions list */}
         {versions.length > 0 ? (
           <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-gray-700">Your CV Versions ({versions.length})</h2>
+            <h2 className="text-sm font-semibold text-on-surface">Your CV Versions ({versions.length})</h2>
             {versions.map(cv => (
               <CvCard key={cv.id} cv={cv} onSetActive={handleSetActive} onDelete={handleDelete} onDownload={handleDownload} deleting={deleting === cv.id} />
             ))}
           </div>
         ) : (
-          <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center">
+          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-8 text-center">
             <AlertCircle size={24} className="mx-auto text-gray-300 mb-2" />
-            <p className="text-sm text-gray-500">No CVs uploaded yet. Upload your first CV to get started.</p>
+            <p className="text-sm text-on-surface-variant">No CVs uploaded yet. Upload your first CV to get started.</p>
           </div>
         )}
 

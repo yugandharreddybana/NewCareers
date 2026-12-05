@@ -16,8 +16,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.careerops.security.CsrfCookieFilter;
 import com.careerops.support.OnboardingVerificationTestSupport;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import jakarta.servlet.http.Cookie;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -37,19 +40,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthControllerIntegrationTest {
 
     @Autowired MockMvc mockMvc;
+    @Autowired CsrfCookieFilter csrfCookieFilter;
     @Autowired ObjectMapper objectMapper;
 
-    private static String accessToken;
-    private static String refreshToken;
+    private static Cookie sessionCookie;
+    private static Cookie refreshCookie;
     private static String userId;
 
     private static final String EMAIL    = "inttest_" + System.currentTimeMillis() + "@careerops.test";
     private static final String PASSWORD = "N0tPwned!" + System.currentTimeMillis();
     private static final String NAME     = "Integration Tester";
     private static final String USERNAME = "inttest" + System.currentTimeMillis();
-    private static final String INTERNAL_SECRET = "test-internal-trust-secret-minimum-32-characters-long";
-    private static final String INTERNAL_USER_ID_HEADER = "X-Internal-User-Id";
-
     @Test @Order(0)
     @DisplayName("0 — check-email available without authentication")
     void checkEmailAvailableWithoutAuth() throws Exception {
@@ -155,15 +156,19 @@ class AuthControllerIntegrationTest {
         body.put("emailVerificationId", verificationId.toString());
         body.put("consents", OnboardingVerificationTestSupport.defaultSignupConsents());
 
-        mockMvc.perform(
+        MvcResult result = mockMvc.perform(
             post("/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body))
         )
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.token").exists())
-        .andExpect(jsonPath("$.refreshToken").exists())
-        .andExpect(jsonPath("$.user.id").exists());
+        .andExpect(jsonPath("$.token").doesNotExist())
+        .andExpect(jsonPath("$.refreshToken").doesNotExist())
+        .andExpect(jsonPath("$.user.id").exists())
+        .andReturn();
+
+        assertThat(cookie(result, "co_session")).isNotNull();
+        assertThat(cookie(result, "co_refresh")).isNotNull();
     }
 
     @Test @Order(2)
@@ -191,58 +196,87 @@ class AuthControllerIntegrationTest {
                 )))
         )
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.token").exists())
-        .andExpect(jsonPath("$.refreshToken").exists())
+        .andExpect(jsonPath("$.token").doesNotExist())
+        .andExpect(jsonPath("$.refreshToken").doesNotExist())
         .andExpect(jsonPath("$.user.id").exists())
         .andReturn();
 
+        sessionCookie = cookie(result, "co_session");
+        refreshCookie = cookie(result, "co_refresh");
         Map<?, ?> body = objectMapper.readValue(result.getResponse().getContentAsString(), Map.class);
-        accessToken  = (String) body.get("token");
-        refreshToken = (String) body.get("refreshToken");
         userId = (String) ((Map<?, ?>) body.get("user")).get("id");
-        assertThat(accessToken).isNotBlank();
+        assertThat(sessionCookie).isNotNull();
+        assertThat(refreshCookie).isNotNull();
         assertThat(userId).isNotBlank();
     }
 
     @Test @Order(3)
-    @DisplayName("3 — access protected route with valid token")
-    void accessProtectedRouteWithToken() throws Exception {
-        mockMvc.perform(
-            get("/profile")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("GET", "/profile", new byte[0]))
-                .header(INTERNAL_USER_ID_HEADER, userId)
-                .header("Authorization", "Bearer " + accessToken)
-        )
+    @DisplayName("3 — access protected route with session cookie only")
+    void accessProtectedRouteWithCookie() throws Exception {
+        mockMvc.perform(get("/profile").cookie(sessionCookie))
         .andExpect(status().isOk());
     }
 
     @Test @Order(4)
-    @DisplayName("4 — refresh token returns new access token")
+    @DisplayName("4 — refresh cookie returns a new access token and no refresh token")
     void refreshTokenReturnsNewAccessToken() throws Exception {
         MvcResult result = mockMvc.perform(
             post("/auth/refresh")
+                .cookie(refreshCookie)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("refreshToken", refreshToken)))
+                .content("{}")
         )
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.token").exists())
+        .andExpect(jsonPath("$.refreshToken").doesNotExist())
         .andReturn();
 
-        Map<?, ?> body = objectMapper.readValue(result.getResponse().getContentAsString(), Map.class);
-        accessToken = (String) body.get("token");
-        refreshToken = (String) body.get("refreshToken");
-        assertThat(accessToken).isNotBlank();
+        sessionCookie = cookie(result, "co_session");
+        refreshCookie = cookie(result, "co_refresh");
+        assertThat(sessionCookie).isNotNull();
+        assertThat(refreshCookie).isNotNull();
     }
 
     @Test @Order(5)
-    @DisplayName("5 — access protected route with refreshed token")
+    @DisplayName("5 — access protected route with refreshed cookie")
     void accessProtectedRouteWithRefreshedToken() throws Exception {
-        mockMvc.perform(
-            get("/profile")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("GET", "/profile", new byte[0]))
-                .header(INTERNAL_USER_ID_HEADER, userId)
-                .header("Authorization", "Bearer " + accessToken)
-        )
+        mockMvc.perform(get("/profile").cookie(sessionCookie))
         .andExpect(status().isOk());
+    }
+
+    @Test @Order(6)
+    @DisplayName("6 — bad session cookie is 401")
+    void badCookieIsUnauthorized() throws Exception {
+        mockMvc.perform(get("/profile").cookie(new Cookie("co_session", "not-a-jwt")))
+        .andExpect(status().isUnauthorized());
+    }
+
+    @Test @Order(7)
+    @DisplayName("7 — mutating call without X-CSRF-Token is rejected")
+    void mutatingCallWithoutCsrfIsRejected() throws Exception {
+        ReflectionTestUtils.setField(csrfCookieFilter, "strictProperty", true);
+        try {
+            mockMvc.perform(post("/auth/logout").cookie(sessionCookie))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("Token missing")));
+        } finally {
+            ReflectionTestUtils.setField(csrfCookieFilter, "strictProperty", false);
+        }
+    }
+
+    private static Cookie cookie(MvcResult result, String name) {
+        for (String header : result.getResponse().getHeaders("Set-Cookie")) {
+            String prefix = name + "=";
+            if (!header.startsWith(prefix)) {
+                continue;
+            }
+            String value = header.substring(prefix.length());
+            int semi = value.indexOf(';');
+            if (semi >= 0) {
+                value = value.substring(0, semi);
+            }
+            return new Cookie(name, value);
+        }
+        return null;
     }
 }

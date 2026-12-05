@@ -1,5 +1,5 @@
 /**
- * InterviewHistoryPage.tsx — Phase 3.1
+ * InterviewHistoryPage.tsx - Phase 3.1
  *
  * Shows all mock interview sessions for the current user.
  * Displays session timeline, overall score, and weaknesses summary.
@@ -7,10 +7,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { interviewApi } from '../services/interviewApi';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 
 const STAGE_COLOURS: Record<string, string> = {
-  applied:          'bg-gray-100 text-gray-600',
+  applied:          'bg-surface-container text-on-surface-variant',
   kit_generated:    'bg-blue-100 text-blue-700',
   mock_completed:   'bg-indigo-100 text-indigo-700',
   phone_screen:     'bg-amber-100 text-amber-700',
@@ -48,14 +48,14 @@ export default function InterviewHistoryPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Interview History</h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <h1 className="text-2xl font-bold text-on-surface">Interview History</h1>
+        <p className="text-on-surface-variant text-sm mt-1">
           Track your mock sessions, scores, and interview pipeline stage.
         </p>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200">
+      <div className="flex border-b border-outline-variant">
         {(['sessions', 'tracks'] as const).map(t => (
           <button
             key={t}
@@ -63,7 +63,7 @@ export default function InterviewHistoryPage() {
             className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
               tab === t
                 ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
+                : 'border-transparent text-on-surface-variant hover:text-on-surface'
             }`}
           >
             {t === 'sessions' ? 'Mock Sessions' : 'Pipeline Tracks'}
@@ -74,22 +74,22 @@ export default function InterviewHistoryPage() {
       {/* Sessions tab */}
       {tab === 'sessions' && (
         <div className="space-y-4">
-          {sessionsLoading && <LoadingSpinner size="sm" />}
+          {sessionsLoading && <AppLoader layout="block" size="sm" />}
           {!sessionsLoading && sessions.length === 0 && (
-            <div className="rounded-xl border-2 border-dashed border-gray-200 p-10 text-center">
-              <p className="text-gray-400 text-sm">No mock sessions yet. Generate an interview kit on a job and start a mock.</p>
+            <div className="rounded-xl border-2 border-dashed border-outline-variant p-10 text-center">
+              <p className="text-on-surface-variant text-sm">No mock sessions yet. Generate an interview kit on a job and start a mock.</p>
             </div>
           )}
           {sessions.map(session => (
-            <div key={session.id} className="rounded-xl border border-gray-200 bg-white p-5 space-y-3">
+            <div key={session.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-gray-900">
-                    Session — {new Date(session.startedAt).toLocaleDateString('en-IE', {
+                  <p className="text-sm font-semibold text-on-surface">
+                    Session - {new Date(session.startedAt).toLocaleDateString('en-IE', {
                       day: 'numeric', month: 'short', year: 'numeric',
                     })}
                   </p>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-xs text-on-surface-variant mt-0.5">
                     Mode: {session.mode} &middot; Status: {session.status}
                   </p>
                 </div>
@@ -125,29 +125,29 @@ export default function InterviewHistoryPage() {
       {/* Tracks tab */}
       {tab === 'tracks' && (
         <div className="space-y-3">
-          {tracksLoading && <LoadingSpinner size="sm" />}
+          {tracksLoading && <AppLoader layout="block" size="sm" />}
           {!tracksLoading && tracks.length === 0 && (
-            <div className="rounded-xl border-2 border-dashed border-gray-200 p-10 text-center">
-              <p className="text-gray-400 text-sm">No interview tracks yet. Generate a kit on any job to create one.</p>
+            <div className="rounded-xl border-2 border-dashed border-outline-variant p-10 text-center">
+              <p className="text-on-surface-variant text-sm">No interview tracks yet. Generate a kit on any job to create one.</p>
             </div>
           )}
           {tracks.map(track => (
-            <div key={track.id} className="rounded-xl border border-gray-200 bg-white p-5">
+            <div key={track.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-gray-900">
+                  <p className="text-sm font-semibold text-on-surface">
                     {track.companyName ?? 'Unknown Company'}
                   </p>
-                  <p className="text-xs text-gray-500 mt-0.5">{track.roleTitle ?? 'Role not set'}</p>
+                  <p className="text-xs text-on-surface-variant mt-0.5">{track.roleTitle ?? 'Role not set'}</p>
                 </div>
                 <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                  STAGE_COLOURS[track.currentStage] ?? 'bg-gray-100 text-gray-600'
+                  STAGE_COLOURS[track.currentStage] ?? 'bg-surface-container text-on-surface-variant'
                 }`}>
                   {track.currentStage.replace(/_/g, ' ')}
                 </span>
               </div>
               {track.interviewDate && (
-                <p className="mt-2 text-xs text-gray-500">
+                <p className="mt-2 text-xs text-on-surface-variant">
                   Interview date: {new Date(track.interviewDate).toLocaleDateString('en-IE', {
                     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
                   })}

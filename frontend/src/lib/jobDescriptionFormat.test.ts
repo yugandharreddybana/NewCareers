@@ -62,4 +62,16 @@ We build great products.
     expect(blocks.some(b => b.type === 'heading' && /tech stack/i.test(b.text))).toBe(true);
     expect(blocks.filter(b => b.type === 'paragraph').length).toBeGreaterThan(1);
   });
+
+  it('splits stuck Company Description / Headquarters labels from body text', () => {
+    const stuck =
+      'Role overview here. Company DescriptionMiratech is a global IT services company. ' +
+      'Headquarters: New York, NY, United States More about the teams.';
+
+    const blocks = parseJobDescriptionBlocks(stuck);
+    expect(blocks.some(b => b.type === 'heading' && /company description/i.test(b.text))).toBe(true);
+    expect(blocks.some(b => b.type === 'heading' && /headquarters/i.test(b.text))).toBe(true);
+    const joined = blocks.map(b => (b.type === 'paragraph' || b.type === 'heading' ? b.text : '')).join(' ');
+    expect(joined).not.toMatch(/DescriptionMiratech/);
+  });
 });

@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Task 134 — runtime feature flag entity.
+ * Task 134 - runtime feature flag entity.
  * Managed via GET/PUT /admin/flags.
  */
 @Entity

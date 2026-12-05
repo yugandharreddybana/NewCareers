@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Section 7 — Task 70
+ * Section 7 - Task 70
  * Recommends top 5 jobs from the user's Discovered pipeline.
  *
  * Scoring algorithm (higher = more recommended):
@@ -21,13 +21,13 @@ import java.util.stream.Collectors;
  *   Base score   = user_jobs.match_percent
  *
  *   Profile bonuses (added to base score):
- *     +10  sponsorship bonus   — user needs sponsorship AND job offers it
- *     + 8  location bonus      — job location contains user's preferred location
- *     + 6  target role bonus   — job title matches one of user's target roles
- *     + 5  salary bonus        — job salary_min ≥ user's salary_min preference
+ *     +10  sponsorship bonus - user needs sponsorship AND job offers it
+ *     + 8  location bonus - job location contains user's preferred location
+ *     + 6  target role bonus - job title matches one of user's target roles
+ *     + 5  salary bonus - job salary_min ≥ user's salary_min preference
  *
  *   Behavioural signal:
- *     + 4  already-evaluated skills bonus — job matches skills seen in
+ *     + 4  already-evaluated skills bonus - job matches skills seen in
  *          Applied/Interview/Offer stage jobs (indicates user has a track record)
  *
  *   Salary hard filter:
@@ -48,19 +48,19 @@ public class JobRecommendationService {
 
     @Transactional(timeout = 10, readOnly = true)
     public List<com.careerops.dto.JobDtos.RecommendationResponse> getRecommendations(UUID userId) {
-        // Step 1 — User profile preferences
+        // Step 1 - User profile preferences
         ProfileData profile  = loadProfile(userId);
 
-        // Step 2 — Top skills from skill_runs (behavioural signal)
+        // Step 2 - Top skills from skill_runs (behavioural signal)
         List<String> topSkills = getTopSkills(userId, 5);
 
-        // Step 3 — Skills appearing in already-evaluated (applied+) jobs
+        // Step 3 - Skills appearing in already-evaluated (applied+) jobs
         Set<String> evaluatedSkills = getEvaluatedSkills(userId);
 
-        // Step 4 — Fetch candidate Discovered jobs (salary hard-filter applied in SQL)
+        // Step 4 - Fetch candidate Discovered jobs (salary hard-filter applied in SQL)
         List<Object[]> rows = queryCandidates(userId, profile);
 
-        // Step 5 — Score each candidate using profile + behavioural signals
+        // Step 5 - Score each candidate using profile + behavioural signals
         record Scored(Object[] row, int score, String reason) {}
 
         List<Scored> scored = rows.stream()
@@ -116,7 +116,7 @@ public class JobRecommendationService {
             .limit(5)
             .collect(Collectors.toList());
 
-        // Step 6 — Map to output
+        // Step 6 - Map to output
         List<com.careerops.dto.JobDtos.RecommendationResponse> results = new ArrayList<>();
         for (Scored s : scored) {
             Object[] row  = s.row();
@@ -266,7 +266,7 @@ public class JobRecommendationService {
 
         // Highest priority: sponsorship match (most specific signal)
         if (Boolean.TRUE.equals(profile.sponsorshipRequired()) && jobSponsors) {
-            return "Offers visa sponsorship — " + basePct + "% match";
+            return "Offers visa sponsorship - " + basePct + "% match";
         }
 
         // Target role match
@@ -280,8 +280,8 @@ public class JobRecommendationService {
         }
 
         // Exceptional / strong match
-        if (basePct >= 90) return "Exceptional match — " + basePct + "% profile fit";
-        if (basePct >= 75) return "Strong match — " + basePct + "% profile fit";
+        if (basePct >= 90) return "Exceptional match - " + basePct + "% profile fit";
+        if (basePct >= 75) return "Strong match - " + basePct + "% profile fit";
 
         // Evaluated skills overlap
         if (!evaluatedSkills.isEmpty() && !matchedRaw.isBlank()) {
@@ -306,10 +306,10 @@ public class JobRecommendationService {
         // Location match
         if (profile.location() != null && row[3] instanceof String loc
                 && loc.toLowerCase().contains(profile.location().toLowerCase())) {
-            return "In your preferred location — " + basePct + "% match";
+            return "In your preferred location - " + basePct + "% match";
         }
 
-        return "Recommended for your profile — " + basePct + "% match";
+        return "Recommended for your profile - " + basePct + "% match";
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

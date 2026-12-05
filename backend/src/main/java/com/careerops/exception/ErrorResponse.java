@@ -3,7 +3,7 @@ package com.careerops.exception;
 import java.time.Instant;
 
 /**
- * Task 128 — canonical error envelope returned by every API endpoint on failure.
+ * Task 128 - canonical error envelope returned by every API endpoint on failure.
  *
  * Shape:
  * {
@@ -28,7 +28,7 @@ public record ErrorResponse(
     Map<String, String> fieldErrors,
     boolean captchaRequired
 ) {
-    /** Convenience factory — captures "now" automatically. */
+    /** Convenience factory - captures "now" automatically. */
     public static ErrorResponse of(String error, int status) {
         return new ErrorResponse(error, status, Instant.now(), null, null, null, null, false);
     }

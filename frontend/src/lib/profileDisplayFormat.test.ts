@@ -22,11 +22,11 @@ describe('formatYearMonthLabel', () => {
 
 describe('formatWorkDateRange', () => {
   it('formats start and end', () => {
-    expect(formatWorkDateRange('2019-01', '2021-06', false)).toBe('Jan 2019 – Jun 2021');
+    expect(formatWorkDateRange('2019-01', '2021-06', false)).toBe('Jan 2019 - Jun 2021');
   });
 
   it('shows Present when current', () => {
-    expect(formatWorkDateRange('2019-01', '', true)).toBe('Jan 2019 – Present');
+    expect(formatWorkDateRange('2019-01', '', true)).toBe('Jan 2019 - Present');
   });
 
   it('returns empty when no dates', () => {
@@ -36,7 +36,7 @@ describe('formatWorkDateRange', () => {
 
 describe('formatEducationYearRange', () => {
   it('prefers start and end year', () => {
-    expect(formatEducationYearRange('2018', '2022', '2022')).toBe('2018 – 2022');
+    expect(formatEducationYearRange('2018', '2022', '2022')).toBe('2018 - 2022');
   });
 
   it('falls back to graduation year as end', () => {

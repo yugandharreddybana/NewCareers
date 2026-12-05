@@ -141,13 +141,13 @@ public class OutreachDraftService {
         String role = safe(job.getTitle());
         List<ContactPick> picks = new ArrayList<>();
         picks.add(new ContactPick(
-            "Hiring manager — " + role,
+            "Hiring manager - " + role,
             "Hiring Manager / Engineering Lead",
             "Owns the requisition for " + role + " at " + company
-                + " — highest leverage for fit and timeline.",
+                + " - highest leverage for fit and timeline.",
             1));
         picks.add(new ContactPick(
-            "Talent partner — " + company,
+            "Talent partner - " + company,
             "Recruiter / Talent Acquisition",
             "Screens applications and schedules interviews; best for process questions and referrals.",
             2));
@@ -174,7 +174,7 @@ public class OutreachDraftService {
     }
 
     private static String linkedInConnection(Job job, ContactPick c, String proof) {
-        return "Hi — I applied for " + safe(job.getTitle()) + " at " + safe(job.getCompany())
+        return "Hi - I applied for " + safe(job.getTitle()) + " at " + safe(job.getCompany())
             + ". " + proof + " Would value connecting.";
     }
 
@@ -185,7 +185,7 @@ public class OutreachDraftService {
     }
 
     private static String emailSubject(Job job, ContactPick c) {
-        return "Application follow-up — " + safe(job.getTitle()) + " · " + safe(job.getCompany());
+        return "Application follow-up - " + safe(job.getTitle()) + " · " + safe(job.getCompany());
     }
 
     private static String emailBody(Job job, ContactPick c, String proof, String tone) {
@@ -197,7 +197,7 @@ public class OutreachDraftService {
     }
 
     private static String followUp(Job job, ContactPick c, String tone) {
-        return "Hi — following up on my note about the " + safe(job.getTitle())
+        return "Hi - following up on my note about the " + safe(job.getTitle())
             + " role. Still very interested in " + safe(job.getCompany())
             + " and happy to share more detail on relevant projects.";
     }
@@ -208,7 +208,7 @@ public class OutreachDraftService {
     }
 
     private static String safe(String s) {
-        return s == null || s.isBlank() ? "—" : s;
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     private static String truncate(String s, int max) {

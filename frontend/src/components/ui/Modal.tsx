@@ -65,7 +65,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(function Modal(
                 exit={{ scale: 0.96, opacity: 0, y: 8 }}
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
-                  'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-h-[calc(100vh-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-2xl bg-white shadow-modal',
+                  'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-h-[calc(100vh-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-2xl bg-surface-container-lowest shadow-modal',
                   sizes[size],
                   className,
                 )}
@@ -103,7 +103,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(function Modal(
                 )}
                 <div className="px-6 pb-6">{children}</div>
                 {footer && (
-                  <div className="flex justify-end gap-3 border-t border-border bg-surface-raised/60 px-6 py-4">
+                  <div className="flex justify-end gap-3 border-t border-outline-variant bg-surface-container-low px-6 py-4">
                     {footer}
                   </div>
                 )}

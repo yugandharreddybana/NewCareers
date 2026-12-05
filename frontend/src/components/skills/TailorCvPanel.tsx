@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FileDown, FileText } from 'lucide-react';
 import { skillsApi } from '@/services/skillsApi';
+import { formatSkillTokens, formatTokenBreakdown } from '@/lib/formatSkillTokens';
 
 interface FlaggedPhrase {
   phrase: string;
@@ -18,12 +19,18 @@ interface TailorCvResult {
   humanScore?: number;
   flaggedPhrases?: FlaggedPhrase[];
   resumeHtml?: string;
+  tokensUsed?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  provider?: string;
+  model?: string;
 }
 
 interface Props {
   result: unknown;
   compareFrom?: unknown;
   userJobId?: string;
+  tokensUsed?: number;
   onDownloadPdf?: () => void;
   onDownloadDocx?: () => void;
 }
@@ -51,7 +58,7 @@ function CircleGauge({ score, label, color }: { score: number; label: string; co
           {score}
         </text>
       </svg>
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
+      <p className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest">{label}</p>
     </div>
   );
 }
@@ -60,6 +67,7 @@ export default function TailorCvPanel({
   result,
   compareFrom,
   userJobId,
+  tokensUsed,
   onDownloadPdf,
   onDownloadDocx,
 }: Props) {
@@ -70,6 +78,10 @@ export default function TailorCvPanel({
   const [previewHtml, setPreviewHtml]       = useState<string | null>(null);
   const [previewState, setPreviewState]     = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
   const viewingPrior = Boolean(compareFrom);
+
+  const resolvedTokens = tokensUsed ?? data.tokensUsed;
+  const tokenLabel = formatSkillTokens(resolvedTokens);
+  const tokenTitle = formatTokenBreakdown(resolvedTokens, data.inputTokens, data.outputTokens);
 
   const rawSections = (viewingPrior ? prior.sections : data.sections) ?? data.sections ?? [];
   const sections = rawSections.filter(
@@ -119,7 +131,7 @@ export default function TailorCvPanel({
         <button
           type="button"
           onClick={onDownloadDocx}
-          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 text-xs font-semibold transition-all"
+          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-indigo-300 text-xs font-semibold transition-all"
         >
           <FileText size={12} />
           Download DOCX
@@ -132,8 +144,8 @@ export default function TailorCvPanel({
     <div className="space-y-5">
 
       {(atsScore != null || humanScore != null) && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-          <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4">CV Quality Scores</p>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+          <p className="text-xs font-black text-on-surface-variant uppercase tracking-widest mb-4">CV Quality Scores</p>
           <div className="flex gap-8 justify-center">
             {atsScore != null && (
               <CircleGauge score={atsScore} label="ATS Match" color="#6366F1" />
@@ -174,46 +186,57 @@ export default function TailorCvPanel({
         </ul>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between gap-2 p-4 border-b border-slate-100 flex-wrap">
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPanelView('preview')}
-              className={`px-3 h-8 rounded-lg text-xs font-semibold border transition-all ${
-                panelView === 'preview'
-                  ? 'bg-brand-500 text-white border-transparent'
-                  : 'bg-white text-slate-600 border-slate-200'
-              }`}
-            >
-              Styled CV
-            </button>
-            <button
-              type="button"
-              onClick={() => setPanelView('sections')}
-              className={`px-3 h-8 rounded-lg text-xs font-semibold border transition-all ${
-                panelView === 'sections'
-                  ? 'bg-brand-500 text-white border-transparent'
-                  : 'bg-white text-slate-600 border-slate-200'
-              }`}
-            >
-              Section changes
-            </button>
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between gap-2 p-4 border-b border-outline-variant flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPanelView('preview')}
+                className={`px-3 h-8 rounded-lg text-xs font-semibold border transition-all ${
+                  panelView === 'preview'
+                    ? 'bg-brand-500 text-white border-transparent'
+                    : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
+                }`}
+              >
+                Styled CV
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanelView('sections')}
+                className={`px-3 h-8 rounded-lg text-xs font-semibold border transition-all ${
+                  panelView === 'sections'
+                    ? 'bg-brand-500 text-white border-transparent'
+                    : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
+                }`}
+              >
+                Section changes
+              </button>
+            </div>
+            {tokenLabel && (
+              <span
+                className="inline-flex items-center px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-xs font-semibold"
+                title={tokenTitle ?? tokenLabel}
+                aria-label={tokenTitle ?? tokenLabel}
+              >
+                {tokenLabel}
+              </span>
+            )}
           </div>
           {!viewingPrior && downloadBar}
         </div>
 
         {panelView === 'preview' && (
-          <div className="p-4 bg-slate-100">
+          <div className="p-4 bg-surface-container">
             {previewHtml ? (
               <iframe
                 title="Tailored resume preview"
                 srcDoc={previewHtml}
-                className="w-full min-h-[640px] bg-white rounded-lg border border-slate-200 shadow-inner"
+                className="w-full min-h-[640px] bg-surface-container-lowest rounded-lg border border-outline-variant shadow-inner"
                 sandbox="allow-same-origin"
               />
             ) : previewState === 'loading' ? (
-              <p className="text-sm text-slate-500 text-center py-16">
+              <p className="text-sm text-on-surface-variant text-center py-16">
                 Loading styled preview…
               </p>
             ) : previewState === 'error' ? (
@@ -221,12 +244,12 @@ export default function TailorCvPanel({
                 Could not load the styled preview. Try &quot;Section changes&quot; below, or re-run Tailor my CV.
               </p>
             ) : (
-              <p className="text-sm text-slate-500 text-center py-16 px-4">
+              <p className="text-sm text-on-surface-variant text-center py-16 px-4">
                 No styled preview yet. Run Tailor my CV for this job, or check Section changes if tailoring already finished.
               </p>
             )}
-            <p className="text-[11px] text-slate-500 mt-3 text-center">
-              Same layout as the plugin resume template — PDF and DOCX exports use this styling.
+            <p className="text-[11px] text-on-surface-variant mt-3 text-center">
+              ATS-ready A4 layout with your current name and contact details. PDF and DOCX use this same CV.
             </p>
           </div>
         )}
@@ -234,7 +257,7 @@ export default function TailorCvPanel({
         {panelView === 'sections' && (
           <div className="p-5 space-y-4">
             {data.summary && (
-              <p className="text-sm text-slate-700 border-l-4 border-indigo-500 pl-4 leading-relaxed">
+              <p className="text-sm text-on-surface border-l-4 border-indigo-500 pl-4 leading-relaxed">
                 {data.summary}
               </p>
             )}
@@ -263,7 +286,7 @@ export default function TailorCvPanel({
                       className={`shrink-0 px-3 h-7 rounded-lg text-xs font-semibold border ${
                         i === activeSection
                           ? 'bg-brand-500 text-white border-transparent'
-                          : 'bg-white text-slate-500 border-slate-200'
+                          : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                       }`}
                     >
                       {s.name}
@@ -288,7 +311,7 @@ export default function TailorCvPanel({
       </div>
 
       {flagged.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
           <p className="text-xs font-black text-rose-500 uppercase tracking-widest mb-3">AI Phrases to Rewrite</p>
           <div className="space-y-3">
             {flagged.map((fp, i) => (

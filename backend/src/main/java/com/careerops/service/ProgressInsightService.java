@@ -31,7 +31,7 @@ public class ProgressInsightService {
     private final com.careerops.repository.DailyActivityRepository activityRepo;
 
     // ------------------------------------------------------------------
-    // Task 61 — GET /progress/weekly-summary (current week)
+    // Task 61 - GET /progress/weekly-summary (current week)
     // ------------------------------------------------------------------
     public ProgressDTO.WeeklySummaryResponse getWeeklySummary(UUID userId) {
         LocalDate weekStart = LocalDate.now(ZoneOffset.UTC).with(DayOfWeek.MONDAY);
@@ -42,7 +42,7 @@ public class ProgressInsightService {
     }
 
     // ------------------------------------------------------------------
-    // Task 62 — GET /progress/streaks
+    // Task 62 - GET /progress/streaks
     // ------------------------------------------------------------------
     public ProgressDTO.StreakResponse getStreaks(UUID userId) {
         UserStreak streak = streakRepo.findByUserId(userId)
@@ -53,7 +53,7 @@ public class ProgressInsightService {
     }
 
     // ------------------------------------------------------------------
-    // Task 67 — GET /progress/history?weeks=N (for chart widgets)
+    // Task 67 - GET /progress/history?weeks=N (for chart widgets)
     // ------------------------------------------------------------------
     public List<ProgressDTO.WeeklySummaryResponse> getHistory(UUID userId, int weeks) {
         LocalDate from = LocalDate.now(ZoneOffset.UTC)
@@ -66,7 +66,7 @@ public class ProgressInsightService {
     }
 
     // ------------------------------------------------------------------
-    // Task 68 — GET /progress/full (single round-trip for ProgressPage)
+    // Task 68 - GET /progress/full (single round-trip for ProgressPage)
     // ------------------------------------------------------------------
     public ProgressDTO.HistoryResponse getFullHistory(UUID userId) {
         List<ProgressDTO.WeeklySummaryResponse> weeks = getHistory(userId, 8);
@@ -75,7 +75,7 @@ public class ProgressInsightService {
     }
 
     // ------------------------------------------------------------------
-    // Task 60 — Generate/refresh snapshot (called on-demand or by scheduler)
+    // Task 60 - Generate/refresh snapshot (called on-demand or by scheduler)
     // ------------------------------------------------------------------
     @Transactional(timeout = 10)
     public WeeklyProgressSnapshot generateSnapshot(UUID userId, int jobsReviewed,
@@ -109,13 +109,13 @@ public class ProgressInsightService {
     }
 
     // ------------------------------------------------------------------
-    // Task 64 — Record daily activity + update streak
+    // Task 64 - Record daily activity + update streak
     // ------------------------------------------------------------------
     @Transactional(timeout = 10)
     public ProgressDTO.StreakResponse recordDailyActivity(UUID userId) {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
 
-        // 2.067 — Idempotency: try to record activity for today
+        // 2.067 - Idempotency: try to record activity for today
         int inserted = activityRepo.recordIdempotent(userId, today);
         
         UserStreak streak = streakRepo.findByUserId(userId)
@@ -180,7 +180,7 @@ public class ProgressInsightService {
             tips.add("Aim for at least 3 applications this week to build momentum.");
         if (s.getInterviewsScheduled() == 0 && s.getApplicationsSubmitted() > 2)
             tips.add("Follow up on applications older than 7 days to increase your response rate.");
-        if (tips.isEmpty()) tips.add("Keep up the great work — consistency is key!");
+        if (tips.isEmpty()) tips.add("Keep up the great work - consistency is key!");
         return String.join(" ", tips);
     }
 
@@ -190,7 +190,7 @@ public class ProgressInsightService {
         return null;
     }
 
-    // Task 65 — badges
+    // Task 65 - badges
     private List<ProgressDTO.BadgeDTO> buildBadges(UserStreak s) {
         List<ProgressDTO.BadgeDTO> badges = new ArrayList<>();
         badges.add(badge("streak_3",  "3-Day Streak",      "\uD83D\uDD25", s.getCurrentDailyStreak() >= 3));

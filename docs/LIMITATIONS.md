@@ -90,14 +90,15 @@ When the system scrapes job boards for a user profile, each source returns up to
 | Indeed (RSS) | Indeed | Feed-dependent | Ireland RSS search | No |
 | SerpAPI (Google Jobs) | Google Jobs | Search-only (no background `fetch`) | On-demand search | Yes (`serpapi.api.key`) |
 | Twin AI | LinkedIn (Twin AI) | Twin integration limits | When configured | Twin credentials |
-| Company sites | Company site | Best match per company (~100 employers) | Tiered: ATS API → Playwright → Jsoup; **6h DB cache** | No |
+| Company sites | Company site | Best match per company (~100 employers) | Tiered: ATS API → Firecrawl → Jsoup; **6h DB cache** | Firecrawl key optional |
+| Firecrawl | Firecrawl search/scrape | Ireland boards + careers | Unified ingest when `FIRECRAWL_API_KEY` set | Yes |
 
 **Company career fetch architecture:**
 
 | Tier | Method | When used |
 |------|--------|-----------|
 | 1 | Greenhouse / Lever / Ashby JSON APIs | URL or registry marks ATS strategy |
-| 2 | Playwright sidecar (`POST /scrape/jobs/playwright`) | JS SPAs (EY, Workday, Google, etc.); **auto-started** with backend on local dev |
+| 2 | Firecrawl scrape (job list JSON schema) | JS SPAs (EY, Workday, etc.) when `FIRECRAWL_API_KEY` is set |
 | 3 | Jsoup HTML | Last resort for static pages |
 
 - Background scan every **6 hours** (`company.careers.scan-cron`) upserts into `jobs` with source `jsoup-companies` (UI label: **Company site**).
@@ -143,7 +144,7 @@ When logged in, `DashboardTopNav` shows three pills (from `GET /api/v1/usage/lim
 
 Limits follow the user’s package (`FREE` / `PRO` / `ENTERPRISE`). Colors: green → amber → red as you approach zero. Hover a pill for the reset time.
 
-If the backend or middleware is not running the `/usage` route, you will see “Usage unavailable” with a retry button.
+If the backend is not running the `/usage` route, you will see “Usage unavailable” with a retry button.
 
 ## Fetch Jobs behaviour
 
@@ -170,11 +171,11 @@ serpapi.monthly.limit=100
 adzuna.daily.limit=250
 company.careers.cache-hours=6
 company.careers.scan-cron=0 0 */6 * * *
-scraper.base-url=${SCRAPER_BASE_URL:http://127.0.0.1:5500}
-scraper.auto-start=true
+firecrawl.api-key=${FIRECRAWL_API_KEY:}
+firecrawl.base-url=${FIRECRAWL_BASE_URL:https://api.firecrawl.dev}
 ```
 
-Environment overrides: `AI_DAILY_TOKEN_BUDGET`, `JOBS_ONBOARDING_POOL_CAP`, `NVIDIA_MAX_CONCURRENT`, etc.
+Environment overrides: `AI_DAILY_TOKEN_BUDGET`, `JOBS_ONBOARDING_POOL_CAP`, `NVIDIA_MAX_CONCURRENT`, `FIRECRAWL_API_KEY`, etc.
 
 ---
 

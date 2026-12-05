@@ -88,7 +88,7 @@ export function stripFieldFromDegreeTitle(degreeTitle: string, fieldOfStudy: str
   return title;
 }
 
-/** Label shown in the degree combobox — omits field when it has its own input. */
+/** Label shown in the degree combobox - omits field when it has its own input. */
 export function degreeDisplayLabel(
   degreeLevel: DegreeLevel | '',
   degreeTitle: string,

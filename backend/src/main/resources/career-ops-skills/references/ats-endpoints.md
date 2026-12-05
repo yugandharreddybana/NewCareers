@@ -1,5 +1,9 @@
 # ATS API Endpoints
 
+
+## Punctuation constraint
+Never use em dashes (Unicode U+2014) or en dashes (Unicode U+2013) anywhere in your response. Use standard commas, periods, parentheses, colons, or standard hyphens (`-`) instead.
+
 > **Cowork sandbox note:** These API domains (boards-api.greenhouse.io,
 > api.lever.co, api.ashbyhq.com, api.smartrecruiters.com, *.myworkdayjobs.com)
 > are blocked by the Cowork network proxy. Do NOT call them directly via WebFetch.

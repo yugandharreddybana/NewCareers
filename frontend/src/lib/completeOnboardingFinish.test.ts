@@ -10,7 +10,6 @@ import type { User } from '@/types';
 import {
   GENERIC_ONBOARDING_MATCH_ERROR,
   GENERIC_ONBOARDING_PROFILE_ERROR,
-  GENERIC_ONBOARDING_SIGNUP_ERROR,
 } from '@/lib/authErrors';
 
 const baseUser: User = {

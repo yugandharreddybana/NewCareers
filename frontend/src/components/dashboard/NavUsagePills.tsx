@@ -1,6 +1,7 @@
 import type { DailyQuota, PeriodQuota } from '@/types';
 import { useUsageLimits } from '@/hooks/queries/useUsageLimits';
 import { isCompleteUsageLimits } from '@/lib/usageLimitsUtils';
+import { AppLoader } from '@/components/ui/AppLoader';
 
 function compactCount(value: number): string {
   if (value < 0) return '∞';
@@ -11,13 +12,17 @@ function compactCount(value: number): string {
 
 function pillTone(remaining: number, limit: number): string {
   if (limit < 0 || remaining < 0) {
-    return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    return 'text-on-surface-variant border-outline-variant bg-surface-container-low';
   }
-  if (limit === 0) return 'bg-red-50 text-red-800 border-red-200';
+  if (limit === 0 || remaining <= 0) {
+    return 'text-rose-700 dark:text-rose-300 border-rose-200/60 dark:border-rose-800/50 bg-rose-50 dark:bg-rose-950/50';
+  }
   const ratio = remaining / limit;
-  if (ratio <= 0.2) return 'bg-red-50 text-red-800 border-red-200';
-  if (ratio <= 0.5) return 'bg-amber-50 text-amber-900 border-amber-200';
-  return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+  if (ratio <= 0.2) {
+    return 'text-rose-700 dark:text-rose-300 border-rose-200/60 dark:border-rose-800/50 bg-rose-50 dark:bg-rose-950/50';
+  }
+  if (ratio <= 0.5) return 'text-on-surface border-outline-variant bg-surface-container-low';
+  return 'text-on-surface-variant border-outline-variant bg-surface-container-low';
 }
 
 function formatResetTooltip(quota: DailyQuota | PeriodQuota): string {
@@ -44,7 +49,7 @@ function UsagePill({
 
   return (
     <span
-      className={`hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-full border font-label-sm text-label-sm whitespace-nowrap ${pillTone(remaining, limit)}`}
+      className={`hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-mono text-[12px] leading-4 whitespace-nowrap ${pillTone(remaining, limit)}`}
       title={`${label}: ${displayRemaining} / ${displayLimit} left. ${formatResetTooltip(quota)}`}
       aria-label={`${label}: ${displayRemaining} of ${displayLimit} remaining`}
     >
@@ -62,10 +67,8 @@ export function NavUsagePills() {
 
   if (isLoading) {
     return (
-      <div className="hidden md:flex items-center gap-2 shrink-0" aria-hidden>
-        <span className="h-7 w-20 rounded-full bg-surface-container animate-pulse" />
-        <span className="h-7 w-24 rounded-full bg-surface-container animate-pulse" />
-        <span className="h-7 w-20 rounded-full bg-surface-container animate-pulse" />
+      <div className="hidden md:flex items-center shrink-0">
+        <AppLoader layout="inline" size="sm" />
       </div>
     );
   }

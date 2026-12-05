@@ -1,7 +1,7 @@
 package com.careerops.email;
 
 /**
- * Task 58 — Email invite helper for workspace collaboration.
+ * Task 58 - Email invite helper for workspace collaboration.
  * The actual sending is delegated to EmailService which already
  * handles JavaMailSender / Resend configuration from Phase 2.
  */

@@ -35,16 +35,15 @@ class RateLimitFilterTest {
     private ValueOperations<String, String> valueOperations;
 
     @Test
-    @DisplayName("configured trust header is rate limited without legacy X-User-Id")
-    void configuredTrustHeaderIsRateLimitedWithoutLegacyHeader() throws Exception {
+    @DisplayName("authenticated user id attribute is rate limited")
+    void authenticatedUserIdIsRateLimited() throws Exception {
         RateLimitFilter filter = new RateLimitFilter(defaultBandwidth(), objectMapper(), publicPathPolicy);
-        ReflectionTestUtils.setField(filter, "trustHeader", "X-Internal-User-Id");
 
         when(publicPathPolicy.isPublic("/skills/start")).thenReturn(false);
 
         MockHttpServletRequest firstRequest = new MockHttpServletRequest("POST", "/skills/start");
         firstRequest.setServletPath("/skills/start");
-        firstRequest.addHeader("X-Internal-User-Id", "00000000-0000-0000-0000-000000000001");
+        firstRequest.setAttribute("userId", "00000000-0000-0000-0000-000000000001");
         MockHttpServletResponse firstResponse = new MockHttpServletResponse();
         MockFilterChain firstChain = new MockFilterChain();
 
@@ -57,7 +56,7 @@ class RateLimitFilterTest {
 
         MockHttpServletRequest secondRequest = new MockHttpServletRequest("POST", "/skills/start");
         secondRequest.setServletPath("/skills/start");
-        secondRequest.addHeader("X-Internal-User-Id", "00000000-0000-0000-0000-000000000001");
+        secondRequest.setAttribute("userId", "00000000-0000-0000-0000-000000000001");
         MockHttpServletResponse secondResponse = new MockHttpServletResponse();
         MockFilterChain secondChain = new MockFilterChain();
 
@@ -72,13 +71,12 @@ class RateLimitFilterTest {
     @DisplayName("/v1 servlet paths normalize before public-path policy check")
     void v1ServletPathsNormalizeBeforePublicPolicyCheck() throws Exception {
         RateLimitFilter filter = new RateLimitFilter(defaultBandwidth(), objectMapper(), publicPathPolicy);
-        ReflectionTestUtils.setField(filter, "trustHeader", "X-Internal-User-Id");
 
         when(publicPathPolicy.isPublic("/skills/start")).thenReturn(false);
 
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/skills/start");
         request.setServletPath("/v1/skills/start");
-        request.addHeader("X-Internal-User-Id", "00000000-0000-0000-0000-000000000001");
+        request.setAttribute("userId", "00000000-0000-0000-0000-000000000001");
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
@@ -103,7 +101,6 @@ class RateLimitFilterTest {
     @DisplayName("shared-store mode rejects requests when Redis is unavailable")
     void sharedStoreModeRejectsRequestsWhenRedisIsUnavailable() throws Exception {
         RateLimitFilter filter = new RateLimitFilter(defaultBandwidth(), objectMapper(), publicPathPolicy);
-        ReflectionTestUtils.setField(filter, "trustHeader", "X-Internal-User-Id");
         ReflectionTestUtils.setField(filter, "requireSharedStore", true);
         ReflectionTestUtils.setField(filter, "redisHost", "localhost");
         ReflectionTestUtils.setField(filter, "redisTemplate", redisTemplate);
@@ -114,7 +111,7 @@ class RateLimitFilterTest {
 
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/skills/start");
         request.setServletPath("/skills/start");
-        request.addHeader("X-Internal-User-Id", "00000000-0000-0000-0000-000000000001");
+        request.setAttribute("userId", "00000000-0000-0000-0000-000000000001");
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 

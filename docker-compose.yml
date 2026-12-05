@@ -1,4 +1,4 @@
-# Career Ops — scraper sidecar + optional full stack (Postgres + backend)
+# Career Ops — optional full stack (Postgres + backend)
 #
 # Production self-host:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile full up -d
@@ -33,15 +33,14 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      scraper:
-        condition: service_healthy
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     env_file:
-      - .env
+      - ./backend/.env
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-careerops}
       DATABASE_USERNAME: ${POSTGRES_USER:-postgres}
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-admin}
@@ -53,26 +52,10 @@ services:
       PERMIT_INGEST_SCRIPT: /app/backend/ingest_permit_stats.py
       PERMIT_XLSX_CACHE: /tmp/permits
       TMPDIR: /tmp/permits
-      SCRAPER_BASE_URL: http://scraper:5500
-      SCRAPER_AUTO_START: "false"
     volumes:
       - ./backend/ingest_permit_stats.py:/app/backend/ingest_permit_stats.py:ro
       - ./backend/requirements-ingest.txt:/app/backend/requirements-ingest.txt:ro
       - permit_xlsx_cache:/tmp/permits
-    restart: unless-stopped
-
-  scraper:
-    build: ./scraper
-    ports:
-      - "5500:5500"
-    environment:
-      SCRAPER_ALLOWED_ORIGINS: "*"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5500/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
     restart: unless-stopped
 
 volumes:

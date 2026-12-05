@@ -69,15 +69,15 @@ public class NvidiaService {
     @Value("${nvidia.api.key:}")
     private String apiKey;
 
-    /** Premium model — high quality writing (tailor-resume, cover-letter). */
+    /** Premium model - high quality writing (tailor-resume, cover-letter). */
     @Value("${nvidia.model.premium:nvidia/llama-3.3-nemotron-super-49b-v1}")
     private String premiumModel;
 
-    /** Fast model — low-latency structured tasks (CV parse, job match, skills, etc.). */
+    /** Fast model - low-latency structured tasks (CV parse, job match, skills, etc.). */
     @Value("${nvidia.model.fast:nvidia/nemotron-3-nano-30b-a3b}")
     private String fastModel;
 
-    /** Legacy single-model override — if set, overrides both tiers (backwards compat). */
+    /** Legacy single-model override - if set, overrides both tiers (backwards compat). */
     @Value("${nvidia.model:}")
     private String legacyModel;
 
@@ -144,7 +144,7 @@ public class NvidiaService {
         this.premiumRestClient = restClientBuilder.clone().requestFactory(premiumFactory).build();
 
         if (apiKey == null || apiKey.isBlank()) {
-            log.warn("NvidiaService: NVIDIA_API_KEY is not configured — AI calls will fail.");
+            log.warn("NvidiaService: NVIDIA_API_KEY is not configured - AI calls will fail.");
         } else {
             log.info("NvidiaService: initialised premiumModel={} fastModel={} maxConcurrent={} fastTimeoutMs={} premiumTimeoutMs={}",
                 resolveModel("tailor-resume"), resolveModel("onboarding-cv-parse"),

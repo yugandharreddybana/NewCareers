@@ -71,6 +71,12 @@ const defaultHandlers = [
 		return HttpResponse.json(match ? { ...clone(fixtures.MOCK_JOB_DETAIL), ...match } : clone(fixtures.MOCK_JOB_DETAIL));
 	}),
 	http.post(`${API_ROOT}/jobs/fetch`, () => HttpResponse.json(clone(fixtures.MOCK_FETCH_SUMMARY))),
+	http.post(`${API_ROOT}/jobs/refresh-skills`, () => HttpResponse.json({
+		items: clone(fixtures.MOCK_JOBS),
+		dailyCount: fixtures.MOCK_FETCH_SUMMARY.dailyCount,
+		dailyLimit: fixtures.MOCK_FETCH_SUMMARY.dailyLimit,
+		remaining: fixtures.MOCK_FETCH_SUMMARY.remaining,
+	})),
 	http.get(`${API_ROOT}/jobs/limits`, () => HttpResponse.json(clone(fixtures.MOCK_FETCH_SUMMARY))),
 	http.get(`${API_ROOT}/usage/limits`, () =>
 		HttpResponse.json({
@@ -102,7 +108,7 @@ const defaultHandlers = [
 				resetsAt: new Date(Date.now() + 25 * 86_400_000).toISOString(),
 				resetDescription: 'Resets on billing period end',
 			},
-			skillApi: { label: 'AI skill requests', requestsPerMinute: 30, windowDescription: 'Per minute (middleware)' },
+			skillApi: { label: 'AI skill requests', requestsPerMinute: 30, windowDescription: 'Per minute' },
 			generalApi: { label: 'API requests', requestsPerMinute: 60, windowDescription: 'Per minute (authenticated)' },
 			timezoneId: 'Europe/Dublin',
 			planName: 'PRO',
@@ -127,6 +133,29 @@ const defaultHandlers = [
 	}),
 	http.get(`${API_ROOT}/skills/last-run/:userJobId/:skillName`, ({ params }) =>
 		HttpResponse.json(mockSkillRun(String(params.skillName ?? 'evaluate'))),
+	),
+	http.get(`${API_ROOT}/skills/completed/:userJobId`, () => HttpResponse.json([])),
+	http.get(`${API_ROOT}/skills/run-history/:userJobId/:skillName`, () => HttpResponse.json([])),
+	http.get(`${API_ROOT}/skills/resume/:userJobId/preview`, () => new HttpResponse(null, { status: 204 })),
+	http.get(`${API_ROOT}/skills/pdf/:userJobId/resume`, () =>
+		new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), {
+			status: 200,
+			headers: { 'Content-Type': 'application/pdf' },
+		}),
+	),
+	http.get(`${API_ROOT}/skills/pdf/:userJobId/:skillName`, () =>
+		new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), {
+			status: 200,
+			headers: { 'Content-Type': 'application/pdf' },
+		}),
+	),
+	http.get(`${API_ROOT}/skills/docx/:userJobId/resume`, () =>
+		new HttpResponse(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), {
+			status: 200,
+			headers: {
+				'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+			},
+		}),
 	),
 	http.post(`${API_ROOT}/skills/run-all/:userJobId`, () => HttpResponse.json({
 		total: 2,

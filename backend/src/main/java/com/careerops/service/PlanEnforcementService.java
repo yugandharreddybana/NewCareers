@@ -4,16 +4,19 @@ import com.careerops.exception.PlanLimitExceededException;
 import com.careerops.config.SaasBillingProperties;
 import com.careerops.model.Organization;
 import com.careerops.model.PlanLimit;
+import com.careerops.model.PlanSkillEntitlements;
 import com.careerops.model.Subscription;
 import com.careerops.model.SubscriptionPlan;
 import com.careerops.model.SubscriptionStatus;
 import com.careerops.repository.OrgRepository;
 import com.careerops.repository.SubscriptionRepository;
+import com.careerops.repository.UserCvRepository;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -29,6 +32,7 @@ public class PlanEnforcementService {
     private final SaasLifecycleTelemetry lifecycleTelemetry;
     private final OrganizationPlanSyncService organizationPlanSyncService;
     private final UserQuotaGrantService quotaGrantService;
+    private final UserCvRepository userCvRepository;
 
     public PlanEnforcementService(
             Environment environment,
@@ -40,7 +44,8 @@ public class PlanEnforcementService {
             BillingPeriodService billingPeriodService,
             SaasLifecycleTelemetry lifecycleTelemetry,
             OrganizationPlanSyncService organizationPlanSyncService,
-            UserQuotaGrantService quotaGrantService) {
+            UserQuotaGrantService quotaGrantService,
+            UserCvRepository userCvRepository) {
         this.environment = environment;
         this.saasBillingProperties = saasBillingProperties;
         this.resolver = resolver;
@@ -51,6 +56,43 @@ public class PlanEnforcementService {
         this.lifecycleTelemetry = lifecycleTelemetry;
         this.organizationPlanSyncService = organizationPlanSyncService;
         this.quotaGrantService = quotaGrantService;
+        this.userCvRepository = userCvRepository;
+    }
+
+    /**
+     * Rejects skills not included on the user's effective plan.
+     * Unlimited-access grants are treated as Elite (all product skills).
+     */
+    @Transactional
+    public void checkSkillAllowed(UUID userId, String skillName) {
+        if (!enforcementEnabled()) {
+            return;
+        }
+        if (bypassPlanLimits(userId)) {
+            return;
+        }
+        SubscriptionContext ctx = lockContextForUser(userId);
+        assertSubscriptionActive(ctx, userId);
+        SubscriptionPlan plan = effectivePlan(ctx);
+        if (PlanSkillEntitlements.isAllowed(plan, skillName)) {
+            return;
+        }
+        SubscriptionPlan required = PlanSkillEntitlements.minPlanFor(skillName);
+        if (required == null) {
+            required = SubscriptionPlan.ENTERPRISE;
+        }
+        lifecycleTelemetry.trackLimitHit(userId, "skill_entitlement");
+        throw PlanLimitExceededException.skillEntitlement(skillName, plan, required);
+    }
+
+    /** Product skills entitled for this user (Elite set when enforcement off or unlimited grant). */
+    @Transactional(readOnly = true)
+    public Set<String> allowedSkillsForUser(UUID userId) {
+        if (!enforcementEnabled() || bypassPlanLimits(userId)) {
+            return PlanSkillEntitlements.allowedSkills(SubscriptionPlan.ENTERPRISE);
+        }
+        SubscriptionContext ctx = resolver.resolveForUser(userId);
+        return PlanSkillEntitlements.allowedSkills(effectivePlan(ctx));
     }
 
     @Transactional
@@ -121,7 +163,10 @@ public class PlanEnforcementService {
             return;
         }
         long used = usageCounter.cvUploadsTotal(ctx.orgId());
-        if (used + 1 > limits.cvUploads()) {
+        // Profile CV upload replaces the user's existing rows - don't charge a second slot.
+        long owned = userCvRepository.countByUserId(userId);
+        long projected = used - owned + 1;
+        if (projected > limits.cvUploads()) {
             lifecycleTelemetry.trackLimitHit(userId, "cv_upload");
             throw PlanLimitExceededException.of("cv_upload", plan);
         }

@@ -43,13 +43,13 @@ import java.util.stream.Collectors;
  * B1-G3 FIX: deliverScored() and tryDeliverLive() now delegate per-job AI
  * scoring to ParallelJobEvaluationService.evaluateDeep() instead of calling
  * evaluationBuilder.build() directly. evaluateDeep() is cache-aware:
- *   - Cache HIT  → returns the cached full report instantly (no AI call)
- *   - Cache MISS → runs the full StructuredJobEvaluationBuilder evaluation
+ * - Cache HIT  → returns the cached full report instantly (no AI call)
+ * - Cache MISS → runs the full StructuredJobEvaluationBuilder evaluation
  *                  and writes the result to AiEvalCacheService
  * This completes the two-tier architecture wiring in the delivery pipeline.
  *
  * NOTE: deliverForOnboarding() and persistDiscoveryPoolHeuristic() intentionally
- * keep the direct evaluationBuilder.build() path — onboarding evaluations are
+ * keep the direct evaluationBuilder.build() path - onboarding evaluations are
  * always fresh (cache is not appropriate at that stage).
  *
  * FIX (DB-001): All inserts go through upsertUserJob() which uses a
@@ -158,7 +158,7 @@ public class JobDeliveryService {
         return useCachedPool && isFirstDelivery(userId);
     }
 
-    // TODO: users who delete all pipeline jobs also qualify — acceptable for v1.
+    // TODO: users who delete all pipeline jobs also qualify - acceptable for v1.
     private boolean isFirstDelivery(UUID userId) {
         return userJobs.countByUserIdAndDeletedAtIsNull(userId) == 0;
     }
@@ -485,7 +485,7 @@ public class JobDeliveryService {
         log.info("Onboarding user {} dedup pool size: {}", userId, deduped.size());
         onProgress.accept(new OnboardingDeliveryProgress(
             com.careerops.dto.OnboardingDeliveryDtos.Stage.evaluating_jobs,
-            "Found " + deduped.size() + " potential roles — running AI matching…",
+            "Found " + deduped.size() + " potential roles - running AI matching…",
             0, targetCount, minRequired, deduped.size(), null));
 
         String cvText = cvService.activeCvText(userId);
@@ -498,7 +498,7 @@ public class JobDeliveryService {
             if (poolSaved > 0) {
                 onProgress.accept(new OnboardingDeliveryProgress(
                     com.careerops.dto.OnboardingDeliveryDtos.Stage.evaluating_jobs,
-                    "Screened " + poolSaved + " roles — finding your best matches…",
+                    "Screened " + poolSaved + " roles - finding your best matches…",
                     poolSaved, targetCount, minRequired, deduped.size(), null));
                 dedup.markSeen(userId, deduped.stream().limit(discoveryPoolCap).toList());
             }
@@ -507,7 +507,7 @@ public class JobDeliveryService {
         onProgress.accept(new OnboardingDeliveryProgress(
             com.careerops.dto.OnboardingDeliveryDtos.Stage.evaluating_jobs,
             poolSaved > 0
-                ? poolSaved + " roles added to your pipeline — refining top matches with AI…"
+                ? poolSaved + " roles added to your pipeline - refining top matches with AI…"
                 : "Evaluating role fit with AI…",
             poolSaved, targetCount, minRequired, deduped.size(), null));
 
@@ -588,7 +588,7 @@ public class JobDeliveryService {
         return node;
     }
 
-    /** Heuristic assign only — no evaluate skill. scoreBreakdown is a small marker so callers can count it. */
+    /** Heuristic assign only - no evaluate skill. scoreBreakdown is a small marker so callers can count it. */
     private boolean insertHeuristicUserJob(UUID userId, Job job, int matchPercent) {
         UUID jobId = job.getId();
         if (userJobs.findByUserIdAndJobId(userId, jobId).isPresent()) {
@@ -651,7 +651,7 @@ public class JobDeliveryService {
                 .aiScore(s.json().path("overallScore").asInt(s.match()))
                 .matchedSkills(toArr(s.json().path("matchedSkills")))
                 .unmatchedSkills(toArr(s.json().path("unmatchedSkills")))
-                .cvImprovementTips(toArr(s.json().path("cvImprovementTips")))
+                .cvImprovementTips(DashSanitizer.sanitizeAll(toArr(s.json().path("cvImprovementTips"))))
                 .humanSummary(s.json().path("humanSummary").asText(null))
                 .verdict(s.json().path("verdict").asText(null))
                 .scoreBreakdown(s.json())
@@ -660,7 +660,7 @@ public class JobDeliveryService {
             return true;
         } catch (RuntimeException ex) {
             if (isDuplicateUserJob(ex)) {
-                log.debug("[upsert] Concurrent insert for userId={} jobId={} — ignored", userId, jobId);
+                log.debug("[upsert] Concurrent insert for userId={} jobId={} - ignored", userId, jobId);
                 return false;
             }
             throw ex;
@@ -672,7 +672,7 @@ public class JobDeliveryService {
         uj.setAiScore(s.json().path("overallScore").asInt(s.match()));
         uj.setMatchedSkills(toArr(s.json().path("matchedSkills")));
         uj.setUnmatchedSkills(toArr(s.json().path("unmatchedSkills")));
-        uj.setCvImprovementTips(toArr(s.json().path("cvImprovementTips")));
+        uj.setCvImprovementTips(DashSanitizer.sanitizeAll(toArr(s.json().path("cvImprovementTips"))));
         uj.setHumanSummary(s.json().path("humanSummary").asText(null));
         uj.setVerdict(s.json().path("verdict").asText(null));
         uj.setScoreBreakdown(s.json());
@@ -717,17 +717,17 @@ public class JobDeliveryService {
 
     private String buildPrompt(Job j, UserProfile p, @Nullable String cv) {
         String headline = profileFields.goalTitle(p);
-        if (headline == null) headline = "—";
+        if (headline == null) headline = "-";
         return String.format("""
             USER:
-            - Professional headline: %s
-            - Target roles: %s
-            - Tech stack: %s
-            - Sectors: %s
-            - Location: %s
-            - Salary band: %s-%s EUR
-            - Sponsorship required: %s
-            - Min match threshold: %s%%
+ - Professional headline: %s
+ - Target roles: %s
+ - Tech stack: %s
+ - Sectors: %s
+ - Location: %s
+ - Salary band: %s-%s EUR
+ - Sponsorship required: %s
+ - Min match threshold: %s%%
 
             CV:
             %s
@@ -739,11 +739,11 @@ public class JobDeliveryService {
             %s
 
             MATCH TIER RULES (must follow strictly):
-            - PERFECT_MATCH: score 85-100 — candidate meets ALL required skills,
+ - PERFECT_MATCH: score 85-100 - candidate meets ALL required skills,
               experience level matches exactly, location/remote fits, salary in range
-            - STRONG_MATCH:  score 70-84 — meets >80%% of requirements, minor gaps only
-            - GOOD_MATCH:    score 55-69 — meets core requirements, some skill gaps
-            - WEAK_MATCH:    score 0-54  — significant gaps, missing core requirements
+ - STRONG_MATCH:  score 70-84 - meets >80%% of requirements, minor gaps only
+ - GOOD_MATCH:    score 55-69 - meets core requirements, some skill gaps
+ - WEAK_MATCH:    score 0-54 - significant gaps, missing core requirements
 
             Be strict. Only award PERFECT_MATCH if the candidate genuinely qualifies
             for this exact role as posted.
@@ -771,14 +771,14 @@ public class JobDeliveryService {
 
     private int persistDiscoveryPoolHeuristic(
             UUID userId, List<Job> deduped, UserProfile p, int minPct, String cvText) {
-        // Onboarding path: intentionally bypasses evaluateDeep() cache — always fresh
+        // Onboarding path: intentionally bypasses evaluateDeep() cache - always fresh
         List<Job> candidates = deduped.stream()
             .filter(j -> j.getCompany() != null && !j.getCompany().isBlank()).toList();
         if (candidates.isEmpty()) return 0;
         int cap = Math.max(1, discoveryPoolCap);
         List<JobMatchingService.ScoredJob> ranked = matcher.topN(candidates, p, Math.min(cap, candidates.size()));
 
-        // Parallel fan-out — evaluate up to 8 concurrently
+        // Parallel fan-out - evaluate up to 8 concurrently
         int concurrency = Math.min(8, ranked.size());
         ExecutorService pool = Executors.newFixedThreadPool(concurrency);
 

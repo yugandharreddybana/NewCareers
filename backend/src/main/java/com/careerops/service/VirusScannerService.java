@@ -11,7 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Issue 2.050 — Virus Scanning Service.
+ * Issue 2.050 - Virus Scanning Service.
  * Integrates with a ClamAV daemon (clamd) to scan uploaded files.
  */
 @Service

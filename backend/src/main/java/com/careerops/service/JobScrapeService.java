@@ -19,14 +19,14 @@ import java.util.stream.Collectors;
  * Orchestrates all enabled (resilience-wrapped) JobSource implementations in parallel.
  *
  * Performance + resilience features:
- *  - Injects the "resilientSources" list (each source wrapped with circuit breaker
+ * - Injects the "resilientSources" list (each source wrapped with circuit breaker
  *    + rate limiter + health tracking by ScraperResilienceConfig).
- *  - Uses the dedicated 'scraperExecutor' pool (sized per AsyncConfig).
- *  - Each source has an individual SOURCE_TIMEOUT_SECONDS hard deadline;
+ * - Uses the dedicated 'scraperExecutor' pool (sized per AsyncConfig).
+ * - Each source has an individual SOURCE_TIMEOUT_SECONDS hard deadline;
  *    a single slow/hung source cannot block the whole scrape.
- *  - Failures are isolated: one source exception never propagates to others.
- *  - Results are deduplicated before return.
- *  - Source names exposed for progress modal / health endpoint.
+ * - Failures are isolated: one source exception never propagates to others.
+ * - Results are deduplicated before return.
+ * - Source names exposed for progress modal / health endpoint.
  */
 @Service
 public class JobScrapeService {
@@ -147,7 +147,7 @@ public class JobScrapeService {
             try {
                 all.addAll(entry.getValue().get(SOURCE_TIMEOUT_SECONDS, TimeUnit.SECONDS));
             } catch (TimeoutException te) {
-                log.warn("[{}] timed out after {}s — skipping",
+                log.warn("[{}] timed out after {}s - skipping",
                         entry.getKey(), SOURCE_TIMEOUT_SECONDS);
                 entry.getValue().cancel(true);
             } catch (Exception e) {
@@ -163,7 +163,7 @@ public class JobScrapeService {
         return deduped;
     }
 
-    /** Returns names of all enabled sources — used by the progress modal and health endpoint. */
+    /** Returns names of all enabled sources - used by the progress modal and health endpoint. */
     public List<String> getEnabledSourceNames() {
         return sources.stream()
                 .filter(JobSource::isEnabled)

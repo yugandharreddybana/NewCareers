@@ -1,7 +1,7 @@
-/** Primary project URL extraction — mirrors backend ProjectLinkExtractor. */
+/** Primary project URL extraction - mirrors backend ProjectLinkExtractor. */
 
 const LABELED_URL =
-  /(?:github|gitlab|bitbucket|demo|live|url|link|repo|repository)\s*[:\-–]\s*((?:https?:\/\/\S+)|(?:www\.\S+)|(?:github\.com\/\S+)|(?:gitlab\.com\/\S+)|(?:bitbucket\.org\/\S+))/gi;
+  /(?:github|gitlab|bitbucket|demo|live|url|link|repo|repository)\s*[:\--]\s*((?:https?:\/\/\S+)|(?:www\.\S+)|(?:github\.com\/\S+)|(?:gitlab\.com\/\S+)|(?:bitbucket\.org\/\S+))/gi;
 
 const BARE_OR_HTTP_URL =
   /https?:\/\/[^\s<>"']+|(?:www\.)?github\.com\/[\w.\-/%]+|(?:www\.)?gitlab\.com\/[\w.\-/%]+|(?:www\.)?bitbucket\.org\/[\w.\-/%]+|(?:[\w-]+\.)?(?:vercel\.app|netlify\.app|github\.io)\/[\w.\-/%]*/gi;

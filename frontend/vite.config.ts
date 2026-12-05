@@ -102,9 +102,10 @@ export default defineConfig({
     host: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:4000',
+        target: 'http://localhost:8100',
         changeOrigin: true,
-        // Do not force Domain=localhost — breaks when dev server is opened via 127.0.0.1 or LAN IP.
+        timeout: 420_000,
+        proxyTimeout: 420_000,
       },
     },
   },

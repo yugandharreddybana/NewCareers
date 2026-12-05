@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Section 3.3 — Tasks 36, 37, 38 + expanded endpoints for full CRM UX.
+ * Section 3.3 - Tasks 36, 37, 38 + expanded endpoints for full CRM UX.
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}
@@ -33,14 +33,14 @@ public class NetworkingController {
         this.scanner = scanner;
     }
 
-    // ── Task 36 — Create contact ───────────────────────────────────────────────
+    // ── Task 36 - Create contact ───────────────────────────────────────────────
 
     @PostMapping("/contact")
     public ContactResponse createContact(@RequestBody CreateContactRequest req) {
         return networkingService.createContact(AuthUtil.currentUserId(), req);
     }
 
-    // ── Task 37 — List contacts ────────────────────────────────────────────────
+    // ── Task 37 - List contacts ────────────────────────────────────────────────
 
     @GetMapping("/contacts")
     public ContactListResponse getContacts(
@@ -72,7 +72,7 @@ public class NetworkingController {
         networkingService.deleteContact(AuthUtil.currentUserId(), contactId);
     }
 
-    // ── Task 38 — Log interaction ──────────────────────────────────────────────
+    // ── Task 38 - Log interaction ──────────────────────────────────────────────
 
     @PostMapping("/contact/{contactId}/log-interaction")
     public InteractionResponse logInteraction(
@@ -95,12 +95,12 @@ public class NetworkingController {
         return networkingService.getOverdueFollowUps(AuthUtil.currentUserId());
     }
 
-    // ── Task 43 — CSV import ────────────────────────────────────────────���──────
+    // ── Task 43 - CSV import ────────────────────────────────────────────���──────
 
     @PostMapping("/contacts/import")
     public CsvImportResult importFromCsv(
             @RequestPart("file") MultipartFile file) throws IOException {
-        scanner.scan(file); // 2.050 — Security: Scan for viruses before processing
+        scanner.scan(file); // 2.050 - Security: Scan for viruses before processing
         if (file.isEmpty()) {
             throw com.careerops.exception.ApiException.badRequest("Uploaded file is empty");
         }

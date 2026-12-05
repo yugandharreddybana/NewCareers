@@ -12,7 +12,7 @@ class PlanLimitTest {
         PlanLimit limit = PlanLimit.free();
         assertEquals(5, limit.aiSkillRunsPerMonth());
         assertEquals(10, limit.jobApplicationsPerMonth());
-        assertEquals(1, limit.cvUploads());
+        assertTrue(limit.isUnlimited(limit.cvUploads()));
         assertEquals(1, limit.teamMembers());
     }
 

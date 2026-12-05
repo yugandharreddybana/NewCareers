@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Task 126 (Section 11 fix) — AuditLogService injected.
+ * Task 126 (Section 11 fix) - AuditLogService injected.
  * KANBAN_MOVE emitted when kanbanColumn changes.
  * CV_ATTACH emitted when an application CV is uploaded.
  *
@@ -66,7 +66,7 @@ public class KanbanService {
         if (req.status()       != null) uj.setStatus(req.status());
         userJobs.save(uj);
 
-        // Task 126 — audit kanban column moves
+        // Task 126 - audit kanban column moves
         if (req.kanbanColumn() != null && !req.kanbanColumn().equals(prevColumn)) {
             audit.log(userId, "KANBAN_MOVE", Map.of(
                 "userJobId", userJobId.toString(),
@@ -106,7 +106,7 @@ public class KanbanService {
             .build();
         appCvs.save(cv);
 
-        // Task 126 — audit CV attach
+        // Task 126 - audit CV attach
         audit.log(userId, "CV_ATTACH", Map.of(
             "userJobId", userJobId.toString(),
             "fileName", name

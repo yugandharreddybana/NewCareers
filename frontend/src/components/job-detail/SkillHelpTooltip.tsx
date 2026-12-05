@@ -1,19 +1,27 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 const TOOLTIP_WIDTH = 288;
 const VIEWPORT_PAD = 12;
+const GAP = 8;
 
 type Props = {
   tip: string;
   label: string;
 };
 
+type Coords = {
+  top: number;
+  left: number;
+  placeBelow: boolean;
+};
+
 export function SkillHelpTooltip({ tip, label }: Props) {
   const tooltipId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState({ top: 0, left: 0 });
+  const [coords, setCoords] = useState<Coords>({ top: 0, left: 0, placeBelow: false });
 
   const updatePosition = useCallback(() => {
     const el = triggerRef.current;
@@ -23,10 +31,13 @@ export function SkillHelpTooltip({ tip, label }: Props) {
     let left = rect.left + rect.width / 2 - TOOLTIP_WIDTH / 2;
     left = Math.max(VIEWPORT_PAD, Math.min(left, window.innerWidth - TOOLTIP_WIDTH - VIEWPORT_PAD));
 
-    // Sit above the trigger with a small gap
-    const top = rect.top - 8;
+    const bubbleHeight = bubbleRef.current?.offsetHeight ?? 96;
+    const spaceAbove = rect.top - VIEWPORT_PAD;
+    const placeBelow = spaceAbove < bubbleHeight + GAP;
 
-    setCoords({ top, left });
+    const top = placeBelow ? rect.bottom + GAP : rect.top - GAP;
+
+    setCoords({ top, left, placeBelow });
   }, []);
 
   const show = () => {
@@ -36,10 +47,14 @@ export function SkillHelpTooltip({ tip, label }: Props) {
 
   const hide = () => setOpen(false);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+  }, [open, tip, updatePosition]);
+
   useEffect(() => {
     if (!open) return;
 
-    updatePosition();
     const onScrollOrResize = () => updatePosition();
     window.addEventListener('scroll', onScrollOrResize, true);
     window.addEventListener('resize', onScrollOrResize);
@@ -53,6 +68,7 @@ export function SkillHelpTooltip({ tip, label }: Props) {
     open &&
     createPortal(
       <div
+        ref={bubbleRef}
         id={tooltipId}
         role="tooltip"
         style={{
@@ -60,7 +76,7 @@ export function SkillHelpTooltip({ tip, label }: Props) {
           top: coords.top,
           left: coords.left,
           width: TOOLTIP_WIDTH,
-          transform: 'translateY(-100%)',
+          transform: coords.placeBelow ? 'none' : 'translateY(-100%)',
         }}
         className="z-[9999] pointer-events-none rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 py-3 text-body-sm text-on-surface-variant leading-relaxed shadow-lg"
       >

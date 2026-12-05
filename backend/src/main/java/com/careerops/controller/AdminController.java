@@ -16,11 +16,11 @@ import java.util.Map;
  *
  * B3-G6 FIX: Added GET /admin/ai-provider/metrics endpoint.
  * Previously AiProviderMetricsService computed detailed provider health
- * data but it was completely inaccessible — there was no endpoint that
+ * data but it was completely inaccessible - there was no endpoint that
  * called snapshot(). This endpoint exposes that data to admins.
  */
 @RestController
-@RequestMapping("/api/v1/admin")
+@RequestMapping({"/api/v1/admin", "/admin"})
 @RequiredArgsConstructor
 @Tag(name = "Admin", description = "Admin-only operations")
 public class AdminController {

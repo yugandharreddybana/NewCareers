@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Task 134 — FeatureFlag repository.
+ * Task 134 - FeatureFlag repository.
  */
 public interface FeatureFlagRepository extends JpaRepository<FeatureFlag, UUID> {
     @Cacheable(value = "feature-flags", key = "#flagKey")

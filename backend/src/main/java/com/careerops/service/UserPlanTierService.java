@@ -41,7 +41,7 @@ public class UserPlanTierService {
     }
 
     /**
-     * Effective tier for quota enforcement — uses subscription resolver effective plan.
+     * Effective tier for quota enforcement - uses subscription resolver effective plan.
      * Updates profile when it diverges from canonical subscription tier.
      */
     @Transactional
@@ -53,7 +53,7 @@ public class UserPlanTierService {
     }
 
     /**
-     * Tier from profile only — no subscription lookup. Falls back to FREE when profile missing.
+     * Tier from profile only - no subscription lookup. Falls back to FREE when profile missing.
      */
     @Transactional(readOnly = true)
     public PlanTier tierFromProfile(UUID userId) {

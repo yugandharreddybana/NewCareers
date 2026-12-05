@@ -10,17 +10,17 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Section 8 — Task 79
+ * Section 8 - Task 79
  * JPA entity for the careerops.notifications table.
  *
  * Notification types (stored in {@code type} column):
- *   SKILL_COMPLETE      — a long-running AI skill finished
- *   INTERVIEW_REMINDER  — Kanban card moved to Interview column
- *   JOB_MATCH           — high-quality new job delivered
- *   WEEKLY_DIGEST       — weekly summary email sent
- *   SYSTEM              — general platform messages
- *   REFERRAL            — referral invite/signup/reward events
- *   OVERDUE_TASK        — an application planner task has passed its due date
+ *   SKILL_COMPLETE - a long-running AI skill finished
+ *   INTERVIEW_REMINDER - Kanban card moved to Interview column
+ *   JOB_MATCH - high-quality new job delivered
+ *   WEEKLY_DIGEST - weekly summary email sent
+ *   SYSTEM - general platform messages
+ *   REFERRAL - referral invite/signup/reward events
+ *   OVERDUE_TASK - an application planner task has passed its due date
  */
 @Entity
 @Table(name = "notifications", schema = "careerops",
@@ -41,7 +41,7 @@ public class Notification {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    /** Notification type — see class javadoc for valid values. */
+    /** Notification type - see class javadoc for valid values. */
     @Column(nullable = false, length = 50)
     private String type;
 
@@ -64,7 +64,7 @@ public class Notification {
     @Column(nullable = false)
     private boolean read = false;
 
-    /** Optional JSONB payload — e.g. { "userJobId": "...", "skillName": "..." } */
+    /** Optional JSONB payload - e.g. { "userJobId": "...", "skillName": "..." } */
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb")
     private Map<String, Object> metadata;

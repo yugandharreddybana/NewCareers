@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /**
  * Tailor CV via the bundled {@code career-ops-skills/tailor-resume/SKILL.md} instructions
- * (loaded through {@link SkillPromptLibrary}) — one NVIDIA pass (Steps 0–3).
+ * (loaded through {@link SkillPromptLibrary}) - one NVIDIA pass (Steps 0-3).
  */
 @Service
 public class TailorResumeAiService {
@@ -72,7 +72,7 @@ public class TailorResumeAiService {
             PlanTier tier = planTierService.resolveForUser(userId);
             long tierBudget = quotaGrantService.tokenBudget(userId, tier);
             if (tokenUsage.hasExceededBudget(userId, tierBudget)) {
-                log.info("Skipping AI tailor — daily token budget exhausted for userId={}", userId);
+                log.info("Skipping AI tailor - daily token budget exhausted for userId={}", userId);
                 return Optional.empty();
             }
             String cv = truncate(cvText, MAX_CV_CHARS);
@@ -142,38 +142,38 @@ public class TailorResumeAiService {
             + """
 
             ---
-            ## TAILOR CV — STEPS 0–3 IN ONE RESPONSE
+            ## TAILOR CV - STEPS 0-3 IN ONE RESPONSE
 
-            Complete SKILL.md Steps 0–2 internally (profile + JD, 15–20 ATS keywords, locale),
+            Complete SKILL.md Steps 0-2 internally (profile + JD, 15-20 ATS keywords, locale),
             then write the full tailored CV (Step 3). Include a clear `tailoringPlan` field
-            (2–4 paragraphs: gap analysis, section emphasis, bullet reorder strategy).
+            (2-4 paragraphs: gap analysis, section emphasis, bullet reorder strategy).
 
             1. Work through **each section** listed in the USER message in order.
             2. For **Professional Summary**: exactly three sentences (Who you are / Key skills / Value) per SKILL.md.
             3. For **Work Experience**: keep real employers, titles, dates; reorder bullets by JD relevance;
                each role: role & scope, Actions, Impact (metrics), Value; then **Key Achievements:** bullets
-               (Action + Impact — NOT Artificial Intelligence).
+               (Action + Impact - NOT Artificial Intelligence).
             4. **Skills**: JD keywords first; acronym + full form where applicable.
             5. **Education / Certifications / Projects / all other sections**: include **every** section from the source CV.
-               Tailor wording for the JD — do **not** delete roles, employers, dates, bullets, skill categories, or entries.
+               Tailor wording for the JD - do **not** delete roles, employers, dates, bullets, skill categories, or entries.
 
             **COMPLETENESS (mandatory):**
-            - One `sections[]` row for **each** CV section in the USER message (same names, same scope).
-            - Every employer, job title, date range, education line, skill, certification, and project from the source CV
+ - One `sections[]` row for **each** CV section in the USER message (same names, same scope).
+ - Every employer, job title, date range, education line, skill, certification, and project from the source CV
               must appear in the matching `rewritten` field (reordered/reworded is fine; omission is not).
-            - If the source CV lists 4 jobs, the Experience `rewritten` must still contain all 4 jobs.
-            - If Skills lists multiple categories (Frontend, Backend, etc.), preserve **all** categories and **all** items.
+ - If the source CV lists 4 jobs, the Experience `rewritten` must still contain all 4 jobs.
+ - If Skills lists multiple categories (Frontend, Backend, etc.), preserve **all** categories and **all** items.
 
-            Every `rewritten` field must be a **complete rewrite** for this job — not a copy of `original`, and not a summary.
+            Every `rewritten` field must be a **complete rewrite** for this job - not a copy of `original`, and not a summary.
             Mirror JD language exactly. Irish English. No banned AI clichés from the skill.
 
-            Return **valid JSON only** (no markdown fences). This API does not use tools — return:
-            - tailoringPlan: string (Steps 0–2 synthesis — required)
-            - summary: string (same 3-sentence block as Professional Summary section)
-            - keywordsAdded: string[] (keywords woven in from Step 1)
-            - sections: [{ name, original, rewritten, rationale }] — one entry per source section;
+            Return **valid JSON only** (no markdown fences). This API does not use tools - return:
+ - tailoringPlan: string (Steps 0-2 synthesis - required)
+ - summary: string (same 3-sentence block as Professional Summary section)
+ - keywordsAdded: string[] (keywords woven in from Step 1)
+ - sections: [{ name, original, rewritten, rationale }] - one entry per source section;
               Professional Summary first; Experience must include Key Achievements blocks per SKILL.md
-            - warnings: string[] (honest gaps, missing metrics, etc.)
+ - warnings: string[] (honest gaps, missing metrics, etc.)
 
             The server builds HTML from this JSON. Do not return raw HTML.
             """;
@@ -183,7 +183,7 @@ public class TailorResumeAiService {
             + sectionOutline(parsedSections)
             + "\n\n--- SECTIONS TO REWRITE (copy each `original` verbatim; write new `rewritten`) ---\n"
             + sectionsPayload(parsedSections)
-            + "\n\nExecute Steps 0–3 now. Return the JSON only.";
+            + "\n\nExecute Steps 0-3 now. Return the JSON only.";
 
         JsonNode raw = nvidia.generateJson(system, user, userId, "tailor-resume");
         return mergeParsedSections(raw, parsedSections, cv);
@@ -221,7 +221,7 @@ public class TailorResumeAiService {
                 row.put("rationale", aiRow.path("rationale").asText("Tailored for this job posting."));
             } else {
                 row.put("rewritten", sec.body());
-                row.put("rationale", "Preserved from your CV — AI did not return this section; review for JD keywords.");
+                row.put("rationale", "Preserved from your CV - AI did not return this section; review for JD keywords.");
             }
             merged.add(row);
         }
@@ -322,7 +322,7 @@ public class TailorResumeAiService {
     }
 
     private static String safe(String s) {
-        return s == null || s.isBlank() ? "—" : s.trim();
+        return s == null || s.isBlank() ? "-" : s.trim();
     }
 
     private static String truncate(String s, int max) {

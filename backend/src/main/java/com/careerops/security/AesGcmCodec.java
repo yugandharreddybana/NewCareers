@@ -96,7 +96,7 @@ public final class AesGcmCodec {
     public static SecretKeySpec decodeKey(String encodedKey, String envName) {
         if (encodedKey == null || encodedKey.isBlank()) {
             throw new IllegalStateException(
-                    envName + " is required — generate with: openssl rand -base64 32");
+                    envName + " is required - generate with: openssl rand -base64 32");
         }
         byte[] raw;
         try {

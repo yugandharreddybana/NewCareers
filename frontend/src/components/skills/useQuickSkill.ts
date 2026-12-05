@@ -1,20 +1,23 @@
 /**
- * useQuickSkill — fire-once skill execution with toggleable panel.
+ * useQuickSkill - fire-once skill execution with toggleable panel.
  *
- * Pass 6 #6.014 — renamed from `useSkill` to break the name collision with
+ * Pass 6 #6.014 - renamed from `useSkill` to break the name collision with
  * `@/hooks/useSkill` (the open-ended state-machine variant used by SkillPanel).
  *
  * Differs from @/hooks/useSkill:
- *   - Single `fetcher` argument; no question/answer state machine.
- *   - Caller passes a memoised function; result is cached and the panel
+ * - Single `fetcher` argument; no question/answer state machine.
+ * - Caller passes a memoised function; result is cached and the panel
  *     toggles on subsequent invocations.
- *   - Used for the Dashboard's quick "Compare" / "Triage" buttons which
+ * - Used for the Dashboard's quick "Compare" / "Triage" buttons which
  *     don't have an interactive Q/A loop.
  */
 import { useState, useCallback } from 'react';
 import { type SkillState } from '@/types';
 import toast from 'react-hot-toast';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
+import { queryClient } from '@/lib/queryClient';
+import { queryKeys } from '@/lib/queryKeys';
+import { SUBSCRIPTION_QUERY_KEY } from '@/lib/subscriptionUtils';
 
 export function useQuickSkill<T>(fetcher: () => Promise<T>) {
   const [state, setState] = useState<SkillState>('idle');
@@ -29,9 +32,11 @@ export function useQuickSkill<T>(fetcher: () => Promise<T>) {
       setData(result);
       setState('done');
       setOpen(true);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
+      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
     } catch (err: unknown) {
       setState('error');
-      toast.error(getUserFacingErrorMessage(err, 'Skill failed — try again.'));
+      toast.error(getUserFacingErrorMessage(err, 'Skill failed - try again.'));
       // Reset to idle after a moment so user can retry.
       setTimeout(() => setState('idle'), 3000);
     }
@@ -43,7 +48,7 @@ export function useQuickSkill<T>(fetcher: () => Promise<T>) {
   };
 }
 
-// Pass 6 #6.014 — kept for one release as a deprecated alias so any
+// Pass 6 #6.014 - kept for one release as a deprecated alias so any
 // missed consumer still resolves. Remove after the next release cycle.
 /** @deprecated import `useQuickSkill` instead. */
 export const useSkill = useQuickSkill;

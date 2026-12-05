@@ -35,8 +35,8 @@ export default function ApplyAssistantPanel({ data, open, onClose, userJobId, on
 
       {step === 0 && (
         <div className="space-y-3">
-          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Cover Letter</div>
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm leading-relaxed whitespace-pre-wrap">
+          <div className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Cover Letter</div>
+          <div className="bg-surface-container-low border border-outline-variant rounded-lg p-4 text-sm leading-relaxed whitespace-pre-wrap">
             {data.coverLetter || 'No cover letter generated.'}
           </div>
           <button className="btn btn-secondary w-full text-sm"
@@ -49,11 +49,11 @@ export default function ApplyAssistantPanel({ data, open, onClose, userJobId, on
 
       {step === 1 && (
         <div className="space-y-4">
-          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Application Questions</div>
+          <div className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Application Questions</div>
           {(data.questionAnswers || []).map((qa, i) => (
             <div key={i} className="space-y-1">
               <div className="font-medium text-ink-900">{qa.question}</div>
-              <div className="bg-slate-50 border border-slate-100 rounded-lg p-3 text-sm text-slate-700 leading-relaxed">
+              <div className="bg-surface-container-low border border-outline-variant rounded-lg p-3 text-sm text-on-surface leading-relaxed">
                 {qa.answer}
               </div>
             </div>
@@ -67,7 +67,7 @@ export default function ApplyAssistantPanel({ data, open, onClose, userJobId, on
 
       {step === 2 && (
         <div className="space-y-4">
-          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pre-submit Checklist</div>
+          <div className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Pre-submit Checklist</div>
           <ul className="space-y-2">
             {(data.preSubmitChecklist || []).map((item: string, i: number) => (
               <CheckItem key={i} text={item} />
@@ -90,10 +90,10 @@ function CheckItem({ text }: { text: string }) {
   return (
     <li
       className={`flex gap-3 items-start p-2.5 rounded-lg cursor-pointer transition-colors
-        ${checked ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-50 text-slate-700'}`}
+        ${checked ? 'bg-emerald-50 text-emerald-800' : 'bg-surface-container-low text-on-surface'}`}
       onClick={() => setChecked(c => !c)}>
       <span className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0
-        ${checked ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'}`}>
+        ${checked ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-outline-variant'}`}>
         {checked && '✓'}
       </span>
       {text}

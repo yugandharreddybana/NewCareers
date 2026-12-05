@@ -4,8 +4,10 @@ import { TEST_USER } from './auth';
 
 export { TEST_USER };
 
-export const E2E_MIDDLEWARE_URL = process.env.E2E_MIDDLEWARE_URL ?? 'http://localhost:4000';
-export const E2E_API_URL = process.env.E2E_API_URL ?? `${E2E_MIDDLEWARE_URL}/api/v1`;
+export const E2E_BACKEND_URL = process.env.E2E_BACKEND_URL ?? 'http://localhost:8100';
+/** @deprecated Use E2E_BACKEND_URL. Kept so older scripts keep compiling. */
+export const E2E_MIDDLEWARE_URL = E2E_BACKEND_URL;
+export const E2E_API_URL = process.env.E2E_API_URL ?? `${E2E_BACKEND_URL}/api/v1`;
 
 const API_HEADERS = { 'X-Requested-With': 'XMLHttpRequest' };
 
@@ -23,25 +25,18 @@ async function postWithRateLimitRetry(
   return request.post(url, { data, headers: API_HEADERS });
 }
 
-/** Skip the current test when the live stack (middleware + Java) is not up. */
+/** Skip the current test when the Java API is not up. */
 export async function requireLiveStack(request: APIRequestContext): Promise<void> {
-  const health = await request.get(`${E2E_MIDDLEWARE_URL}/health`).catch(() => null);
+  const health = await request.get(`${E2E_BACKEND_URL}/api/health`).catch(() => null);
   if (!health?.ok()) {
-    test.skip(true, 'Middleware is not running on :4000 — start middleware + backend first.');
-    return;
-  }
-  const body = (await health.json()) as { backendOk?: boolean };
-  if (!body.backendOk) {
-    test.skip(true, 'Java backend is not reachable from middleware.');
+    test.skip(true, 'Java backend is not running on :8100 — start the backend first.');
   }
 }
 
-/** True when middleware + Java backend respond healthy. */
+/** True when the Java API health check succeeds. */
 export async function isLiveStackUp(request: APIRequestContext): Promise<boolean> {
-  const health = await request.get(`${E2E_MIDDLEWARE_URL}/health`).catch(() => null);
-  if (!health?.ok()) return false;
-  const body = (await health.json()) as { backendOk?: boolean };
-  return Boolean(body.backendOk);
+  const health = await request.get(`${E2E_BACKEND_URL}/api/health`).catch(() => null);
+  return Boolean(health?.ok());
 }
 
 export function usernameFromEmail(email: string): string {
@@ -160,7 +155,13 @@ export async function loginUserViaApi(
   if (!r.ok()) {
     throw new Error(`Login API failed: ${r.status()} ${await r.text()}`);
   }
-  return r.json() as Promise<{ token?: string; refreshToken?: string }>;
+  const session = (await r.json()) as { user?: { onboarded?: boolean } };
+  const refreshed = await postWithRateLimitRetry(request, `${E2E_API_URL}/auth/refresh`, {});
+  if (!refreshed.ok()) {
+    throw new Error(`Refresh after login failed: ${refreshed.status()} ${await refreshed.text()}`);
+  }
+  const tokens = (await refreshed.json()) as { token?: string };
+  return { ...session, token: tokens.token };
 }
 
 async function tryLoginUserViaApi(

@@ -58,7 +58,7 @@ public class SkillConversation {
     /**
      * Full Claude Messages API conversation history as JSONB.
      * Includes all system, user, assistant, and tool_result messages up to the pause point.
-     * Never returned via any API endpoint — only used internally to resume the loop.
+     * Never returned via any API endpoint - only used internally to resume the loop.
      */
     @Type(JsonType.class)
     @Column(name = "messages", columnDefinition = "jsonb", nullable = false)

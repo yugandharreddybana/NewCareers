@@ -1,5 +1,5 @@
 /**
- * Consent choices for Google Sign-In — collected on /signup, passed to POST /auth/google.
+ * Consent choices for Google Sign-In - collected on /signup, passed to POST /auth/google.
  */
 import type { SignupConsents } from '@/lib/pendingSignup';
 
@@ -53,7 +53,7 @@ export function resolveGoogleLoginConsent(
   return { kind: 'show_sheet', clearStale: Boolean(pending) };
 }
 
-/** Safe consents for API — never use stale partial sessionStorage values. */
+/** Safe consents for API - never use stale partial sessionStorage values. */
 export function resolveGoogleSignInConsents(
   explicit?: SignupConsents,
 ): SignupConsents | undefined {

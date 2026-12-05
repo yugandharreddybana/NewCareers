@@ -1,8 +1,15 @@
 import { useCallback, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useJobsList } from '@/hooks/queries';
 import { useSkill } from '@/hooks/useSkill';
-import { getSkillCatalogItem, PIPELINE_SKILL_IDS } from '@/lib/skillCatalog';
+import { useSubscription } from '@/hooks/useSubscription';
+import {
+  getSkillCatalogItem,
+  isSkillEntitled,
+  planDisplayName,
+  PIPELINE_SKILL_IDS,
+} from '@/lib/skillCatalog';
 import { SkillResultModal } from '@/components/ui/SkillResultModal';
 import { SkillPanel } from '@/components/skills';
 import { SkillLoadingState } from '@/components/skills/SkillLoadingState';
@@ -13,11 +20,14 @@ type Props = {
 };
 
 export function PipelineSkillActions({ className = '' }: Props) {
+  const navigate = useNavigate();
   const { data: jobsList } = useJobsList();
+  const { effectivePlan, subscription } = useSubscription();
   const items = jobsList?.items ?? [];
   const {
     state,
     data,
+    tokensUsed,
     error,
     missingFields,
     startSkill,
@@ -39,6 +49,13 @@ export function PipelineSkillActions({ className = '' }: Props) {
 
   const runPipelineSkill = useCallback(
     async (id: (typeof PIPELINE_SKILL_IDS)[number]) => {
+      const entitled = isSkillEntitled(id, effectivePlan ?? 'FREE', subscription?.allowedSkills);
+      if (!entitled) {
+        const entry = getSkillCatalogItem(id);
+        void navigate(`/billing?upgrade=${entry?.minPlan === 'ENTERPRISE' ? 'ENTERPRISE' : 'PRO'}`);
+        return;
+      }
+
       if (id === 'compare') {
         if (items.filter(j => j.userJobId && j.kanbanColumn !== 'Rejected').length < 2) {
           toast.error('Save at least two jobs to compare.');
@@ -54,7 +71,7 @@ export function PipelineSkillActions({ className = '' }: Props) {
         await startSkill({ skillName: 'triage', forceRefresh: true });
       }
     },
-    [items, reset, startSkill],
+    [effectivePlan, items, navigate, reset, startSkill, subscription?.allowedSkills],
   );
 
   const handleRerun = useCallback(() => {
@@ -71,20 +88,33 @@ export function PipelineSkillActions({ className = '' }: Props) {
 
   return (
     <>
-      <div className={`inline-flex flex-row flex-nowrap items-center gap-2 ${className}`}>
+      <div className={`inline-flex flex-row flex-wrap items-center gap-2 ${className}`}>
         {PIPELINE_SKILL_IDS.map(id => {
           const entry = getSkillCatalogItem(id);
           if (!entry) return null;
+          const entitled = isSkillEntitled(id, effectivePlan ?? 'FREE', subscription?.allowedSkills);
           return (
             <button
               key={id}
               type="button"
               disabled={state === 'loading' && activeId === id}
               onClick={() => void runPipelineSkill(id)}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md hover:border-primary/40 hover:bg-surface-container-low transition-colors disabled:opacity-60 whitespace-nowrap"
+              className={[
+                'inline-flex items-center gap-2 px-3 py-2 rounded-lg border font-label-md transition-colors disabled:opacity-60 whitespace-nowrap',
+                entitled
+                  ? 'border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary/40 hover:bg-surface-container-low'
+                  : 'border-outline-variant bg-surface-container-low text-on-surface-variant opacity-80',
+              ].join(' ')}
             >
-              <span className="material-symbols-outlined text-[18px] text-primary">{entry.icon}</span>
+              <span className="material-symbols-outlined text-[18px] text-primary">
+                {entitled ? entry.icon : 'lock'}
+              </span>
               {entry.label}
+              {!entitled ? (
+                <span className="text-[10px] font-bold uppercase text-primary">
+                  {planDisplayName(entry.minPlan)}
+                </span>
+              ) : null}
             </button>
           );
         })}
@@ -117,6 +147,7 @@ export function PipelineSkillActions({ className = '' }: Props) {
               label={activeEntry.label}
               state={state}
               data={data}
+              tokensUsed={tokensUsed}
               error={error}
               missingFields={missingFields}
               isActive

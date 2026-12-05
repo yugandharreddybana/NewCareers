@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { PageMeta } from '@/components/PageMeta';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
 import { PipelineSkillActions } from '@/components/kanban/PipelineSkillActions';
 import {
@@ -23,9 +23,9 @@ import { jobsApi } from '@/services/api';
 import { queryKeys } from '@/lib/queryKeys';
 
 type ViewMode = 'board' | 'list';
-/** Board + list filter — bookmarked jobs count under Discovered. */
+/** Board + list filter - bookmarked jobs count under Discovered. */
 const STAGE_OPTIONS: JobCard['kanbanColumn'][] = ['Discovered', 'Applied', 'Interview', 'Offer', 'Rejected'];
-/** List row editor — includes bookmark state. */
+/** List row editor - includes bookmark state. */
 const LIST_ROW_STAGE_OPTIONS: JobCard['kanbanColumn'][] = ['Discovered', 'Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
 
 function timeAgoLabel(iso?: string): string {
@@ -40,7 +40,7 @@ function columnLabel(col: JobCard['kanbanColumn']): string {
 }
 
 /** Shared min width so list columns stay aligned (table layout). */
-const LIST_TABLE_MIN_W = 'min-w-[980px]';
+const LIST_TABLE_MIN_W = 'min-w-[1100px]';
 
 const Kanban: React.FC = () => {
   const navigate = useNavigate();
@@ -68,6 +68,7 @@ const Kanban: React.FC = () => {
   const [jobToDelete, setJobToDelete] = useState<JobCard | null>(null);
   const [deletePending, setDeletePending] = useState(false);
   const patchInFlight = useRef<Set<string>>(new Set());
+  const [savingIds, setSavingIds] = useState<Set<string>>(() => new Set());
   const fetchAbortRef = useRef<AbortController | null>(null);
   const pipelineTotal = jobsData?.totalCount ?? jobs.length;
 
@@ -97,7 +98,7 @@ const Kanban: React.FC = () => {
       await qc.invalidateQueries({ queryKey: queryKeys.jobs.all });
       await qc.invalidateQueries({ queryKey: queryKeys.onboarding.delivery() });
       if (result.fullSearch) {
-        toast.success('Job search complete — your evaluated matches are in the tracker.');
+        toast.success('Job search complete - your evaluated matches are in the tracker.');
         return;
       }
       const n = result.delivered;
@@ -156,6 +157,7 @@ const Kanban: React.FC = () => {
     }
 
     patchInFlight.current.add(job.userJobId);
+    setSavingIds(prev => new Set(prev).add(job.userJobId));
     setOptimisticJobs(current => {
       const base = (current ?? jobs).filter(j => (j.matchPercent ?? 0) >= minMatch);
       return base.map(item => (
@@ -172,6 +174,11 @@ const Kanban: React.FC = () => {
       toast.error(getUserFacingErrorMessage(e, 'Failed to move job stage.'));
     } finally {
       patchInFlight.current.delete(job.userJobId);
+      setSavingIds(prev => {
+        const next = new Set(prev);
+        next.delete(job.userJobId);
+        return next;
+      });
       if (patchInFlight.current.size === 0) {
         setOptimisticJobs(null);
       }
@@ -215,7 +222,7 @@ const Kanban: React.FC = () => {
                 )}
               </p>
             </div>
-            <div className="flex flex-nowrap items-center gap-2 sm:gap-3 w-full lg:w-auto overflow-x-auto pb-0.5">
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 w-full lg:w-auto pb-0.5">
               <PipelineSkillActions className="shrink-0" />
               <div className="bg-surface-container-low p-1 rounded-lg flex border border-outline-variant shrink-0">
                 <button
@@ -252,7 +259,7 @@ const Kanban: React.FC = () => {
                     className="px-4 py-1.5 flex items-center gap-2 rounded-md font-label-md text-label-md transition-colors bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap"
                   >
                     {fetchInFlight ? (
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <AppLoader layout="inline" size="sm" />
                     ) : (
                       <span className="material-symbols-outlined text-[18px]">download</span>
                     )}
@@ -264,9 +271,7 @@ const Kanban: React.FC = () => {
           </section>
 
           {loading && (
-            <div className="py-10">
-              <LoadingSpinner size="lg" />
-            </div>
+            <AppLoader layout="block" label="Loading jobs..." />
           )}
 
           {!loading && (
@@ -279,16 +284,11 @@ const Kanban: React.FC = () => {
                   </button>
                 </div>
               )}
-              {fetchInFlight && fetchProgress && (
-                <div
-                  className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-4 mb-4"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <span className="inline-block h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin shrink-0" />
-                  <p className="text-sm text-on-surface">{fetchProgress}</p>
-                </div>
-              )}
+              <AppLoader
+                layout="overlay"
+                active={fetchInFlight}
+                label={fetchProgress ?? 'Scanning job boards...'}
+              />
               {!isError && boardJobs.length === 0 && !fetchInFlight && (
                 <div className="rounded-xl border border-outline-variant bg-surface-container-low px-6 py-10 text-center">
                   <p className="font-headline-sm text-on-surface mb-2">No jobs in your tracker yet</p>
@@ -351,7 +351,7 @@ const Kanban: React.FC = () => {
                         <option key={src} value={src}>{src}</option>
                       ))}
                     </select>
-                    {/* Min-match filter disabled — backend uses role/location pre-rank only for now */}
+                    {/* Min-match filter disabled - backend uses role/location pre-rank only for now */}
                     <span className="text-on-surface-variant font-label-sm text-label-sm">
                       {listJobs.length} result{listJobs.length !== 1 ? 's' : ''}
                     </span>
@@ -359,13 +359,13 @@ const Kanban: React.FC = () => {
                   <div className="overflow-x-auto">
                     <table className={`w-full ${LIST_TABLE_MIN_W} table-fixed border-collapse`}>
                       <colgroup>
-                        <col className="w-[28%]" />
-                        <col className="w-[11%]" />
+                        <col className="w-[26%]" />
                         <col className="w-[12%]" />
+                        <col className="w-[11%]" />
                         <col className="w-[9%]" />
-                        <col className="w-[14%]" />
                         <col className="w-[16%]" />
-                        <col className="w-[10%]" />
+                        <col className="w-[14%]" />
+                        <col className="w-[12%]" />
                       </colgroup>
                       <thead className="bg-surface-container-low border-b border-outline-variant text-on-surface-variant font-label-sm text-label-sm">
                         <tr>
@@ -402,18 +402,22 @@ const Kanban: React.FC = () => {
                               </span>
                             </td>
                             <td className="px-4 py-4 align-middle">
-                              <select
-                                value={job.kanbanColumn}
-                                onChange={e => handleListStageChange(job, e.target.value as JobCard['kanbanColumn'])}
-                                aria-label={`Stage for ${job.title}`}
-                                className="w-full max-w-full rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 pr-8 text-xs font-medium text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
-                              >
-                                {LIST_ROW_STAGE_OPTIONS.map(stage => (
-                                  <option key={stage} value={stage}>
-                                    {columnLabel(stage)}
-                                  </option>
-                                ))}
-                              </select>
+                              <div className="inline-flex items-center gap-2 w-full min-w-[7.5rem]">
+                                {savingIds.has(job.userJobId) ? <AppLoader layout="inline" size="sm" /> : null}
+                                <select
+                                  value={job.kanbanColumn}
+                                  onChange={e => handleListStageChange(job, e.target.value as JobCard['kanbanColumn'])}
+                                  disabled={savingIds.has(job.userJobId)}
+                                  aria-label={`Stage for ${job.title}`}
+                                  className="w-full max-w-full rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 pr-8 text-xs font-medium text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30 disabled:opacity-50"
+                                >
+                                  {LIST_ROW_STAGE_OPTIONS.map(stage => (
+                                    <option key={stage} value={stage}>
+                                      {columnLabel(stage)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
                             </td>
                             <td className="px-4 py-4 align-middle">
                               <time
@@ -429,10 +433,15 @@ const Kanban: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setJobToDelete(job)}
+                                  disabled={deletePending && jobToDelete?.userJobId === job.userJobId}
                                   aria-label={`Delete ${job.title} from pipeline`}
-                                  className="inline-flex items-center justify-center w-8 h-8 rounded-md text-error hover:bg-error/10 transition-colors"
+                                  className="inline-flex items-center justify-center w-8 h-8 rounded-md text-error hover:bg-error/10 transition-colors disabled:opacity-50"
                                 >
-                                  <span className="material-symbols-outlined text-[18px]">delete</span>
+                                  {deletePending && jobToDelete?.userJobId === job.userJobId ? (
+                                    <AppLoader layout="inline" size="sm" />
+                                  ) : (
+                                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                                  )}
                                 </button>
                                 <button
                                   type="button"
@@ -460,19 +469,19 @@ const Kanban: React.FC = () => {
           )}
         </main>
 
-        <footer className="bg-surface-container-lowest border-t border-outline-variant mt-auto">
+        <footer className="bg-surface-container-lowest border-t border-outline-variant mt-auto pb-20 md:pb-8">
           <div className="w-full py-8 app-shell flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex flex-col items-center md:items-start gap-2">
               <span className="font-label-md text-label-md font-bold text-primary">NewCareers Premium</span>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                © 2024 NewCareers Premium. All rights reserved.
+                © {new Date().getFullYear()} NewCareers Premium. All rights reserved.
               </p>
             </div>
-            <nav className="flex gap-6 flex-wrap justify-center">
+            <nav className="flex gap-6 flex-wrap justify-center pr-20 md:pr-24">
               <Link className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" to="/privacy">Privacy Policy</Link>
               <Link className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" to="/terms">Terms of Service</Link>
-              <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Help Center</a>
-              <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Contact Support</a>
+              <Link className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" to="/help">Help Center</Link>
+              <Link className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" to="/help">Contact Support</Link>
             </nav>
           </div>
         </footer>

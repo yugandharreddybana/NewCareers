@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Section 3.3 — Tasks 36–38
+ * Section 3.3 - Tasks 36-38
  * All request/response DTOs for the networking module.
  */
 public class NetworkingDtos {
@@ -102,7 +102,7 @@ public class NetworkingDtos {
             long total
     ) {}
 
-    // ── Section 3.3 Task 43 — CSV import result ────────────────────────────────
+    // ── Section 3.3 Task 43 - CSV import result ────────────────────────────────
     public record CsvImportResult(
             int imported,
             int skipped,

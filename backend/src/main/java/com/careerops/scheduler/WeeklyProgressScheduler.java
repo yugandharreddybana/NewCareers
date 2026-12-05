@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Task 66 — Weekly progress snapshot refresh and email dispatch.
+ * Task 66 - Weekly progress snapshot refresh and email dispatch.
  * Runs every Monday at 08:00 UTC.
  */
 @Component
@@ -44,7 +44,7 @@ public class WeeklyProgressScheduler {
                 .map(f -> Boolean.TRUE.equals(f.getEnabled()))
                 .orElse(true);
         if (!digestEnabled) {
-            log.info("[WeeklyProgressScheduler] Skipped — EMAIL_DIGEST_ENABLED is off");
+            log.info("[WeeklyProgressScheduler] Skipped - EMAIL_DIGEST_ENABLED is off");
             return;
         }
 
@@ -85,6 +85,6 @@ public class WeeklyProgressScheduler {
             }
         }
 
-        log.info("[WeeklyProgressScheduler] Complete — sent: {}, skipped: {}", sent, skipped);
+        log.info("[WeeklyProgressScheduler] Complete - sent: {}, skipped: {}", sent, skipped);
     }
 }

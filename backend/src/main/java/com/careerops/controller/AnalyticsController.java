@@ -11,9 +11,9 @@ import java.util.UUID;
 /**
  * Analytics REST endpoints.
  *
- * GET /analytics/summary          — weekly stats + skill usage
- * GET /analytics/funnel           — application pipeline counts per kanban stage
- * GET /analytics/time-series      — weekly trend data for charts (new)
+ * GET /analytics/summary - weekly stats + skill usage
+ * GET /analytics/funnel - application pipeline counts per kanban stage
+ * GET /analytics/time-series - weekly trend data for charts (new)
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}

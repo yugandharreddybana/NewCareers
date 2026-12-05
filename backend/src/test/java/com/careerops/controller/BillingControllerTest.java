@@ -79,7 +79,8 @@ class BillingControllerTest {
                         true,
                         new UsageThisMonth(0, 0),
                         new PlanLimitsResponse(5, 10, 1, 1),
-                        0L));
+                        0L,
+                        java.util.List.of("evaluate", "tailor-resume", "cover-letter")));
 
         mockMvc().perform(get("/billing/subscription"))
                 .andExpect(status().isOk())

@@ -1,5 +1,5 @@
 /**
- * Canonical mock job — single source for Vitest/MSW fixtures.
+ * Canonical mock job - single source for Vitest/MSW fixtures.
  * Keep in sync with shared/canonical-mock-job.json and backend h2-dev-seed.sql.
  */
 import canonical from '../../../shared/canonical-mock-job.json';

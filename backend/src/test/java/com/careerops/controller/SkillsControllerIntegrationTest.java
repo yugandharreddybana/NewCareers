@@ -1,6 +1,7 @@
 package com.careerops.controller;
 
 import com.careerops.model.AgentResult;
+import com.careerops.security.JwtService;
 import com.careerops.ratelimit.RateLimitFilter;
 import com.careerops.service.ClaudeAgentService;
 import com.careerops.service.ClaudeDirectService;
@@ -45,6 +46,7 @@ class SkillsControllerIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper mapper;
     @Autowired RateLimitFilter rateLimitFilter;
+    @Autowired JwtService jwt;
 
     @MockBean ClaudeAgentService claudeAgentService;
     @MockBean ClaudeDirectService claudeDirectService;
@@ -180,8 +182,7 @@ class SkillsControllerIntegrationTest {
 
         mockMvc.perform(
             post("/skills/start")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("POST", "/skills/start", body))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID)
+                .header("Authorization", "Bearer " + jwt.issue(INTERNAL_USER_ID, INTERNAL_EMAIL))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
         )
@@ -196,9 +197,7 @@ class SkillsControllerIntegrationTest {
     void getLastRun_noPriorRun_returns204() throws Exception {
         mockMvc.perform(
             get("/skills/last-run/{userJobId}/{skillName}", USER_JOB_ID, "tailor-resume")
-                .with(com.careerops.security.InternalRequestHeaders.hmac(
-                        "GET", "/skills/last-run/" + USER_JOB_ID + "/tailor-resume", new byte[0]))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID)
+                .header("Authorization", "Bearer " + jwt.issue(INTERNAL_USER_ID, INTERNAL_EMAIL))
         )
         .andExpect(status().isNoContent());
     }

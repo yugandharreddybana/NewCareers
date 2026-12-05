@@ -19,7 +19,7 @@ public class BillingWebhookIdempotency {
     /** Namespace prefix so Stripe event IDs cannot collide with HTTP idempotency keys. */
     public static final String STORAGE_KEY_PREFIX = "stripe:webhook:";
 
-    /** In-flight webhook — handler has not completed yet. */
+    /** In-flight webhook - handler has not completed yet. */
     public static final int STATUS_PROCESSING = 102;
 
     /** Handler completed successfully. */

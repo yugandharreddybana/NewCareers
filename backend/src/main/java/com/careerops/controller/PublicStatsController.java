@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.time.Duration;
 /**
- * Pass 6 #6.016 — public stats for the marketing/login page.
+ * Pass 6 #6.016 - public stats for the marketing/login page.
  *
  * Replaces the hardcoded "2,400+ Irish jobs / 500+ Job seekers" copy with
  * live, honest counts pulled from the database. Returns cached values via
@@ -39,7 +39,7 @@ public class PublicStatsController {
         // friendly headline number that doesn't look like a database export.
         long activeJobs   = roundDown(jobs.count(), 100);
         long activeUsers  = roundDown(users.count(), 50);
-        // Skill catalogue size is a build-time constant — we keep one source
+        // Skill catalogue size is a build-time constant - we keep one source
         // of truth (matches frontend types/index.ts SkillName) and expose it
         // here so marketing copy never drifts.
         int  skillCount   = 14;

@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> {
-    /** Not @Cacheable — caching JPA entities breaks optimistic locking on profile writes. */
+    /** Not @Cacheable - caching JPA entities breaks optimistic locking on profile writes. */
     Optional<UserProfile> findByUserId(UUID userId);
     List<UserProfile> findAllByOnboardedTrue();
 

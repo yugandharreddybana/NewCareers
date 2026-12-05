@@ -30,7 +30,7 @@ import java.util.Map;
 
 /**
  * Seeds Irish permit analytics demo data for local {@code test} profile (H2)
- * when snapshots are missing — so the dashboard Permit Intelligence widget works
+ * when snapshots are missing - so the dashboard Permit Intelligence widget works
  * without running the full Python ingestion pipeline.
  */
 @Component
@@ -98,7 +98,7 @@ public class LocalPermitDataSeeder implements ApplicationRunner {
             seedYear(2025, true);
             seedYear(2026, true);
             seedReliabilityAndHistory();
-            log.info("LocalPermitDataSeeder: seeded permit snapshots for 2025–2026");
+            log.info("LocalPermitDataSeeder: seeded permit snapshots for 2025-2026");
         } else {
             if (reliabilityScores.count() == 0) {
                 seedReliabilityAndHistory();

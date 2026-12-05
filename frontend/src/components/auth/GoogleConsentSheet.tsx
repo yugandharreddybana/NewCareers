@@ -3,9 +3,10 @@
  */
 import { useRef, useState } from 'react';
 import ReCAPTCHA from 'react-google-recaptcha';
-import { Loader2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CAPTCHA_ENABLED, RecaptchaBlock } from '@/components/auth/RecaptchaBlock';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { legalPaths } from '@/lib/brand';
 import type { SignupConsents } from '@/lib/pendingSignup';
 
@@ -55,21 +56,21 @@ export function GoogleConsentSheet({ open, busy, onCancel, onSubmit }: GoogleCon
       aria-modal="true"
       aria-labelledby="google-consent-title"
     >
-      <div className="relative w-full max-w-md rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl">
+      <div className="relative w-full max-w-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 shadow-2xl">
         <button
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="absolute right-4 top-4 rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          className="absolute right-4 top-4 rounded-lg p-1 text-on-surface-variant hover:bg-surface-container hover:text-on-surface-variant"
           aria-label="Close"
         >
           <X size={18} />
         </button>
 
-        <h2 id="google-consent-title" className="text-xl font-semibold text-gray-900 pr-8">
+        <h2 id="google-consent-title" className="text-xl font-semibold text-on-surface pr-8">
           Finish setting up your account
         </h2>
-        <p className="mt-2 text-sm text-gray-600">
+        <p className="mt-2 text-sm text-on-surface-variant">
           Before we create your CareerOps account with Google, please review and accept our policies.
         </p>
 
@@ -77,12 +78,12 @@ export function GoogleConsentSheet({ open, busy, onCancel, onSubmit }: GoogleCon
           <label className="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300"
+              className="mt-1 h-4 w-4 rounded border-outline-variant"
               checked={termsAccepted}
               onChange={e => setTermsAccepted(e.target.checked)}
               disabled={busy}
             />
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-on-surface-variant">
               I agree to the{' '}
               <Link to={legalPaths.terms} className="text-[#022c22] underline" target="_blank" rel="noopener noreferrer">
                 Terms of Service
@@ -97,12 +98,12 @@ export function GoogleConsentSheet({ open, busy, onCancel, onSubmit }: GoogleCon
           <label className="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300"
+              className="mt-1 h-4 w-4 rounded border-outline-variant"
               checked={aiProcessingAccepted}
               onChange={e => setAiProcessingAccepted(e.target.checked)}
               disabled={busy}
             />
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-on-surface-variant">
               I consent to AI processing of my CV and profile.
             </span>
           </label>
@@ -110,23 +111,23 @@ export function GoogleConsentSheet({ open, busy, onCancel, onSubmit }: GoogleCon
           <label className="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300"
+              className="mt-1 h-4 w-4 rounded border-outline-variant"
               checked={marketingAccepted}
               onChange={e => setMarketingAccepted(e.target.checked)}
               disabled={busy}
             />
-            <span className="text-sm text-gray-600">Send me product tips and job digest emails (optional).</span>
+            <span className="text-sm text-on-surface-variant">Send me product tips and job digest emails (optional).</span>
           </label>
 
           <label className="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300"
+              className="mt-1 h-4 w-4 rounded border-outline-variant"
               checked={analyticsAccepted}
               onChange={e => setAnalyticsAccepted(e.target.checked)}
               disabled={busy}
             />
-            <span className="text-sm text-gray-600">Help improve CareerOps with anonymous usage analytics (optional).</span>
+            <span className="text-sm text-on-surface-variant">Help improve CareerOps with anonymous usage analytics (optional).</span>
           </label>
 
           {CAPTCHA_ENABLED && (
@@ -148,7 +149,7 @@ export function GoogleConsentSheet({ open, busy, onCancel, onSubmit }: GoogleCon
             disabled={busy}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#022c22] py-3 text-sm font-medium text-white hover:bg-[#033d2e] disabled:opacity-60"
           >
-            {busy ? <Loader2 size={18} className="animate-spin" /> : 'Continue with Google'}
+            {busy ? <AppLoader layout="inline" size="sm" /> : 'Continue with Google'}
           </button>
         </form>
       </div>

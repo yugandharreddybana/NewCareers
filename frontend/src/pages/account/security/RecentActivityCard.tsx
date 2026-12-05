@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { securityApi } from '@/services/securityApi';
 import { SectionHeader } from '../accountSettingsShared';
 import { formatSecurityDate } from './securityFormat';
@@ -24,7 +25,7 @@ export function RecentActivityCard() {
         />
 
         {isLoading ? (
-          <p className="text-sm text-on-surface-variant">Loading activity…</p>
+          <AppLoader layout="block" label="Loading activity..." />
         ) : entries.length === 0 ? (
           <p className="text-sm text-on-surface-variant">No recent security activity.</p>
         ) : (

@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PageMeta } from '@/components/PageMeta';
-import { PageLoader } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import {
   autoApplyApi,
   type AnswerBankEntry,
@@ -47,12 +47,12 @@ interface AutoApplyRun {
 }
 
 const STATUS_META: Record<AutoApplyRunStatus, { label: string; color: string; icon: LucideIcon; animate?: boolean }> = {
-  pending: { label: 'Pending', color: 'bg-gray-100 text-gray-600', icon: Clock },
+  pending: { label: 'Pending', color: 'bg-surface-container text-on-surface-variant', icon: Clock },
   running: { label: 'Running', color: 'bg-blue-100 text-blue-600', icon: RefreshCw, animate: true },
   awaiting_approval: { label: 'Needs Approval', color: 'bg-amber-100 text-amber-700', icon: AlertTriangle },
   submitted: { label: 'Submitted', color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle },
   failed: { label: 'Failed', color: 'bg-red-100 text-red-600', icon: XCircle },
-  cancelled: { label: 'Cancelled', color: 'bg-gray-100 text-gray-500', icon: X },
+  cancelled: { label: 'Cancelled', color: 'bg-surface-container text-on-surface-variant', icon: X },
 };
 
 const CATEGORY_COLORS: Record<AnswerCategory, string> = {
@@ -60,7 +60,7 @@ const CATEGORY_COLORS: Record<AnswerCategory, string> = {
   education: 'bg-purple-100 text-purple-700',
   skills: 'bg-emerald-100 text-emerald-700',
   personal: 'bg-orange-100 text-orange-700',
-  other: 'bg-gray-100 text-gray-600',
+  other: 'bg-surface-container text-on-surface-variant',
 };
 
 const humanizeQuestionKey = (questionKey: string) =>
@@ -126,9 +126,9 @@ const AnswerRow = ({
   };
 
   return (
-    <div className="flex items-start gap-3 py-3 border-b border-gray-100 last:border-0">
+    <div className="flex items-start gap-3 py-3 border-b border-outline-variant last:border-0">
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-gray-500 mb-1">{answer.question}</p>
+        <p className="text-xs text-on-surface-variant mb-1">{answer.question}</p>
         {editing ? (
           <input
             autoFocus
@@ -138,7 +138,7 @@ const AnswerRow = ({
             className="w-full px-2.5 py-1.5 border border-indigo-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
           />
         ) : (
-          <p className="text-sm font-semibold text-gray-900">{answer.answer}</p>
+          <p className="text-sm font-semibold text-on-surface">{answer.answer}</p>
         )}
       </div>
       <div className="flex items-center gap-1 shrink-0">
@@ -146,12 +146,12 @@ const AnswerRow = ({
         {editing ? (
           <>
             <button aria-label="Save answer" title="Save answer" onClick={handleSave} className="p-1.5 rounded text-emerald-600 hover:bg-emerald-50"><Save size={13} /></button>
-            <button aria-label="Cancel editing" title="Cancel editing" onClick={() => { setValue(answer.answer); setEditing(false); }} className="p-1.5 rounded text-gray-400 hover:bg-gray-50"><X size={13} /></button>
+            <button aria-label="Cancel editing" title="Cancel editing" onClick={() => { setValue(answer.answer); setEditing(false); }} className="p-1.5 rounded text-on-surface-variant hover:bg-surface-container-low"><X size={13} /></button>
           </>
         ) : (
           <>
-            <button aria-label="Edit answer" title="Edit answer" onClick={() => setEditing(true)} className="p-1.5 rounded text-gray-400 hover:text-indigo-500 hover:bg-indigo-50"><Edit2 size={13} /></button>
-            <button aria-label="Delete answer" title="Delete answer" onClick={() => onDelete(answer.id)} className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50"><Trash2 size={13} /></button>
+            <button aria-label="Edit answer" title="Edit answer" onClick={() => setEditing(true)} className="p-1.5 rounded text-on-surface-variant hover:text-indigo-500 hover:bg-indigo-50"><Edit2 size={13} /></button>
+            <button aria-label="Delete answer" title="Delete answer" onClick={() => onDelete(answer.id)} className="p-1.5 rounded text-on-surface-variant hover:text-red-500 hover:bg-red-50"><Trash2 size={13} /></button>
           </>
         )}
       </div>
@@ -190,26 +190,26 @@ const AddAnswerForm = ({ onAdd }: { onAdd: (answer: AutoApplyAnswer) => void }) 
   };
 
   return (
-    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
-      <p className="text-xs font-semibold text-gray-700">Add New Answer</p>
+    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3">
+      <p className="text-xs font-semibold text-on-surface">Add New Answer</p>
       <input
         value={question}
         onChange={event => setQuestion(event.target.value)}
         placeholder="Question text..."
-        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
       />
       <div className="flex gap-2">
         <input
           value={answer}
           onChange={event => setAnswer(event.target.value)}
           placeholder="Your answer..."
-          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          className="flex-1 px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
         <select
           value={category}
           onChange={event => setCategory(event.target.value as AnswerCategory)}
           aria-label="Answer category"
-          className="px-2 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          className="px-2 py-2 border border-outline-variant rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400"
         >
           {(['experience', 'education', 'skills', 'personal', 'other'] as const).map(item => (
             <option key={item} value={item}>{item}</option>
@@ -243,21 +243,21 @@ const RunCard = ({
   const StatusIcon = meta.icon;
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-start gap-3">
-      <div className="w-9 h-9 bg-gray-100 rounded-xl flex items-center justify-center shrink-0">
-        <PlayCircle size={17} className="text-gray-500" />
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start gap-3">
+      <div className="w-9 h-9 bg-surface-container rounded-xl flex items-center justify-center shrink-0">
+        <PlayCircle size={17} className="text-on-surface-variant" />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-sm font-semibold text-gray-900">{run.jobTitle}</p>
-          <span className="text-xs text-gray-400">@ {run.company}</span>
+          <p className="text-sm font-semibold text-on-surface">{run.jobTitle}</p>
+          <span className="text-xs text-on-surface-variant">@ {run.company}</span>
         </div>
         <div className="flex items-center gap-2 mt-1 flex-wrap">
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full ${meta.color}`}>
-            <StatusIcon size={11} className={meta.animate ? 'animate-spin' : undefined} /> {meta.label}
+            {meta.animate ? <AppLoader layout="inline" size="sm" /> : <StatusIcon size={11} />} {meta.label}
           </span>
           {run.errorMessage && <span className="text-[11px] text-red-500">{run.errorMessage}</span>}
-          <span className="text-[10px] text-gray-400">{new Date(run.startedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+          <span className="text-[10px] text-on-surface-variant">{new Date(run.startedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
       </div>
       <div className="flex flex-col gap-1 shrink-0">
@@ -267,7 +267,7 @@ const RunCard = ({
           </button>
         )}
         {run.status === 'failed' && (
-          <button onClick={() => onRetry(run.id)} className="px-3 py-1.5 border border-gray-300 text-gray-600 text-xs font-bold rounded-lg hover:bg-gray-50 transition-colors">
+          <button onClick={() => onRetry(run.id)} className="px-3 py-1.5 border border-outline-variant text-on-surface-variant text-xs font-bold rounded-lg hover:bg-surface-container-low transition-colors">
             Retry
           </button>
         )}
@@ -347,7 +347,7 @@ const AutoApplyPage = () => {
   };
 
   if (loading) {
-    return <PageLoader />;
+    return <AppLoader layout="block" />;
   }
 
   const pendingApprovals = history.filter(run => run.status === 'awaiting_approval').length;
@@ -358,8 +358,8 @@ const AutoApplyPage = () => {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Auto-Apply</h1>
-            <p className="text-sm text-gray-500 mt-1">AI-powered browser agent that fills and submits applications on your behalf.</p>
+            <h1 className="text-2xl font-semibold text-on-surface">Auto-Apply</h1>
+            <p className="text-sm text-on-surface-variant mt-1">AI-powered browser agent that fills and submits applications on your behalf.</p>
           </div>
           {pendingApprovals > 0 && (
             <span className="flex items-center gap-1.5 px-3 py-2 bg-amber-100 text-amber-700 text-xs font-bold rounded-lg">
@@ -379,13 +379,13 @@ const AutoApplyPage = () => {
           </div>
         </div>
 
-        <div className="flex border-b border-gray-200">
+        <div className="flex border-b border-outline-variant">
           {(['answers', 'history'] as const).map(currentTab => (
             <button
               key={currentTab}
               onClick={() => setTab(currentTab)}
               className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors capitalize ${
-                tab === currentTab ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+                tab === currentTab ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-on-surface-variant hover:text-on-surface'
               }`}
             >
               {currentTab === 'answers' ? 'Answer Bank' : 'Run History'}
@@ -398,13 +398,13 @@ const AutoApplyPage = () => {
 
         {tab === 'answers' && (
           <div className="space-y-4">
-            <div className="bg-white border border-gray-200 rounded-xl p-4">
-              <p className="text-xs font-semibold text-gray-700 mb-1">Answer Bank ({answers.length} answers)</p>
-              <p className="text-xs text-gray-400 mb-4">Pre-filled answers used by the agent when it encounters common application questions.</p>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+              <p className="text-xs font-semibold text-on-surface mb-1">Answer Bank ({answers.length} answers)</p>
+              <p className="text-xs text-on-surface-variant mb-4">Pre-filled answers used by the agent when it encounters common application questions.</p>
               {answers.map(answer => (
                 <AnswerRow key={answer.id} answer={answer} onSave={handleSaveAnswer} onDelete={handleDeleteAnswer} />
               ))}
-              {answers.length === 0 && <p className="text-sm text-gray-400 text-center py-4">No answers yet.</p>}
+              {answers.length === 0 && <p className="text-sm text-on-surface-variant text-center py-4">No answers yet.</p>}
             </div>
             <AddAnswerForm onAdd={answer => setAnswers(prev => [...prev, answer])} />
           </div>
@@ -415,9 +415,9 @@ const AutoApplyPage = () => {
             {history.length > 0 ? (
               history.map(run => <RunCard key={run.id} run={run} onApprove={handleApprove} onRetry={handleRetry} />)
             ) : (
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-10 text-center">
+              <div className="bg-surface-container-low border border-outline-variant rounded-xl p-10 text-center">
                 <Zap size={24} className="mx-auto text-gray-300 mb-2" />
-                <p className="text-sm text-gray-500">No auto-apply runs yet. Start one from the Job Detail page.</p>
+                <p className="text-sm text-on-surface-variant">No auto-apply runs yet. Start one from the Job Detail page.</p>
               </div>
             )}
           </div>

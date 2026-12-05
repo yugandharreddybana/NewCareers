@@ -11,7 +11,7 @@ export function applyGate(applyScore?: number): { level: ApplyGateLevel; message
     return { level: 'go', message: 'Meets NewCareers apply threshold (4.0/5).' };
   }
   if (applyScore >= 3) {
-    return { level: 'caution', message: 'Stretch role — improve gaps before applying.' };
+    return { level: 'caution', message: 'Stretch role - improve gaps before applying.' };
   }
-  return { level: 'stop', message: 'Below apply threshold — consider skipping.' };
+  return { level: 'stop', message: 'Below apply threshold - consider skipping.' };
 }

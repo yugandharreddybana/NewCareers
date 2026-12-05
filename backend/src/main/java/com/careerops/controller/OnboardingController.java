@@ -39,7 +39,7 @@ public class OnboardingController {
         Map<String, Object> metadata
     ) {}
 
-    // Task 74 — GET /onboarding/checklist
+    // Task 74 - GET /onboarding/checklist
     // Returns the list of onboarding step keys the user has completed
     @GetMapping("/checklist")
     public Map<String, Object> getChecklist() {
@@ -50,7 +50,7 @@ public class OnboardingController {
         );
     }
 
-    /** Track A — start first-run job delivery (CV normalize → scrape → evaluate). */
+    /** Track A - start first-run job delivery (CV normalize → scrape → evaluate). */
     @PostMapping("/delivery/start")
     @PlanGated("ai_skill_run")
     public StartDeliveryResponse startDelivery(
@@ -58,14 +58,14 @@ public class OnboardingController {
         return deliveryService.start(AuthUtil.currentUserId(), restart);
     }
 
-    /** Track A — poll delivery progress for the onboarding loader. */
+    /** Track A - poll delivery progress for the onboarding loader. */
     @GetMapping("/delivery/status")
     @RateLimited(capacity = 300, requestsPerMinute = 300)
     public DeliveryStatusResponse deliveryStatus() {
         return deliveryService.status(AuthUtil.currentUserId());
     }
 
-    // Tasks 69+70 — POST /onboarding/event
+    // Tasks 69+70 - POST /onboarding/event
     @PostMapping("/event")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void trackEvent(

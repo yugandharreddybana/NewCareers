@@ -3,7 +3,7 @@ package com.careerops.exception;
 import org.springframework.http.HttpStatus;
 
 /**
- * Task 129 — extended with static convenience factories so service code
+ * Task 129 - extended with static convenience factories so service code
  * can throw concise, readable one-liners without repeating HttpStatus imports
  * everywhere.
  *

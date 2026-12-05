@@ -56,13 +56,17 @@ public class SignupIntentService {
                     "AI processing consent is required to upload and parse your CV during onboarding.");
         }
         String email = normalizeEmail(req.email());
+        // Always validate the password (HIBP check) before checking email existence so the
+        // response time is identical whether or not the email is already registered. This
+        // removes a timing side-channel that could be used for email enumeration.
+        authService.validateOnboardingPassword(req.password(), email);
+
         if (users.existsByEmail(email)) {
             log.info("SIGNUP_INTENT_DECOY email={}", email);
             return new SignupIntentResponse(
                     UUID.randomUUID(),
                     Instant.now().plus(TTL_MINUTES, ChronoUnit.MINUTES));
         }
-        authService.validateOnboardingPassword(req.password(), email);
 
         SignupConsentsRequest consents = req.consents();
         SignupIntent intent = intents.saveAndFlush(SignupIntent.builder()

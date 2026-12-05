@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Issue 2.046 — OpenAPI / Swagger Documentation.
+ * Issue 2.046 - OpenAPI / Swagger Documentation.
  * Configures the OpenAPI definition for CareerOps, including JWT security schemes
  * so that authenticated endpoints can be tested directly from the Swagger UI.
  */
@@ -22,7 +22,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("NewCareers API")
-                        .description("Backend API for NewCareers application — security hardened and type-safe.")
+                        .description("Backend API for NewCareers application - security hardened and type-safe.")
                         .version("1.0.0"))
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new Components()

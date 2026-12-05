@@ -22,19 +22,19 @@ import java.util.UUID;
  * Repository for {@link UserJob} entities.
  *
  * Batch 4 additions:
- *  – Paginated card projections (no N+1, no heavy columns)
- *  – Kanban board projection
- *  – Stats aggregate queries used by {@link com.careerops.service.JobStatsService}
- *  – Activity-period count helpers for dashboard charts
+ * - Paginated card projections (no N+1, no heavy columns)
+ * - Kanban board projection
+ * - Stats aggregate queries used by {@link com.careerops.service.JobStatsService}
+ * - Activity-period count helpers for dashboard charts
  */
 @Repository
 public interface UserJobRepository extends JpaRepository<UserJob, UUID>, JpaSpecificationExecutor<UserJob> {
 
-    // ── Paginated card list (projection – no N+1, no heavy columns) ──────────
+    // ── Paginated card list (projection - no N+1, no heavy columns) ──────────
     /**
      * Returns a page of lightweight card projections for the jobs list UI.
      * Uses a plain JPQL join (not EntityGraph) so Spring Data can apply
-     * the projection at the SQL level – only the listed columns are fetched.
+     * the projection at the SQL level - only the listed columns are fetched.
      */
     @Query("""
             SELECT uj.id            AS id,
@@ -143,7 +143,7 @@ public interface UserJobRepository extends JpaRepository<UserJob, UUID>, JpaSpec
             @Param("userId") UUID userId,
             Pageable pageable);
 
-    // ── Full entity – only used internally (e.g. update / detail) ────────────
+    // ── Full entity - only used internally (e.g. update / detail) ────────────
     @EntityGraph(attributePaths = {"job"})
     Optional<UserJob> findByIdAndUserId(UUID id, UUID userId);
 
@@ -174,7 +174,7 @@ public interface UserJobRepository extends JpaRepository<UserJob, UUID>, JpaSpec
     @Query("SELECT uj.jobId FROM UserJob uj WHERE uj.userId = :userId")
     Set<UUID> findJobIdsByUserId(@Param("userId") UUID userId);
 
-    // ── Stats aggregate queries (used by JobStatsService – cached) ───────────
+    // ── Stats aggregate queries (used by JobStatsService - cached) ───────────
     @Query("SELECT COUNT(uj) FROM UserJob uj WHERE uj.userId = :userId")
     long countByUserId(@Param("userId") UUID userId);
 

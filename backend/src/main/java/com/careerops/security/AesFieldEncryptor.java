@@ -25,7 +25,7 @@ public class AesFieldEncryptor {
         this.legacyKey = decodeLegacyKeyOptional(encodedLegacyKey);
     }
 
-    /** Test-only factory — not a Spring bean constructor. */
+    /** Test-only factory - not a Spring bean constructor. */
     public static AesFieldEncryptor forTest(UserKeyService userKeyService, byte[] legacyKeyBytes) {
         SecretKeySpec legacy = legacyKeyBytes != null ? AesGcmCodec.secretKey(legacyKeyBytes) : null;
         return new AesFieldEncryptor(userKeyService, legacy);

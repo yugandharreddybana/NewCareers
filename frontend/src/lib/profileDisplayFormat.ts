@@ -26,8 +26,8 @@ export function formatWorkDateRange(
 ): string {
   const startLabel = formatYearMonthLabel(start);
   const endLabel = current ? 'Present' : formatYearMonthLabel(end);
-  if (startLabel && endLabel) return `${startLabel} – ${endLabel}`;
-  if (startLabel) return current ? `${startLabel} – Present` : startLabel;
+  if (startLabel && endLabel) return `${startLabel} - ${endLabel}`;
+  if (startLabel) return current ? `${startLabel} - Present` : startLabel;
   if (endLabel) return endLabel;
   return '';
 }
@@ -39,7 +39,7 @@ export function formatEducationYearRange(
 ): string {
   const start = startYear?.trim() ?? '';
   const end = (endYear?.trim() || graduationYear?.trim()) ?? '';
-  if (start && end) return `${start} – ${end}`;
+  if (start && end) return `${start} - ${end}`;
   if (end) return end;
   if (start) return start;
   return '';

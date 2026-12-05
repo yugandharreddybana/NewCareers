@@ -20,7 +20,7 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Section 9 — Task 96.
+ * Section 9 - Task 96.
  *
  * Handles all Refer-a-Friend business logic:
  * - createReferral → creates DB row + fires invite email
@@ -36,7 +36,7 @@ public class ReferralService {
     private static final Logger log = LoggerFactory.getLogger(ReferralService.class);
 
     /**
-     * In-app notification type — mirrors Notification.TYPE_REFERRAL (added in
+     * In-app notification type - mirrors Notification.TYPE_REFERRAL (added in
      * Section 9).
      */
     private static final String NOTIF_TYPE_REFERRAL = "REFERRAL";
@@ -184,7 +184,7 @@ public class ReferralService {
         }
     }
 
-    /** 3.011 — Background processor for the referral outbox. */
+    /** 3.011 - Background processor for the referral outbox. */
     @Transactional(timeout = 10)
     public void processOutbox(com.careerops.repository.ReferralOutboxRepository outboxRepo) {
         List<com.careerops.model.ReferralOutbox> pending = outboxRepo.findByProcessedFalseOrderByCreatedAtAsc();

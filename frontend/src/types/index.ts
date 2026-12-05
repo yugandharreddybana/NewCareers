@@ -1,14 +1,14 @@
 /**
- * types/index.ts — shared domain types
+ * types/index.ts - shared domain types
  *
  * D1 fix: User type expanded with avatarUrl, createdAt, planId fields
  *   that BillingPage, Profile, and AccountSettings reference but were
- *   previously missing — causing silent `undefined` accesses with no TS error.
+ *   previously missing - causing silent `undefined` accesses with no TS error.
  *
  * D2 fix: JobCard.kanbanColumn typed as KanbanColumn (not plain string)
  *   so TypeScript catches invalid column names at compile time.
  *
- * D3 fix: ApiError type added — pages can now type catch blocks as
+ * D3 fix: ApiError type added - pages can now type catch blocks as
  *   ApiError instead of casting `e: any` everywhere.
  */
 
@@ -33,7 +33,7 @@ export function isApiError(e: unknown): e is ApiError {
   return typeof e === 'object' && e !== null && 'normalizedMessage' in e;
 }
 
-// ── D1: User — expanded ─────────────────────────────────────────────────────────────
+// ── D1: User - expanded ─────────────────────────────────────────────────────────────
 export interface User {
   id: string;
   name: string;
@@ -74,7 +74,7 @@ export interface ImportSummary {
 export interface Profile {
   targetRoles?: string[];
   techStack?: string[];
-  /** Skills inferred from CV + profile (ATS highlighting). */
+  /** Skills inferred from CV + profile (ATS keyword chips). */
   atsKeywords?: string[];
   location?: string;
   salaryMin?: number;
@@ -131,7 +131,7 @@ export const KANBAN_COLUMNS = [
 export type KanbanColumn = typeof KANBAN_COLUMNS[number];
 
 export interface JobCard {
-  /** Stable list key — mirrors userJobId for VirtualJobFeed and react-window. */
+  /** Stable list key - mirrors userJobId for VirtualJobFeed and react-window. */
   id: string;
   userJobId: string;
   jobId: string;

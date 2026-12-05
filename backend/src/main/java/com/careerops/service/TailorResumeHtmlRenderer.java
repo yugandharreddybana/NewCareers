@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
 
  * Renders tailored CV content using resume-template.html (ATS-safe styling).
 
- * Every section from resume.md / sections[] appears in order — nothing dropped.
+ * Every section from resume.md / sections[] appears in order - nothing dropped.
 
  */
 
@@ -108,17 +108,7 @@ public class TailorResumeHtmlRenderer {
 
         String name = CvHeaderParser.resolveName(user, headerData);
 
-        String jobTitle = job != null && job.getTitle() != null && !job.getTitle().isBlank()
-
-            ? job.getTitle().trim()
-
-            : (persistedJobTitle != null ? persistedJobTitle.trim() : "");
-
-        String contactLine = CvHeaderParser.resolveContactLine(jobTitle, profile);
-
         String headerPreamble = CvHeaderParser.buildPreambleHtml(headerData);
-
-        String pageSize = pageSizeFor(profile);
 
 
 
@@ -226,11 +216,7 @@ public class TailorResumeHtmlRenderer {
 
         return template
 
-            .replace("{{PAGE_SIZE}}", pageSize)
-
             .replace("{{NAME}}", escape(name))
-
-            .replace("{{CONTACT_LINE}}", escape(contactLine))
 
             .replace("{{HEADER_PREAMBLE}}", headerPreamble)
 
@@ -320,9 +306,23 @@ public class TailorResumeHtmlRenderer {
 
         String lower = sectionName.toLowerCase(Locale.ROOT);
 
-        if (lower.contains("experience") || lower.contains("employment")) {
+        if (lower.contains("experience") || lower.contains("employment")
+
+            || lower.contains("leadership") || lower.contains("activit")) {
 
             return buildExperienceHtmlFromBody(body);
+
+        }
+
+        if (lower.contains("education")) {
+
+            if (ExperienceSectionParser.hasRoleStructure(body)) {
+
+                return buildExperienceHtmlFromBody(body);
+
+            }
+
+            return bodyToEducationHtml(body);
 
         }
 
@@ -332,9 +332,9 @@ public class TailorResumeHtmlRenderer {
 
         }
 
-        if (lower.contains("education") || lower.contains("certification")) {
+        if (lower.contains("project")) {
 
-            return bodyToEducationHtml(body);
+            return buildProjectsHtml(body);
 
         }
 
@@ -398,29 +398,23 @@ public class TailorResumeHtmlRenderer {
 
         StringBuilder entry = new StringBuilder("<div class=\"entry experience-entry\">");
 
-        entry.append("<div class=\"entry-header experience-header\">");
+        entry.append("<table class=\"role-table\"><tr>");
 
-        entry.append("<span class=\"entry-title experience-title\">").append(escape(role.title())).append("</span>");
+        entry.append("<td class=\"role-title\">").append(escape(role.title())).append("</td>");
 
-        if (!role.dates().isBlank()) {
+        entry.append("<td class=\"role-dates\">").append(escape(role.dates())).append("</td>");
 
-            entry.append("<span class=\"entry-dates experience-dates\">").append(escape(role.dates())).append("</span>");
+        entry.append("</tr>");
 
-        }
+        if (!role.company().isBlank() || !role.location().isBlank()) {
 
-        entry.append("</div>");
+            entry.append("<tr><td class=\"role-org\">").append(escape(role.company())).append("</td>");
 
-        String subline = role.company();
-        if (!role.location().isBlank()) {
-            subline = subline.isBlank() ? role.location() : subline + " | " + role.location();
-        }
-        if (!subline.isBlank()) {
-
-            entry.append("<div class=\"entry-subline experience-company\">")
-
-                .append(escape(subline)).append("</div>");
+            entry.append("<td class=\"role-loc\">").append(escape(role.location())).append("</td></tr>");
 
         }
+
+        entry.append("</table>");
 
         if (!role.bullets().isEmpty()) {
 
@@ -448,7 +442,7 @@ public class TailorResumeHtmlRenderer {
 
         if (body.isBlank()) return "";
 
-        StringBuilder html = new StringBuilder("<div class=\"skills-grid\">");
+        StringBuilder html = new StringBuilder("<ul class=\"skill-list\">");
 
         boolean anyCategory = false;
 
@@ -464,13 +458,13 @@ public class TailorResumeHtmlRenderer {
 
                 anyCategory = true;
 
-                html.append("<p class=\"skill-line skills-category\"><strong>")
+                html.append("<li class=\"skill-line\"><strong>")
 
                     .append(escape(cat.group(1))).append(":</strong> ")
 
                     .append(escape(cat.group(2).trim()))
 
-                    .append("</p>");
+                    .append("</li>");
 
             }
 
@@ -484,13 +478,13 @@ public class TailorResumeHtmlRenderer {
 
                 if (t.isBlank()) continue;
 
-                html.append("<p class=\"skill-line\">").append(escape(t)).append("</p>");
+                html.append("<li class=\"skill-line\">").append(escape(t)).append("</li>");
 
             }
 
         }
 
-        html.append("</div>");
+        html.append("</ul>");
 
         return html.toString();
 
@@ -545,6 +539,128 @@ public class TailorResumeHtmlRenderer {
         }
 
         return lines;
+
+    }
+
+
+
+    private String buildProjectsHtml(String body) {
+
+        List<ProjectsSectionParser.ParsedProject> projects = ProjectsSectionParser.parseEntries(body);
+
+        if (projects.isEmpty()) {
+
+            return bodyToHtmlBlock(body);
+
+        }
+
+        StringBuilder html = new StringBuilder();
+
+        boolean any = false;
+
+        for (ProjectsSectionParser.ParsedProject project : projects) {
+
+            if (project.title().isBlank() && project.description().isBlank()) {
+
+                continue;
+
+            }
+
+            any = true;
+
+            html.append("<div class=\"entry project-entry\"><table class=\"role-table\"><tr>");
+
+            html.append("<td class=\"role-title\">").append(escape(project.title()));
+
+            if (project.techTags() != null && !project.techTags().isEmpty()) {
+
+                html.append(" <span class=\"project-sep\">|</span> <em>")
+
+                    .append(escape(String.join(", ", project.techTags())))
+
+                    .append("</em>");
+
+            }
+
+            String href = safeHref(project.url());
+
+            if (!href.isBlank()) {
+
+                html.append(" <span class=\"project-sep\">|</span> <a class=\"project-link\" href=\"")
+
+                    .append(escape(href)).append("\">")
+
+                    .append(escape(projectLinkLabel(href)))
+
+                    .append("</a>");
+
+            }
+
+            html.append("</td><td class=\"role-dates\">")
+
+                .append(escape(project.location() == null ? "" : project.location()))
+
+                .append("</td></tr></table>");
+
+            if (project.description() != null && !project.description().isBlank()) {
+
+                html.append(bodyToHtmlBlock(project.description()));
+
+            }
+
+            html.append("</div>");
+
+        }
+
+        if (!any) {
+
+            return bodyToHtmlBlock(body);
+
+        }
+
+        return html.toString();
+
+    }
+
+
+
+    private static String projectLinkLabel(String url) {
+
+        String lower = url.toLowerCase(Locale.ROOT);
+
+        if (lower.contains("github.com")) return "GitHub";
+
+        if (lower.contains("gitlab.com")) return "GitLab";
+
+        if (lower.contains("bitbucket.org")) return "Bitbucket";
+
+        return "Link";
+
+    }
+
+
+
+    private static String safeHref(String url) {
+
+        if (url == null || url.isBlank()) return "";
+
+        String u = url.trim();
+
+        if (u.regionMatches(true, 0, "www.", 0, 4)) {
+
+            u = "https://" + u;
+
+        }
+
+        String lower = u.toLowerCase(Locale.ROOT);
+
+        if (lower.startsWith("https://") || lower.startsWith("http://")) {
+
+            return u;
+
+        }
+
+        return "";
 
     }
 
@@ -706,33 +822,43 @@ public class TailorResumeHtmlRenderer {
 
 
 
-    private static String pageSizeFor(UserProfile profile) {
+    static String escape(String s) {
 
-        if (profile != null && profile.getLocation() != null) {
+        if (s == null) return "";
 
-            String loc = profile.getLocation().toLowerCase(Locale.ROOT);
+        StringBuilder out = new StringBuilder(s.length());
 
-            if (loc.contains("united states") || loc.contains(", us")
+        for (int i = 0; i < s.length(); ) {
 
-                || loc.endsWith(" usa") || loc.contains("u.s.")) {
+            int cp = s.codePointAt(i);
 
-                return "letter";
+            i += Character.charCount(cp);
+
+            switch (cp) {
+
+                case '&' -> out.append("&amp;");
+
+                case '<' -> out.append("&lt;");
+
+                case '>' -> out.append("&gt;");
+
+                case '"' -> out.append("&quot;");
+
+                default -> {
+
+                    if (cp == '\n' || cp == '\t' || cp >= 0x20) {
+
+                        out.appendCodePoint(cp);
+
+                    }
+
+                }
 
             }
 
         }
 
-        return "A4";
-
-    }
-
-
-
-    private static String escape(String s) {
-
-        if (s == null) return "";
-
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return out.toString();
 
     }
 

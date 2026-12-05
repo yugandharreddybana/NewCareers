@@ -33,7 +33,7 @@ test.describe('Signup — deferred account creation', () => {
     await expect(page.locator('#email')).toBeVisible();
     await expect(page.locator('#password')).toBeVisible();
     await expect(page.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login');
-    await expect(page).toHaveTitle(/CareerOps/i);
+    await expect(page).toHaveTitle(/NewCareers/i);
   });
 
   test('empty name shows validation error', async ({ page }) => {

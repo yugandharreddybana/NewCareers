@@ -16,14 +16,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /**
- * Analytics service — now includes getWeeklyTimeSeries for trend charts.
+ * Analytics service - now includes getWeeklyTimeSeries for trend charts.
  *
  * Public methods:
- *   trackEvent(userId, type, metadata)    — persist an event
- *   getWeeklyStats(userId)                — summary stats
- *   getApplicationFunnel(userId)          — kanban stage counts
- *   getSkillUsage(userId)                 — per-skill run counts
- *   getWeeklyTimeSeries(userId, weeks)    — applications-per-week trend data
+ *   trackEvent(userId, type, metadata) - persist an event
+ *   getWeeklyStats(userId) - summary stats
+ *   getApplicationFunnel(userId) - kanban stage counts
+ *   getSkillUsage(userId) - per-skill run counts
+ *   getWeeklyTimeSeries(userId, weeks) - applications-per-week trend data
  */
 @Service
 public class AnalyticsService {
@@ -40,7 +40,7 @@ public class AnalyticsService {
     @PersistenceContext
     private EntityManager em;
 
-    // 3.065 — In-memory buffer for async flush
+    // 3.065 - In-memory buffer for async flush
     private final java.util.concurrent.BlockingQueue<AnalyticsEvent> eventBuffer = new java.util.concurrent.LinkedBlockingQueue<>(1000);
     private final java.util.concurrent.ScheduledExecutorService scheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
 
@@ -97,7 +97,7 @@ public class AnalyticsService {
         Instant weekAgo = Instant.now().minus(7, ChronoUnit.DAYS);
 
         Number skillsRun = (Number) em.createNativeQuery("""
-                SELECT COUNT(*) FROM skill_runs
+                SELECT COUNT(*) FROM careerops.skill_runs
                 WHERE user_id = :userId AND created_at >= :after
                 """)
                 .setParameter("userId", userId)
@@ -105,16 +105,18 @@ public class AnalyticsService {
                 .getSingleResult();
 
         Number applicationsSubmitted = (Number) em.createNativeQuery("""
-                SELECT COUNT(*) FROM user_jobs
+                SELECT COUNT(*) FROM careerops.user_jobs
                 WHERE user_id = :userId
                   AND kanban_column IN ('Applied', 'Interview', 'Offer')
+                  AND deleted_at IS NULL
                 """)
                 .setParameter("userId", userId)
                 .getSingleResult();
 
         Number avgMatch = (Number) em.createNativeQuery("""
-                SELECT COALESCE(ROUND(AVG(match_percent)), 0) FROM user_jobs
+                SELECT COALESCE(ROUND(AVG(match_percent)), 0) FROM careerops.user_jobs
                 WHERE user_id = :userId
+                  AND deleted_at IS NULL
                 """)
                 .setParameter("userId", userId)
                 .getSingleResult();
@@ -138,9 +140,10 @@ public class AnalyticsService {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = (List<Object[]>) em.createNativeQuery("""
                 SELECT kanban_column, COUNT(*) AS cnt
-                FROM user_jobs
+                FROM careerops.user_jobs
                 WHERE user_id = :userId
-                  AND (created_at >= :since OR updated_at >= :since)
+                  AND deleted_at IS NULL
+                  AND delivered_at >= :since
                 GROUP BY kanban_column
                 """)
                 .setParameter("userId", userId)
@@ -164,7 +167,7 @@ public class AnalyticsService {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = (List<Object[]>) em.createNativeQuery("""
                 SELECT skill, COUNT(*) AS cnt
-                FROM skill_runs WHERE user_id = :userId
+                FROM careerops.skill_runs WHERE user_id = :userId
                 GROUP BY skill ORDER BY cnt DESC
                 """)
                 .setParameter("userId", userId)
@@ -187,7 +190,7 @@ public class AnalyticsService {
      * "matchAvg"     = average match_percent of those jobs (0 if none).
      *
      * @param userId the user UUID
-     * @param weeks  number of rolling weeks to return (1–52, default 8)
+     * @param weeks  number of rolling weeks to return (1-52, default 8)
      */
     @Transactional(timeout = 10, readOnly = true)
     public List<Map<String, Object>> getWeeklyTimeSeries(UUID userId, int weeks) {
@@ -200,8 +203,9 @@ public class AnalyticsService {
                     DATE_TRUNC('week', delivered_at)          AS week_start,
                     COUNT(*)                                   AS applications,
                     COALESCE(ROUND(AVG(match_percent)), 0)    AS match_avg
-                FROM user_jobs
+                FROM careerops.user_jobs
                 WHERE user_id       = :userId
+                  AND deleted_at IS NULL
                   AND kanban_column IN ('Applied', 'Interview', 'Offer')
                   AND delivered_at  >= :cutoff
                 GROUP BY week_start
@@ -213,7 +217,7 @@ public class AnalyticsService {
 
         List<Map<String, Object>> series = new ArrayList<>();
         for (Object[] row : rows) {
-            // row[0] is a java.sql.Timestamp — convert to ISO date string (week start)
+            // row[0] is a java.sql.Timestamp - convert to ISO date string (week start)
             String weekLabel = ((java.sql.Timestamp) row[0])
                     .toInstant().atOffset(ZoneOffset.UTC).toLocalDate().format(ISO_DATE);
             series.add(Map.of(

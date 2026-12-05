@@ -20,7 +20,7 @@ final class EducationSectionParser {
     );
 
     private static final Pattern YEAR_RANGE = Pattern.compile(
-        "\\b(19|20)\\d{2}\\s*[-–—]\\s*((?:19|20)\\d{2}|Present|Current)\\b",
+        "\\b(19|20)\\d{2}\\s*-\\s*((?:19|20)\\d{2}|Present|Current)\\b",
         Pattern.CASE_INSENSITIVE
     );
 
@@ -33,7 +33,7 @@ final class EducationSectionParser {
     private static final Pattern PAREN_LOCATION = Pattern.compile("\\(([^)]+)\\)(?=\\s*(?:,|$))");
 
     private static final Pattern TRAILING_DASH_LOCATION = Pattern.compile(
-        "\\s+[—–-]\\s+([A-Za-z][A-Za-z .,'-]{1,48})\\s*$"
+        "\\s+-\\s+([A-Za-z][A-Za-z .,'-]{1,48})\\s*$"
     );
 
     private static final Pattern INSTITUTION_HINT = Pattern.compile(
@@ -277,7 +277,7 @@ final class EducationSectionParser {
                 return inner;
             }
         }
-        Matcher dash = TRAILING_DASH_LOCATION.matcher(text);
+        Matcher dash = TRAILING_DASH_LOCATION.matcher(DashSanitizer.sanitize(text));
         if (dash.find()) {
             String place = dash.group(1).trim();
             if (!place.matches(".*\\d{4}.*")) {
@@ -291,7 +291,7 @@ final class EducationSectionParser {
         if (text == null) {
             return "";
         }
-        String out = text;
+        String out = DashSanitizer.sanitize(text);
         Matcher paren = PAREN_LOCATION.matcher(out);
         if (paren.find()) {
             String inner = paren.group(1).trim();
@@ -334,7 +334,7 @@ final class EducationSectionParser {
         if (text == null || text.isBlank()) {
             return new YearRange("", "");
         }
-        Matcher range = YEAR_RANGE.matcher(text);
+        Matcher range = YEAR_RANGE.matcher(DashSanitizer.sanitize(text));
         if (range.find()) {
             String start = range.group(1);
             String endRaw = range.group(2);

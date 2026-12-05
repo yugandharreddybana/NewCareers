@@ -224,7 +224,7 @@ function SalaryRangeField({
   onChange: (patch: { salaryMinK?: number; salaryMaxK?: number; salaryCurrency?: string }) => void;
 }) {
   const sym = salarySymbol(currency);
-  const label = `${sym}${minK}k – ${sym}${maxK}k`;
+  const label = `${sym}${minK}k - ${sym}${maxK}k`;
 
   const setMin = (v: number) => {
     const next = clampSalaryRange(v, maxK);
@@ -489,8 +489,8 @@ export function PreferencesStep({
           required
           hint={
             rolesAutoFilled
-              ? 'Roles suggested from your CV — add or remove any time.'
-              : 'Pick at least one — we use these to search job boards and rank matches.'
+              ? 'Roles suggested from your CV - add or remove any time.'
+              : 'Pick at least one - we use these to search job boards and rank matches.'
           }
           options={SUGGESTED_ROLES}
           selected={values.selectedRoles}
@@ -504,7 +504,7 @@ export function PreferencesStep({
           title="Tech stack"
           hint={
             techAutoFilled
-              ? 'Skills detected from your CV — add or remove any time.'
+              ? 'Skills detected from your CV - add or remove any time.'
               : 'Skills we look for in job descriptions (optional but improves accuracy).'
           }
           options={SUGGESTED_TECH}

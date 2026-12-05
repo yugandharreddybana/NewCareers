@@ -92,7 +92,7 @@ public final class JobDeliveryFilters {
         return out;
     }
 
-    /** Basic scrape sanity only — desired-role strictness is enforced separately. */
+    /** Basic scrape sanity only - desired-role strictness is enforced separately. */
     public static boolean isPlausibleJobTitle(String title) {
         if (title == null || title.isBlank()) {
             return false;
@@ -114,7 +114,7 @@ public final class JobDeliveryFilters {
 
     /**
      * Keeps only jobs whose title strictly matches at least one entry in {@code targetRoles}
-     * (not headline — search may use headline, but delivery titles must match desired roles).
+     * (not headline - search may use headline, but delivery titles must match desired roles).
      */
     public static List<Job> filterByDesiredRoles(List<Job> jobs, UserProfile profile) {
         if (jobs == null || jobs.isEmpty() || profile == null) {
@@ -239,7 +239,7 @@ public final class JobDeliveryFilters {
     }
 
     /**
-     * Same as {@link #applyPipelineFilters} but skips strict desired-role gate — for sparse
+     * Same as {@link #applyPipelineFilters} but skips strict desired-role gate - for sparse
      * profiles with no {@code targetRoles} when serving from the cached job pool.
      */
     public static List<Job> applyPipelineFiltersRelaxed(List<Job> jobs, int maxAgeDays, UserProfile profile) {

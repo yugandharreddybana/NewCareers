@@ -3,15 +3,15 @@ package com.careerops.email;
 import java.util.List;
 
 /**
- * Section 8 — Task 91
+ * Section 8 - Task 91
  * WeeklyDigestEmailTemplate
  *
  * Fully styled responsive HTML email template using inline CSS.
  * Renders a weekly summary with:
- *   - Hero header with personalised greeting
- *   - Stats row: jobs matched | skills run | applications sent
- *   - Top 3 matched new jobs with match-score pill
- *   - Motivational footer with CTA
+ * - Hero header with personalised greeting
+ * - Stats row: jobs matched | skills run | applications sent
+ * - Top 3 matched new jobs with match-score pill
+ * - Motivational footer with CTA
  *
  * All styles are inline for maximum email client compatibility.
  */

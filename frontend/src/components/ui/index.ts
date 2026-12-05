@@ -14,3 +14,5 @@ export { Avatar }                                from './Avatar';
 export { default as MatchCircle }                from './MatchCircle';
 export { default as TagInput }                   from './TagInput';
 export { default as JobCard }                    from './JobCard';
+export { AppLoader, PageLoader, LoadingOverlay } from './AppLoader';
+export type { AppLoaderProps, AppLoaderLayout, AppLoaderSize } from './AppLoader';

@@ -5,11 +5,15 @@ argument-hint: "<company name | role name | paste the application question(s)>"
 user-invocable: true
 disable-model-invocation: true
 allowed-tools:
-  - Read
-  - Write
-  - Glob
-  - WebFetch
+ - Read
+ - Write
+ - Glob
+ - WebFetch
 ---
+
+
+## Punctuation constraint
+Never use em dashes (Unicode U+2014) or en dashes (Unicode U+2013) anywhere in your response. Use standard commas, periods, parentheses, colons, or standard hyphens (`-`) instead.
 
 # Application Form Assistant
 
@@ -61,65 +65,65 @@ When the user pastes a question, classify it before answering. Every question mu
 ### Question types
 
 - **Motivation / Why this company**
-  - Examples:
-    - Why do you want to work here?
-    - Why this company?
-    - Why are you interested in us?
+ - Examples:
+ - Why do you want to work here?
+ - Why this company?
+ - Why are you interested in us?
 
 - **Motivation / Why this role**
-  - Examples:
-    - Why this position?
-    - Why are you applying for this role?
-    - What interests you about this opportunity?
+ - Examples:
+ - Why this position?
+ - Why are you applying for this role?
+ - What interests you about this opportunity?
 
 - **Role fit / Summary of suitability**
-  - Examples:
-    - Why are you a good fit?
-    - Why should we hire you?
-    - Summarise your relevant experience
+ - Examples:
+ - Why are you a good fit?
+ - Why should we hire you?
+ - Summarise your relevant experience
 
 - **Behavioral / Competency**
-  - Examples:
-    - Tell us about a time when…
-    - Give an example of…
-    - Describe a situation where…
-    - One impact you made
-    - A challenge you overcame
+ - Examples:
+ - Tell us about a time when…
+ - Give an example of…
+ - Describe a situation where…
+ - One impact you made
+ - A challenge you overcame
 
 - **Skills / Technical capability**
-  - Examples:
-    - Describe your experience with X
-    - How have you used Y?
-    - What is your experience in Z domain?
+ - Examples:
+ - Describe your experience with X
+ - How have you used Y?
+ - What is your experience in Z domain?
 
 - **Achievement / Impact**
-  - Examples:
-    - What is your proudest achievement?
-    - Describe a measurable impact you made
-    - What outcome are you most proud of?
+ - Examples:
+ - What is your proudest achievement?
+ - Describe a measurable impact you made
+ - What outcome are you most proud of?
 
 - **Salary expectations**
-  - Examples:
-    - What are your salary expectations?
-    - Desired compensation
-    - Expected salary
+ - Examples:
+ - What are your salary expectations?
+ - Desired compensation
+ - Expected salary
 
 - **Availability / logistics**
-  - Examples:
-    - When can you start?
-    - Are you willing to relocate?
-    - Are you authorised to work in Ireland?
+ - Examples:
+ - When can you start?
+ - Are you willing to relocate?
+ - Are you authorised to work in Ireland?
 
 - **Education / certifications**
-  - Examples:
-    - Do you hold X qualification?
-    - Describe relevant coursework
-    - Are you certified in Y?
+ - Examples:
+ - Do you hold X qualification?
+ - Describe relevant coursework
+ - Are you certified in Y?
 
 - **Open text / Additional information**
-  - Examples:
-    - Anything else you want us to know?
-    - Additional comments
+ - Examples:
+ - Anything else you want us to know?
+ - Additional comments
 
 If a question spans multiple categories, answer the dominant one and incorporate the secondary one briefly.
 
@@ -152,12 +156,12 @@ Answer should:
 Use:
 - compact mini-pitch format:
   1. role identity and years of experience
-  2. 2–3 strongest JD-aligned strengths
+  2. 2-3 strongest JD-aligned strengths
   3. one concrete impact/result
   4. concise closing line on fit
 
 Preferred length:
-- 80–140 words unless field constraints are smaller
+- 80-140 words unless field constraints are smaller
 
 ### D. Behavioral / Competency
 Use **STAR** or **STAR+R**:
@@ -178,13 +182,13 @@ Rules:
 
 Preferred lengths:
 - short field: 500 characters or less, compressed STAR
-- medium field: 100–180 words
-- long field: 180–250 words
+- medium field: 100-180 words
+- long field: 180-250 words
 
 ### E. Skills / Technical capability
 Use:
 - one-line context of experience
-- 2–3 specific examples of using the skill/tool/domain
+- 2-3 specific examples of using the skill/tool/domain
 - one outcome, scale detail, or business result
 
 Rules:
@@ -196,10 +200,10 @@ Rules:
 Use:
 - one strongest relevant example
 - concise STAR-lite structure:
-  - challenge/context
-  - action
-  - measurable result
-  - why it mattered
+ - challenge/context
+ - action
+ - measurable result
+ - why it mattered
 
 Rules:
 - choose the example that best supports this role, not just the most impressive overall
@@ -240,8 +244,8 @@ If the pasted question or UI includes a limit, adapt automatically.
 
 ### Limits
 - **<= 300 chars**: one tight answer, no filler
-- **301–700 chars**: concise direct answer or compressed STAR
-- **701–1500 chars**: fuller answer with one example
+- **301-700 chars**: concise direct answer or compressed STAR
+- **701-1500 chars**: fuller answer with one example
 - **1500+ chars**: structured answer with brief depth, still avoid rambling
 
 Always optimise for the field limit.
@@ -252,25 +256,25 @@ Never exceed stated limits.
 Before drafting any answer:
 
 1. Find the best matching evidence from:
-   - evaluation background match
-   - Block C positioning strategy
-   - Block E tailoring plan
-   - Block F interview stories
-   - resume proof points
-   - profile narrative, skills, credentials, work history
+ - evaluation background match
+ - Block C positioning strategy
+ - Block E tailoring plan
+ - Block F interview stories
+ - resume proof points
+ - profile narrative, skills, credentials, work history
 
 2. Prefer:
-   - recent examples
-   - relevant examples
-   - quantified examples
-   - Ireland/EU-relevant examples when useful
+ - recent examples
+ - relevant examples
+ - quantified examples
+ - Ireland/EU-relevant examples when useful
 
 3. Never:
-   - invent metrics
-   - invent tools
-   - invent years of experience
-   - invent certifications
-   - invent company knowledge not present in research or JD
+ - invent metrics
+ - invent tools
+ - invent years of experience
+ - invent certifications
+ - invent company knowledge not present in research or JD
 
 ## Step 6: Tone Rules
 
@@ -364,28 +368,28 @@ Update:
 Use these compact templates internally:
 
 - **Why this company?**
-  - company-specific reason + relevant background + value contribution
+ - company-specific reason + relevant background + value contribution
 
 - **Why this role?**
-  - role fit + key skills + forward contribution
+ - role fit + key skills + forward contribution
 
 - **Why you / fit summary**
-  - identity + years + 2–3 strengths + proof point
+ - identity + years + 2-3 strengths + proof point
 
 - **Behavioral**
-  - STAR or STAR+R
+ - STAR or STAR+R
 
 - **Technical skill**
-  - context + example + tools + result
+ - context + example + tools + result
 
 - **Impact made**
-  - strongest relevant achievement with measurable outcome
+ - strongest relevant achievement with measurable outcome
 
 - **Salary**
-  - target range or midpoint with flexibility if appropriate
+ - target range or midpoint with flexibility if appropriate
 
 - **Availability / visa**
-  - direct factual response only
+ - direct factual response only
 
 ## Never Do
 

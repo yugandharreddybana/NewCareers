@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Task 66 — Sends personalized weekly progress emails using ResendEmailService.
+ * Task 66 - Sends personalized weekly progress emails using ResendEmailService.
  * Called by WeeklyProgressScheduler every Monday at 08:00 UTC.
  */
 @Service

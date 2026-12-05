@@ -18,12 +18,12 @@ import java.util.stream.Collectors;
  * reducing wasted Gemini API calls on irrelevant jobs.
  *
  * Score breakdown (100 points max):
- *   35 pts – tech stack keyword overlap (title + description)
- *   25 pts – exact role family (also a hard gate)
- *   15 pts – experience band (15 same, 8 adjacent or unstated)
- *   10 pts – location match
- *   7 pts – salary range compatibility (3 if unlisted)
- *   5 pts – recency bonus (today=5, 3 days=3, week=1)
+ *   35 pts - tech stack keyword overlap (title + description)
+ *   25 pts - exact role family (also a hard gate)
+ *   15 pts - experience band (15 same, 8 adjacent or unstated)
+ *   10 pts - location match
+ *   7 pts - salary range compatibility (3 if unlisted)
+ *   5 pts - recency bonus (today=5, 3 days=3, week=1)
  */
 @Service
 public class JobMatchingService {
@@ -48,7 +48,7 @@ public class JobMatchingService {
 
     /**
      * When the user set target roles or tech stack, require at least one signal in the
-     * job title/description — otherwise Ireland-only location scoring floods the pipeline.
+     * job title/description - otherwise Ireland-only location scoring floods the pipeline.
      */
     public static boolean isRelevantForProfile(ScoredJob candidate, UserProfile profile) {
         if (candidate == null || candidate.score() < 10) return false;

@@ -17,7 +17,7 @@ import java.util.UUID;
 public interface SkillConversationRepository extends JpaRepository<SkillConversation, UUID> {
 
     /**
-     * Secure fetch — always includes userId to prevent cross-user access.
+     * Secure fetch - always includes userId to prevent cross-user access.
      */
     Optional<SkillConversation> findByIdAndUserId(UUID id, UUID userId);
 
@@ -50,7 +50,7 @@ public interface SkillConversationRepository extends JpaRepository<SkillConversa
     List<SkillConversation> findAllExpired(@Param("now") Instant now);
 
     /**
-     * Bulk delete expired conversations — called by cleanup cron.
+     * Bulk delete expired conversations - called by cleanup cron.
      */
     @Modifying
     @Transactional

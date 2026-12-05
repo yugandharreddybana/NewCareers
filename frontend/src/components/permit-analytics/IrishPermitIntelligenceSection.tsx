@@ -25,6 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { useAuth } from '@/context/authCtx';
 import { useProfileQuery } from '@/hooks/queries';
 import { queryKeys } from '@/lib/queryKeys';
@@ -65,18 +66,18 @@ function truncateName(name: string, max = 28): string {
 }
 
 function RankBadge({ rank }: { rank: number | null }) {
-  if (rank == null) return <span className="text-slate-400">—</span>;
+  if (rank == null) return <span className="text-on-surface-variant"> - </span>;
   if (rank === 1) return <span className="inline-flex w-7 h-7 items-center justify-center rounded-full bg-amber-100 text-sm">👑</span>;
-  if (rank === 2) return <span className="inline-flex w-7 h-7 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">2</span>;
+  if (rank === 2) return <span className="inline-flex w-7 h-7 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-on-surface">2</span>;
   if (rank === 3) return <span className="inline-flex w-7 h-7 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-800">3</span>;
-  return <span className="text-slate-500 text-sm font-medium">{rank}</span>;
+  return <span className="text-on-surface-variant text-sm font-medium">{rank}</span>;
 }
 
 function MomentumPill({ momentum }: { momentum: PermitCompany['momentum'] }) {
-  if (!momentum) return <span className="text-slate-400 text-xs">—</span>;
+  if (!momentum) return <span className="text-on-surface-variant text-xs"> - </span>;
   if (momentum === 'RISING') return <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium">↑ Rising</span>;
   if (momentum === 'DECLINING') return <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-medium">↓ Declining</span>;
-  return <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">→ Flat</span>;
+  return <span className="text-xs px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">→ Flat</span>;
 }
 
 function ratePillClass(rate: number): string {
@@ -124,7 +125,7 @@ export function IrishPermitIntelligenceSection() {
     if (!selectedSectorFilter || !sectors) return undefined;
     const sec = sectors.find((s) => s.sectorCode === selectedSectorFilter);
     if (!sec) return undefined;
-    const parts = sec.sectorName.split(/[-–—]/);
+    const parts = sec.sectorName.split(/-|\u2013|\u2014/);
     return (parts[parts.length - 1] ?? sec.sectorName).trim().slice(0, 40);
   }, [selectedSectorFilter, sectors]);
 
@@ -231,6 +232,9 @@ export function IrishPermitIntelligenceSection() {
       .sort((a, b) => b.grandTotal - a.grandTotal)
       .map((s) => ({
         ...s,
+        // Short axis label; full name stays on tooltip / title
+        sectorLabel:
+          s.sectorName.length > 32 ? `${s.sectorName.slice(0, 30)}…` : s.sectorName,
         fill: sectorColor(s.sectorCode),
         pct: (s.grandTotal / total) * 100,
       }));
@@ -280,14 +284,14 @@ export function IrishPermitIntelligenceSection() {
   const searchResult = searchQuery.trim().length >= 2 ? searchQueryResult.data?.content?.[0] : null;
 
   return (
-    <section className="border-t-4 border-teal-600 bg-gradient-to-b from-teal-50/80 to-white mt-12">
+    <section className="border-t-4 border-teal-600 bg-gradient-to-b from-primary-container/30 to-surface-container-lowest mt-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">🇮🇪 Irish Employment Permit Intelligence</h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Official data from the Department of Enterprise · 2009–2026 · Updated daily
+            <h2 className="text-2xl font-bold text-on-surface">🇮🇪 Irish Employment Permit Intelligence</h2>
+            <p className="text-sm text-on-surface-variant mt-1">
+              Official data from the Department of Enterprise · 2009-2026 · Updated daily
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -303,7 +307,7 @@ export function IrishPermitIntelligenceSection() {
                 className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                   selectedYear === tab.value
                     ? 'bg-teal-700 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:border-teal-300'
+                    : 'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-teal-300'
                 }`}
               >
                 {tab.label}
@@ -312,7 +316,7 @@ export function IrishPermitIntelligenceSection() {
           </div>
         </div>
 
-        {/* Panel 1 — KPIs */}
+        {/* Panel 1 - KPIs */}
         {!isAllYears && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {summaryLoading || sectorsLoading ? (
@@ -324,9 +328,9 @@ export function IrishPermitIntelligenceSection() {
               </>
             ) : (
               <>
-                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                  <p className="text-xs font-medium text-slate-500">Total permits issued</p>
-                  <p className="text-2xl font-bold text-slate-900 mt-1">
+                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+                  <p className="text-xs font-medium text-on-surface-variant">Total permits issued</p>
+                  <p className="text-2xl font-bold text-on-surface mt-1">
                     <CountUp value={totalPermitsYear} />
                   </p>
                   {yoyChange != null && (
@@ -335,21 +339,21 @@ export function IrishPermitIntelligenceSection() {
                     </span>
                   )}
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                  <p className="text-xs font-medium text-slate-500">Active sponsoring companies</p>
-                  <p className="text-2xl font-bold text-slate-900 mt-1">
+                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+                  <p className="text-xs font-medium text-on-surface-variant">Active sponsoring companies</p>
+                  <p className="text-2xl font-bold text-on-surface mt-1">
                     <CountUp value={activeCompanyCount} />
                   </p>
-                  <p className="text-xs text-slate-400 mt-2">in {selectedYear}</p>
+                  <p className="text-xs text-on-surface-variant mt-2">in {selectedYear}</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                  <p className="text-xs font-medium text-slate-500">#1 Sector</p>
-                  <p className="text-lg font-bold text-slate-900 mt-1 truncate">{sectors?.[0]?.sectorName ?? '—'}</p>
+                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+                  <p className="text-xs font-medium text-on-surface-variant">#1 Sector</p>
+                  <p className="text-lg font-bold text-on-surface mt-1 truncate">{sectors?.[0]?.sectorName ?? '-'}</p>
                   <p className="text-sm text-teal-700 font-semibold">{formatIE(sectors?.[0]?.grandTotal ?? 0)} permits</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                  <p className="text-xs font-medium text-slate-500">#1 County</p>
-                  <p className="text-lg font-bold text-slate-900 mt-1 truncate">{counties?.[0]?.county ?? '—'}</p>
+                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
+                  <p className="text-xs font-medium text-on-surface-variant">#1 County</p>
+                  <p className="text-lg font-bold text-on-surface mt-1 truncate">{counties?.[0]?.county ?? '-'}</p>
                   <p className="text-sm text-teal-700 font-semibold">{formatIE(counties?.[0]?.issued ?? 0)} issued</p>
                 </div>
               </>
@@ -357,21 +361,21 @@ export function IrishPermitIntelligenceSection() {
           </div>
         )}
 
-        {/* Panel 6 & 7 — All years */}
+        {/* Panel 6 & 7 - All years */}
         {isAllYears && (
           <>
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-slate-900">Ireland Employment Permit Market 2009–2026</h3>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-on-surface">Ireland Employment Permit Market 2009-2026</h3>
               {marketLoading ? (
                 <PanelSkeleton className="h-72 mt-4" />
               ) : (
                 <div className="h-72 mt-4">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={marketChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-                      <YAxis yAxisId="left" tickFormatter={(v) => formatIE(Number(v))} tick={{ fontSize: 11 }} />
-                      <YAxis yAxisId="right" orientation="right" tickFormatter={(v) => `${Number(v).toFixed(0)}%`} tick={{ fontSize: 11 }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--nc-outline-variant))" />
+                      <XAxis dataKey="year" tick={{ fontSize: 11, fill: 'rgb(var(--nc-on-surface-variant))' }} />
+                      <YAxis yAxisId="left" tickFormatter={(v) => formatIE(Number(v))} tick={{ fontSize: 11, fill: 'rgb(var(--nc-on-surface-variant))' }} />
+                      <YAxis yAxisId="right" orientation="right" tickFormatter={(v) => `${Number(v).toFixed(0)}%`} tick={{ fontSize: 11, fill: 'rgb(var(--nc-on-surface-variant))' }} />
                       <Tooltip
                         formatter={(v: number, name: string) =>
                           name === 'yoy' ? [formatPct(v), 'YoY change'] : [formatIE(v), 'Total permits']
@@ -385,8 +389,8 @@ export function IrishPermitIntelligenceSection() {
               )}
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-slate-900 mb-3">Sector Demand Over 18 Years</h3>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-on-surface mb-3">Sector Demand Over 18 Years</h3>
               <div className="flex flex-wrap gap-2 mb-4">
                 {(sectorTrend ?? []).map((s) => (
                   <button
@@ -400,10 +404,10 @@ export function IrishPermitIntelligenceSection() {
                         return next;
                       });
                     }}
-                    className={`text-xs px-2 py-1 rounded-full border ${hiddenSectors.has(s.sectorCode) ? 'opacity-40 border-slate-200' : 'border-slate-300 font-medium'}`}
+                    className={`text-xs px-2 py-1 rounded-full border ${hiddenSectors.has(s.sectorCode) ? 'opacity-40 border-outline-variant' : 'border-outline-variant font-medium'}`}
                     style={{ borderColor: sectorColor(s.sectorCode) }}
                   >
-                    {s.sectorCode} · {s.sectorName.split(' - ')[0]?.slice(0, 20)}
+                    {s.sectorCode} · {s.sectorName.split('-')[0]?.slice(0, 20)}
                   </button>
                 ))}
               </div>
@@ -413,9 +417,9 @@ export function IrishPermitIntelligenceSection() {
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={mergedSectorTrend}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-                      <YAxis tickFormatter={(v) => formatIE(Number(v))} tick={{ fontSize: 11 }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--nc-outline-variant))" />
+                      <XAxis dataKey="year" tick={{ fontSize: 11, fill: 'rgb(var(--nc-on-surface-variant))' }} />
+                      <YAxis tickFormatter={(v) => formatIE(Number(v))} tick={{ fontSize: 11, fill: 'rgb(var(--nc-on-surface-variant))' }} />
                       <Tooltip />
                       {(sectorTrend ?? []).map((s) =>
                         !hiddenSectors.has(s.sectorCode) ? (
@@ -438,15 +442,15 @@ export function IrishPermitIntelligenceSection() {
           </>
         )}
 
-        {/* Panel 2 — Sectors */}
+        {/* Panel 2 - Sectors */}
         {!isAllYears && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <h3 className="text-sm font-semibold text-slate-900">Sector Demand {selectedYear}</h3>
-            <p className="text-xs text-slate-500 mb-4">Click a bar to filter companies</p>
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+            <h3 className="text-sm font-semibold text-on-surface">Sector Demand {selectedYear}</h3>
+            <p className="text-xs text-on-surface-variant mb-4">Click a bar to filter companies</p>
             {sectorsLoading ? (
               <PanelSkeleton className="h-80" />
             ) : sectorChartData.length === 0 ? (
-              <div className="text-center py-12 text-slate-500 text-sm">No sector data for this year yet.</div>
+              <div className="text-center py-12 text-on-surface-variant text-sm">No sector data for this year yet.</div>
             ) : (
               <>
                 <div className="h-80">
@@ -454,22 +458,31 @@ export function IrishPermitIntelligenceSection() {
                     <BarChart
                       layout="vertical"
                       data={sectorChartData}
-                      margin={{ left: 8, right: 24 }}
+                      margin={{ left: 12, right: 24 }}
                       onClick={(state) => {
                         const code = (state?.activePayload?.[0]?.payload as PermitSector)?.sectorCode;
                         if (code) setSelectedSectorFilter(code);
                       }}
                     >
-                      <XAxis type="number" tickFormatter={(v) => formatIE(Number(v))} />
-                      <YAxis type="category" dataKey="sectorName" width={180} tick={{ fontSize: 10 }} />
+                      <XAxis
+                        type="number"
+                        tickFormatter={(v) => formatIE(Number(v))}
+                        tick={{ fontSize: 11, fill: 'rgb(var(--nc-on-surface-variant))' }}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="sectorLabel"
+                        width={220}
+                        tick={{ fontSize: 10, fill: 'rgb(var(--nc-on-surface-variant))' }}
+                      />
                       <Tooltip
                         content={({ active, payload }) => {
                           if (!active || !payload?.[0]) return null;
                           const p = payload[0].payload as PermitSector & { pct: number };
                           return (
-                            <div className="bg-slate-900 text-white text-xs rounded-lg p-3 shadow-xl max-w-xs">
-                              <p className="font-semibold">{p.sectorName}</p>
-                              <p>{formatIE(p.grandTotal)} permits ({formatPct(p.pct)})</p>
+                            <div className="bg-surface-container-highest text-on-surface border border-outline-variant text-xs rounded-lg p-3 shadow-xl max-w-xs">
+                              <p className="font-semibold" title={p.sectorName}>{p.sectorName}</p>
+                              <p className="text-on-surface-variant">{formatIE(p.grandTotal)} permits ({formatPct(p.pct)})</p>
                             </div>
                           );
                         }}
@@ -486,7 +499,7 @@ export function IrishPermitIntelligenceSection() {
                   {sectorChartData.map((s) => (
                     <span
                       key={s.sectorCode}
-                      className="text-xs px-2 py-1 rounded-full bg-slate-50 border border-slate-200"
+                      className="text-xs px-2 py-1 rounded-full bg-surface-container-low border border-outline-variant"
                     >
                       <span className="font-bold" style={{ color: s.fill }}>{s.sectorCode}</span> {formatIE(s.grandTotal)}
                     </span>
@@ -497,10 +510,10 @@ export function IrishPermitIntelligenceSection() {
           </div>
         )}
 
-        {/* Panel 3 — Counties */}
+        {/* Panel 3 - Counties */}
         {!isAllYears && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <h3 className="text-sm font-semibold text-slate-900 mb-4">County Intelligence</h3>
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+            <h3 className="text-sm font-semibold text-on-surface mb-4">County Intelligence</h3>
             {countiesLoading ? (
               <PanelSkeleton className="h-64" />
             ) : (
@@ -509,9 +522,9 @@ export function IrishPermitIntelligenceSection() {
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={countyChartData}>
                       <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="county" tick={{ fontSize: 10 }} interval={0} angle={-25} textAnchor="end" height={50} />
-                      <YAxis yAxisId="left" tickFormatter={(v) => formatIE(Number(v))} />
-                      <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+                      <XAxis dataKey="county" tick={{ fontSize: 10, fill: 'rgb(var(--nc-on-surface-variant))' }} interval={0} angle={-25} textAnchor="end" height={50} />
+                      <YAxis yAxisId="left" tickFormatter={(v) => formatIE(Number(v))} tick={{ fontSize: 11, fill: 'rgb(var(--nc-on-surface-variant))' }} />
+                      <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: 'rgb(var(--nc-on-surface-variant))' }} />
                       <Tooltip
                         formatter={(v: number, name: string) => [
                           name === 'approvalRatePct' ? formatPct(v) : formatIE(v),
@@ -527,7 +540,7 @@ export function IrishPermitIntelligenceSection() {
                 <div className="lg:col-span-2 overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="text-left text-slate-500 border-b">
+                      <tr className="text-left text-on-surface-variant border-b">
                         <th className="py-2">#</th>
                         <th>County</th>
                         <th>Issued</th>
@@ -536,8 +549,8 @@ export function IrishPermitIntelligenceSection() {
                     </thead>
                     <tbody>
                       {(counties ?? []).slice(0, 12).map((c, i) => (
-                        <tr key={c.id} className="border-b border-slate-50">
-                          <td className="py-2 text-slate-400">{i + 1}</td>
+                        <tr key={c.id} className="border-b border-outline-variant">
+                          <td className="py-2 text-on-surface-variant">{i + 1}</td>
                           <td className="font-medium">{c.county}</td>
                           <td>{formatIE(c.issued)}</td>
                           <td>
@@ -555,15 +568,15 @@ export function IrishPermitIntelligenceSection() {
           </div>
         )}
 
-        {/* Panel 4 — Sponsor table */}
+        {/* Panel 4 - Sponsor table */}
         {!isAllYears && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-on-surface flex items-center gap-2">
               <Building2 size={16} /> Sponsor Intelligence
             </h3>
 
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" size={20} />
               <input
                 type="search"
                 value={searchQuery}
@@ -571,12 +584,12 @@ export function IrishPermitIntelligenceSection() {
                   setSearchQuery(e.target.value);
                   setPage(0);
                 }}
-                placeholder="Search any company — Google, HSE, Meta, Accenture, Amazon..."
-                className="w-full pl-12 pr-4 py-3.5 text-base border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                placeholder="Search any company - Google, HSE, Meta, Accenture, Amazon..."
+                className="w-full pl-12 pr-4 py-3.5 text-base border border-outline-variant rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
               />
             </div>
 
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-on-surface-variant">
               Showing {sortedCompanies.length} of {formatIE(companiesSource.data?.totalElements ?? 0)} companies in official {selectedYear} permit dataset
             </p>
 
@@ -589,19 +602,19 @@ export function IrishPermitIntelligenceSection() {
                     <strong>Found in official {selectedYear} data</strong>
                     <p className="text-xs mt-1">
                       Rank #{searchResult.rankOverall} · {formatIE(searchResult.grandTotal)} permits ·{' '}
-                      {searchResult.reliabilityTier ?? '—'} · {searchResult.momentum ?? '—'}
+                      {searchResult.reliabilityTier ?? '-'} · {searchResult.momentum ?? '-'}
                     </p>
                   </div>
                 ) : searchResult && searchResult.grandTotal === 0 ? (
                   <div className="text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
                     <strong>No permits recorded in {selectedYear}</strong>
-                    <p className="text-xs mt-1">Last activity may appear in other years — open profile for history.</p>
+                    <p className="text-xs mt-1">Last activity may appear in other years - open profile for history.</p>
                   </div>
                 ) : (
                   <div className="text-amber-950 bg-amber-50 border border-amber-300 rounded-lg p-3">
                     <strong>Not found in the {selectedYear} official permit dataset</strong>
                     <p className="text-xs mt-1">
-                      This means no employment permits were issued to this company in {selectedYear}. This does not necessarily mean they do not sponsor — check other years.
+                      This means no employment permits were issued to this company in {selectedYear}. This does not necessarily mean they do not sponsor - check other years.
                     </p>
                     <button type="button" className="text-xs font-semibold text-teal-700 mt-2 underline" onClick={() => setSelectedYear('all')}>
                       Check all years →
@@ -622,7 +635,7 @@ export function IrishPermitIntelligenceSection() {
                   key={t.id || 'all'}
                   type="button"
                   onClick={() => setTierFilter(t.id)}
-                  className={`px-2 py-1 rounded-full border ${tierFilter === t.id ? 'bg-slate-800 text-white border-slate-800' : 'border-slate-200 text-slate-600'}`}
+                  className={`px-2 py-1 rounded-full border ${tierFilter === t.id ? 'bg-slate-800 text-white border-slate-800' : 'border-outline-variant text-on-surface-variant'}`}
                 >
                   {t.label}
                 </button>
@@ -632,7 +645,7 @@ export function IrishPermitIntelligenceSection() {
                   key={m || 'all-m'}
                   type="button"
                   onClick={() => setMomentumFilter(m)}
-                  className={`px-2 py-1 rounded-full border ${momentumFilter === m ? 'bg-slate-800 text-white' : 'border-slate-200'}`}
+                  className={`px-2 py-1 rounded-full border ${momentumFilter === m ? 'bg-slate-800 text-white' : 'border-outline-variant'}`}
                 >
                   {m === '' ? 'All momentum' : m === 'RISING' ? '↑ Rising' : m === 'FLAT' ? '→ Flat' : '↓ Declining'}
                 </button>
@@ -640,7 +653,7 @@ export function IrishPermitIntelligenceSection() {
               <select
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
-                className="ml-auto border border-slate-200 rounded-lg px-2 py-1 text-slate-700"
+                className="ml-auto border border-outline-variant rounded-lg px-2 py-1 text-on-surface"
               >
                 <option value="totalDesc">Total ↓</option>
                 <option value="totalAsc">Total ↑</option>
@@ -665,9 +678,9 @@ export function IrishPermitIntelligenceSection() {
             </div>
 
             {companiesSource.isLoading ? (
-              <PanelSkeleton className="h-64" />
+              <AppLoader layout="block" label="Loading sponsors..." className="h-64" />
             ) : sortedCompanies.length === 0 ? (
-              <div className="text-center py-16 text-slate-500">
+              <div className="text-center py-16 text-on-surface-variant">
                 <BarChart3 className="mx-auto mb-2 opacity-40" size={40} />
                 <p>No companies match your filters.</p>
                 <button type="button" className="mt-3 text-sm text-teal-700 font-medium" onClick={() => setSearchQuery('')}>
@@ -678,7 +691,7 @@ export function IrishPermitIntelligenceSection() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-xs text-slate-500 border-b">
+                    <tr className="text-left text-xs text-on-surface-variant border-b">
                       <th className="py-2 pr-2">Rank</th>
                       <th className="py-2 pr-4">Company</th>
                       {availableMonths.map((m) => (
@@ -692,12 +705,12 @@ export function IrishPermitIntelligenceSection() {
                   </thead>
                   <tbody>
                     {sortedCompanies.map((row) => (
-                      <tr key={row.id} className="border-b border-slate-50 hover:bg-slate-50/80">
+                      <tr key={row.id} className="border-b border-outline-variant hover:bg-surface-container-low/80">
                         <td className="py-2"><RankBadge rank={row.rankOverall} /></td>
                         <td className="py-2 pr-4 max-w-[200px]">
                           <button
                             type="button"
-                            className="font-medium text-slate-900 hover:text-teal-700 text-left"
+                            className="font-medium text-on-surface hover:text-teal-700 text-left"
                             title={row.employerName}
                             onClick={() => setDrawerCompany(row.employerNameNormalised)}
                           >
@@ -713,8 +726,8 @@ export function IrishPermitIntelligenceSection() {
                         {availableMonths.map((m) => {
                           const v = row[m.key as keyof PermitCompany] as number | null;
                           return (
-                            <td key={m.key} className="text-center text-xs text-slate-500 px-1">
-                              {v != null && v > 0 ? formatIE(v) : '—'}
+                            <td key={m.key} className="text-center text-xs text-on-surface-variant px-1">
+                              {v != null && v > 0 ? formatIE(v) : '-'}
                             </td>
                           );
                         })}
@@ -726,11 +739,11 @@ export function IrishPermitIntelligenceSection() {
                                 {formatReliabilityScore(row.reliabilityScore)}
                               </span>
                               {row.yearsActive != null && (
-                                <p className="text-[10px] text-slate-500">{row.yearsActive} active yrs</p>
+                                <p className="text-[10px] text-on-surface-variant">{row.yearsActive} active yrs</p>
                               )}
                             </div>
                           ) : (
-                            '—'
+                            '-'
                           )}
                         </td>
                         <td className="py-2 px-2"><MomentumPill momentum={row.momentum} /></td>
@@ -739,12 +752,21 @@ export function IrishPermitIntelligenceSection() {
                             type="button"
                             title={watchlistSet.has(row.employerNameNormalised) ? 'Remove from watchlist' : 'Add to watchlist'}
                             onClick={() => toggleWatchlist(row.employerNameNormalised)}
-                            className="p-1 rounded hover:bg-slate-100"
+                            disabled={
+                              (addMutation.isPending && addMutation.variables === row.employerNameNormalised) ||
+                              (removeMutation.isPending && removeMutation.variables === row.employerNameNormalised)
+                            }
+                            className="p-1 rounded hover:bg-surface-container disabled:opacity-50"
                           >
-                            <Bookmark
-                              size={18}
-                              className={watchlistSet.has(row.employerNameNormalised) ? 'fill-teal-600 text-teal-600' : 'text-slate-300'}
-                            />
+                            {(addMutation.isPending && addMutation.variables === row.employerNameNormalised) ||
+                            (removeMutation.isPending && removeMutation.variables === row.employerNameNormalised) ? (
+                              <AppLoader layout="inline" size="sm" />
+                            ) : (
+                              <Bookmark
+                                size={18}
+                                className={watchlistSet.has(row.employerNameNormalised) ? 'fill-teal-600 text-teal-600' : 'text-slate-300'}
+                              />
+                            )}
                           </button>
                         </td>
                       </tr>
@@ -755,9 +777,9 @@ export function IrishPermitIntelligenceSection() {
             )}
 
             {(companiesSource.data?.totalPages ?? 0) > 1 && (
-              <div className="flex items-center justify-between text-sm text-slate-600 pt-2">
+              <div className="flex items-center justify-between text-sm text-on-surface-variant pt-2">
                 <span>
-                  Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, companiesSource.data?.totalElements ?? 0)} of{' '}
+                  Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, companiesSource.data?.totalElements ?? 0)} of{' '}
                   {formatIE(companiesSource.data?.totalElements ?? 0)}
                 </span>
                 <div className="flex gap-2">
@@ -778,10 +800,10 @@ export function IrishPermitIntelligenceSection() {
           </div>
         )}
 
-        {/* Panel 8 — Leaderboard */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <h3 className="text-base font-semibold text-slate-900">Most Reliable Sponsors in Ireland</h3>
-          <p className="text-xs text-slate-500 mb-4">Based on 18 years of official permit data</p>
+        {/* Panel 8 - Leaderboard */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+          <h3 className="text-base font-semibold text-on-surface">Most Reliable Sponsors in Ireland</h3>
+          <p className="text-xs text-on-surface-variant mb-4">Based on 18 years of official permit data</p>
           <div className="flex flex-wrap gap-2 mb-4">
             {[{ id: '', label: 'All' }, { id: 'ELITE', label: '🏆 Elite' }, { id: 'STRONG', label: '⭐ Strong' }, { id: 'CONSISTENT', label: '✅ Consistent' }].map((t) => (
               <button
@@ -791,7 +813,7 @@ export function IrishPermitIntelligenceSection() {
                   setLeaderboardTier(t.id);
                   setLeaderboardPage(0);
                 }}
-                className={`px-3 py-1 rounded-full text-xs font-medium ${leaderboardTier === t.id ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600'}`}
+                className={`px-3 py-1 rounded-full text-xs font-medium ${leaderboardTier === t.id ? 'bg-teal-700 text-white' : 'bg-surface-container text-on-surface-variant'}`}
               >
                 {t.label}
               </button>
@@ -803,7 +825,7 @@ export function IrishPermitIntelligenceSection() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-slate-500 border-b text-left">
+                  <tr className="text-xs text-on-surface-variant border-b text-left">
                     <th className="py-2">Rank</th>
                     <th>Company</th>
                     <th>Score</th>
@@ -818,7 +840,7 @@ export function IrishPermitIntelligenceSection() {
                   {(leaderboard?.content ?? []).map((row, i) => (
                     <tr
                       key={row.employerNameNormalised}
-                      className="border-b border-slate-50 hover:bg-slate-50 cursor-pointer"
+                      className="border-b border-outline-variant hover:bg-surface-container-low cursor-pointer"
                       onClick={() => setDrawerCompany(row.employerNameNormalised)}
                     >
                       <td className="py-2">{leaderboardPage * 20 + i + 1}</td>
@@ -826,7 +848,7 @@ export function IrishPermitIntelligenceSection() {
                       <td className={`font-bold ${getScoreColor(row.reliabilityScore)}`}>{formatReliabilityScore(row.reliabilityScore)}</td>
                       <td>{row.yearsActive}</td>
                       <td>{row.firstSeenYear}</td>
-                      <td>{row.peakYear ?? '—'}</td>
+                      <td>{row.peakYear ?? '-'}</td>
                       <td className="text-xs">{row.trend3yr}</td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <button type="button" onClick={() => toggleWatchlist(row.employerNameNormalised)}>
@@ -841,15 +863,15 @@ export function IrishPermitIntelligenceSection() {
           )}
         </div>
 
-        {/* Panel 9 — Domain */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+        {/* Panel 9 - Domain */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+          <h3 className="text-sm font-semibold text-on-surface flex items-center gap-2">
             <TrendingUp size={16} /> My Domain Snapshot
           </h3>
           {!user ? (
-            <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-8 text-center">
-              <Lock className="mx-auto text-slate-400 mb-2" size={32} />
-              <p className="text-sm text-slate-600">Sign in to see permit insights for your industry.</p>
+            <div className="mt-4 rounded-xl border border-dashed border-outline-variant p-8 text-center">
+              <Lock className="mx-auto text-on-surface-variant mb-2" size={32} />
+              <p className="text-sm text-on-surface-variant">Sign in to see permit insights for your industry.</p>
               <Link to="/login" className="inline-block mt-4 px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-semibold">
                 Sign in
               </Link>
@@ -858,13 +880,13 @@ export function IrishPermitIntelligenceSection() {
             <PanelSkeleton className="h-40 mt-4" />
           ) : domainDash ? (
             <div className="mt-4 space-y-4">
-              <p className="text-lg font-bold text-slate-900">
+              <p className="text-lg font-bold text-on-surface">
                 Your Industry: {domainDash.sectorName}{' '}
                 <span className="text-sm font-normal text-teal-700">({getDomainLabel(domainKey)})</span>
               </p>
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 mb-2">Top sponsors in your sector</h4>
+                  <h4 className="text-xs font-semibold text-on-surface-variant mb-2">Top sponsors in your sector</h4>
                   <ul className="space-y-2 text-sm">
                     {domainDash.topCompanies.slice(0, 10).map((c) => (
                       <li key={c.id} className="flex justify-between gap-2">
@@ -877,7 +899,7 @@ export function IrishPermitIntelligenceSection() {
                   </ul>
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 mb-2 flex items-center gap-1">
+                  <h4 className="text-xs font-semibold text-on-surface-variant mb-2 flex items-center gap-1">
                     <MapPin size={12} /> Counties
                   </h4>
                   <ul className="space-y-1 text-sm">
@@ -895,18 +917,18 @@ export function IrishPermitIntelligenceSection() {
         </div>
 
         {/* Footer */}
-        <div className="text-center text-xs text-slate-500 border-t border-slate-200 pt-6 space-y-2">
+        <div className="text-center text-xs text-on-surface-variant border-t border-outline-variant pt-6 space-y-2">
           <p>
-            Data sourced from Department of Enterprise, Trade and Employment · 2026 data updated daily · Historical data 2009–2025 is complete
+            Data sourced from Department of Enterprise, Trade and Employment · 2026 data updated daily · Historical data 2009-2025 is complete
           </p>
           <p>
             Last refreshed:{' '}
             {summary?.lastRefreshed
               ? new Date(summary.lastRefreshed).toLocaleString('en-IE')
-              : '—'}
+              : '-'}
             {' · '}
             <button type="button" onClick={() => void refreshAll()} className="text-teal-700 font-semibold inline-flex items-center gap-1">
-              <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} /> Refresh now
+              {refreshing ? <AppLoader layout="inline" size="sm" /> : <RefreshCw size={12} />} Refresh now
             </button>
             {' · '}
             <a href="https://enterprise.gov.ie/en/what-we-do/work-permits/" target="_blank" rel="noopener noreferrer" className="text-teal-700 font-semibold">

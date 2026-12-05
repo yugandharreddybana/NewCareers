@@ -22,7 +22,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Builds the USER message for SKILL.md execution — injects DB context that plugin skills
+ * Builds the USER message for SKILL.md execution - injects DB context that plugin skills
  * expect from {@code data/profile.yml}, {@code data/resume.md}, evaluations, etc.
  */
 @Service
@@ -31,7 +31,7 @@ public class SkillExecutionContextBuilder {
     private static final int MAX_CV = 14_000;
     private static final int MAX_JD = 10_000;
     private static final int MAX_EVAL_SNIPPET = 4_000;
-    /** Agent tool-loop system prompt — smaller token budget than SKILL.md user message. */
+    /** Agent tool-loop system prompt - smaller token budget than SKILL.md user message. */
     private static final int MAX_INLINE_CV = 6_000;
     private static final int MAX_INLINE_JD = 3_000;
 
@@ -74,7 +74,7 @@ public class SkillExecutionContextBuilder {
      */
     public SkillExecutionContext build(UUID userId, UUID userJobId, String skillName) {
         StringBuilder sb = new StringBuilder();
-        sb.append("=== PRE-LOADED CONTEXT (do NOT call read_profile, read_resume, or read_job — data is already here) ===\n");
+        sb.append("=== PRE-LOADED CONTEXT (do NOT call read_profile, read_resume, or read_job - data is already here) ===\n");
         appendInlineProfile(sb, userId);
         appendInlineCv(sb, userId);
         appendInlineJob(sb, userId, userJobId);
@@ -85,7 +85,7 @@ public class SkillExecutionContextBuilder {
         StringBuilder sb = new StringBuilder();
         sb.append("# CareerOps skill run: ").append(skill).append("\n\n");
         sb.append("Execute every generative step from SKILL.md using the context below.\n");
-        sb.append("All sections replace plugin file reads — do not ask for uploads or tool calls.\n\n");
+        sb.append("All sections replace plugin file reads - do not ask for uploads or tool calls.\n\n");
 
         appendRequestOptions(sb, req);
         appendProfile(sb, userId);
@@ -147,10 +147,10 @@ public class SkillExecutionContextBuilder {
             sb.append("Sectors: ").append(arr(p.getSectors())).append("\n");
             sb.append("Experience level: ").append(nullSafe(p.getExperienceLevel())).append("\n");
             sb.append("Remote policy: ").append(nullSafe(p.getRemotePolicy())).append("\n");
-            sb.append("Open to remote: ").append(p.getOpenToRemote() != null ? p.getOpenToRemote() : "—").append("\n");
-            sb.append("Sponsorship required: ").append(p.getSponsorshipRequired() != null ? p.getSponsorshipRequired() : "—").append("\n");
+            sb.append("Open to remote: ").append(p.getOpenToRemote() != null ? p.getOpenToRemote() : "-").append("\n");
+            sb.append("Sponsorship required: ").append(p.getSponsorshipRequired() != null ? p.getSponsorshipRequired() : "-").append("\n");
             if (p.getSalaryMin() != null || p.getSalaryMax() != null) {
-                sb.append("Salary target: €").append(p.getSalaryMin()).append(" – €").append(p.getSalaryMax()).append("\n");
+                sb.append("Salary target: €").append(p.getSalaryMin()).append(" - €").append(p.getSalaryMax()).append("\n");
             }
             String goalTitle = profileFields.goalTitle(p);
             if (goalTitle != null) {
@@ -182,8 +182,8 @@ public class SkillExecutionContextBuilder {
         userJobs.findByIdAndUserId(userJobId, userId).ifPresent(uj -> {
             sb.append("UserJob ID: ").append(userJobId).append("\n");
             sb.append("Kanban column: ").append(nullSafe(uj.getKanbanColumn())).append("\n");
-            sb.append("Match %: ").append(uj.getMatchPercent() != null ? uj.getMatchPercent() : "—").append("\n");
-            sb.append("AI score: ").append(uj.getAiScore() != null ? uj.getAiScore() : "—").append("\n");
+            sb.append("Match %: ").append(uj.getMatchPercent() != null ? uj.getMatchPercent() : "-").append("\n");
+            sb.append("AI score: ").append(uj.getAiScore() != null ? uj.getAiScore() : "-").append("\n");
             if (uj.getHumanSummary() != null) {
                 sb.append("Existing summary: ").append(truncate(uj.getHumanSummary(), 400)).append("\n");
             }
@@ -192,7 +192,7 @@ public class SkillExecutionContextBuilder {
         sb.append("Company: ").append(nullSafe(job.getCompany())).append("\n");
         sb.append("Location: ").append(nullSafe(job.getLocation())).append("\n");
         if (job.getSalaryMin() != null) {
-            sb.append("Salary: €").append(job.getSalaryMin()).append(" – €").append(job.getSalaryMax()).append("\n");
+            sb.append("Salary: €").append(job.getSalaryMin()).append(" - €").append(job.getSalaryMax()).append("\n");
         }
         sb.append("\nFull job description:\n").append(truncate(job.getDescription(), MAX_JD)).append("\n\n");
     }
@@ -239,7 +239,7 @@ public class SkillExecutionContextBuilder {
 
         for (UserJob uj : pipeline) {
             jobs.findById(uj.getJobId()).ifPresent(job -> {
-                sb.append("\n### ").append(nullSafe(job.getCompany())).append(" — ").append(nullSafe(job.getTitle())).append("\n");
+                sb.append("\n### ").append(nullSafe(job.getCompany())).append(" - ").append(nullSafe(job.getTitle())).append("\n");
                 sb.append("UserJob ID: ").append(uj.getId()).append("\n");
                 sb.append("Status: ").append(nullSafe(uj.getKanbanColumn())).append("\n");
                 sb.append("URL: ").append(nullSafe(job.getSourceUrl())).append("\n");
@@ -254,11 +254,11 @@ public class SkillExecutionContextBuilder {
         if (job == null) return;
         String intel = companyWebResearch.fetchCompanyIntel(
             job.getCompany(), job.getTitle(), job.getLocation());
-        sb.append("## Web research (auto-fetched — use for culture, news, pay, risks)\n");
+        sb.append("## Web research (auto-fetched - use for culture, news, pay, risks)\n");
         if (intel.isBlank()) {
             sb.append("Live web search unavailable. Infer cautiously from the job description and ")
                 .append("your training knowledge of ").append(nullSafe(job.getCompany()))
-                .append(" — mark uncertain claims in `limitations`.\n\n");
+                .append(" - mark uncertain claims in `limitations`.\n\n");
         } else {
             sb.append(intel).append("\n\n");
         }
@@ -281,7 +281,7 @@ public class SkillExecutionContextBuilder {
         Job job = resolveJob(userId, userJobId);
         sb.append("\n### ");
         if (job != null) {
-            sb.append(nullSafe(job.getCompany())).append(" — ").append(nullSafe(job.getTitle()));
+            sb.append(nullSafe(job.getCompany())).append(" - ").append(nullSafe(job.getTitle()));
         } else {
             sb.append("UserJob ").append(userJobId);
         }
@@ -292,7 +292,7 @@ public class SkillExecutionContextBuilder {
                 JsonNode out = run.getOutput();
                 sb.append("Score: ").append(out.path("applyScore").asDouble(out.path("overallScore").asDouble(0)))
                     .append("\n");
-                sb.append("Verdict: ").append(out.path("verdict").asText("—")).append("\n");
+                sb.append("Verdict: ").append(out.path("verdict").asText(" - ")).append("\n");
                 sb.append(truncate(out.toString(), MAX_EVAL_SNIPPET)).append("\n");
             }, () -> {
                 userJobs.findByIdAndUserId(userJobId, userId).ifPresent(uj -> {
@@ -384,7 +384,7 @@ public class SkillExecutionContextBuilder {
     }
 
     private static String nullSafe(String s) {
-        return s == null || s.isBlank() ? "—" : s;
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     private static String truncate(String s, int max) {

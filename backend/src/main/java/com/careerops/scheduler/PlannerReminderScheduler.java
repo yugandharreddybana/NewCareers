@@ -18,10 +18,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Tasks 28, 29, 30 — Recurring reminder logic.
+ * Tasks 28, 29, 30 - Recurring reminder logic.
  * Runs every 6 hours:
- *   - Notifies about overdue tasks (Task 30)
- *   - Sends email reminders for upcoming deadlines (Tasks 28, 29)
+ * - Notifies about overdue tasks (Task 30)
+ * - Sends email reminders for upcoming deadlines (Tasks 28, 29)
  */
 @Component
 @RequiredArgsConstructor
@@ -33,11 +33,11 @@ public class PlannerReminderScheduler {
     private final NotificationRepository notificationRepo;
     private final EmailService emailService;
 
-    /** Task 30 — Notify overdue tasks every 6 hours */
+    /** Task 30 - Notify overdue tasks every 6 hours */
     @Scheduled(cron = "0 0 */6 * * *", zone = "Europe/Dublin")
     @org.springframework.transaction.annotation.Transactional
     public void notifyOverdueTasks() {
-        // 3.090 — Add jitter
+        // 3.090 - Add jitter
         try { Thread.sleep(new java.util.Random().nextInt(30000)); } 
         catch (InterruptedException e) { Thread.currentThread().interrupt(); }
  
@@ -72,13 +72,13 @@ public class PlannerReminderScheduler {
     }
 
     /** 
-     * Tasks 28, 29 — Email reminders for deadlines within 24 hours.
+     * Tasks 28, 29 - Email reminders for deadlines within 24 hours.
      * This is the CANONICAL and sole source-of-truth scheduler for DeadlineEvent reminders (08:00 Europe/Dublin).
      */
     @Scheduled(cron = "0 0 8 * * *", zone = "Europe/Dublin") // Every day at 08:00
     @org.springframework.transaction.annotation.Transactional
     public void sendDeadlineEmailReminders() {
-        // 3.090 — Add jitter
+        // 3.090 - Add jitter
         try { Thread.sleep(new java.util.Random().nextInt(30000)); } 
         catch (InterruptedException e) { Thread.currentThread().interrupt(); }
  

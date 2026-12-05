@@ -1,4 +1,5 @@
 import type { JobDetail } from '@/types';
+import { sanitizeDashes } from '@/lib/dashSanitize';
 import { preprocessJobDescription } from '@/lib/jobDescriptionFormat';
 import { plainJobDescription } from '@/lib/plainJobDescription';
 
@@ -10,16 +11,28 @@ export type JobPostingMeta = {
 
 const META_VALUE_MAX_LEN = 120;
 
+/** Hyphen or "to" only - never put `-` mid character-class (Range out of order). */
+const SALARY_RANGE_SEP = String.raw`(?:\s*-\s*|\s+to\s+)`;
+
 const NEXT_SECTION =
-  "(?:Hybrid|Remote|On[- ]site|Location|About(?: the)?(?: role| us| company)?|Responsibilities|Requirements|Must have|Nice to have|Tech(?:nology)? stack|Benefits|What you(?:'|')?ll do|What we offer|Key skills|Qualifications|The role|Your role|Job description|Overview)\\s*:";
+  "(?:Hybrid|Remote|On[- ]site|Location|Headquarters|Company Description|Company overview|About(?: the)?(?: role| us| company)?|Responsibilities|Requirements|Must have|Nice to have|Tech(?:nology)? stack|Benefits|What you(?:'|')?ll do|What we offer|Key skills|Qualifications|The role|Your role|Job description|Overview)\\s*:";
 
 const SALARY_LINE = new RegExp(
   `(?:Salary|Compensation|Pay|Remuneration)\\s*:\\s*([^]+?)(?=\\s+${NEXT_SECTION}|$)`,
   'i',
 );
 
-const BARE_EUR_RANGE =
-  /(?:€|EUR)\s*([\d,]+(?:\.\d+)?)(?:\s*k)?\s*(?:[-–—]|to)\s*(?:€|EUR)?\s*([\d,]+(?:\.\d+)?)(?:\s*k)?/i;
+const BARE_EUR_RANGE = new RegExp(
+  String.raw`(?:€|EUR)\s*([\d,]+(?:\.\d+)?)(?:\s*k)?` +
+    SALARY_RANGE_SEP +
+    String.raw`(?:€|EUR)?\s*([\d,]+(?:\.\d+)?)(?:\s*k)?`,
+  'i',
+);
+
+const LOOKS_LIKE_SALARY_AMOUNT = new RegExp(
+  String.raw`\d[\d,]*(?:\s*k)?(?:` + SALARY_RANGE_SEP + String.raw`\d[\d,]*(?:\s*k)?)?`,
+  'i',
+);
 
 const HYBRID_LINE = new RegExp(
   `Hybrid\\s*:\\s*([^]+?)(?=\\s+${NEXT_SECTION}|$)`,
@@ -33,8 +46,6 @@ const ON_SITE_LINE = new RegExp(
   `On[- ]site\\s*:\\s*([^]+?)(?=\\s+${NEXT_SECTION}|$)`,
   'i',
 );
-
-const LOCATION_LINE = /Location\s*:\s*([^]+?)(?=\s+(?:Hybrid|Remote|On[- ]site|Salary|About|Responsibilities|Requirements)\s*:|$)/i;
 
 function capMetaValue(value: string): string {
   const trimmed = value.trim().replace(/\s+/g, ' ');
@@ -63,14 +74,17 @@ function looksLikeSalary(label: string): boolean {
   const trimmed = label.trim();
   if (!trimmed || isVagueSalaryLabel(trimmed)) return false;
   if (/(?:€|EUR|£|GBP|\$|USD)/i.test(trimmed)) return true;
-  return /\d[\d,]*(?:\s*k)?(?:\s*(?:-|–|—|to)\s*\d[\d,]*(?:\s*k)?)?/i.test(trimmed);
+  return LOOKS_LIKE_SALARY_AMOUNT.test(trimmed);
 }
 
-function parseSalaryFromText(text: string): string | undefined {
-  const range = BARE_EUR_RANGE.exec(text);
+function parseSalaryFromText(text: string | null | undefined): string | undefined {
+  if (!text) return undefined;
+  const normalized = sanitizeDashes(text);
+
+  const range = BARE_EUR_RANGE.exec(normalized);
   if (range) return capMetaValue(range[0]);
 
-  const m = SALARY_LINE.exec(text);
+  const m = SALARY_LINE.exec(normalized);
   if (m?.[1]) {
     const snippet = (m[1].split('\n')[0] ?? m[1]).trim();
     const snippetRange = BARE_EUR_RANGE.exec(snippet);
@@ -101,10 +115,16 @@ export function extractJobPostingMeta(job: JobDetail): JobPostingMeta {
   const meta: JobPostingMeta = {};
 
   if (job.salaryMin == null && job.salaryMax == null) {
-    meta.salaryLabel = parseSalaryFromText(plain);
+    const salaryLabel = parseSalaryFromText(plain);
+    if (salaryLabel !== undefined) {
+      meta.salaryLabel = salaryLabel;
+    }
   }
 
-  meta.workArrangement = parseWorkArrangement(plain);
+  const workArrangement = parseWorkArrangement(plain);
+  if (workArrangement !== undefined) {
+    meta.workArrangement = workArrangement;
+  }
 
   if (job.location?.trim()) {
     meta.locationDetail = job.location.trim();
@@ -123,7 +143,7 @@ export function formatSalaryDisplay(
   if (min || max) {
     const symbol = currency === 'EUR' ? '€' : currency === 'GBP' ? '£' : '$';
     const fmt = (n: number) => `${symbol}${Math.round(n / 1000)}k`;
-    if (min && max) return `${fmt(min)} – ${fmt(max)}`;
+    if (min && max) return `${fmt(min)} - ${fmt(max)}`;
     if (min) return `${fmt(min)}+`;
     return `Up to ${fmt(max!)}`;
   }
@@ -139,11 +159,11 @@ export type StripPostingMetaOptions = {
 };
 
 const STRIP_INLINE_SECTION = new RegExp(
-  `(?:^|\\s)(?:Salary|Compensation|Pay|Hybrid|Remote|On[- ]site|Location)\\s*:\\s*[^]+?(?=\\s+${NEXT_SECTION}|$)`,
+  `(?:^|\\s)(?:Salary|Compensation|Pay|Hybrid|Remote|On[- ]site|Location|Headquarters)\\s*:\\s*[^]+?(?=\\s+${NEXT_SECTION}|$)`,
   'gi',
 );
 
-const STRIP_LINE_SECTION = /^(?:Salary|Compensation|Pay|Hybrid|Remote|On[- ]site|Location)\s*:\s*.+$/gim;
+const STRIP_LINE_SECTION = /^(?:Salary|Compensation|Pay|Hybrid|Remote|On[- ]site|Location|Headquarters)\s*:\s*.+$/gim;
 
 function normalizeTitle(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, ' ');

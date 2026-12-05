@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Brain, Edit2, Save, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react';
 import { PageMeta } from '@/components/PageMeta';
-import { PageLoader } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import EmptyState from '@/components/ui/EmptyState';
 import {
   agentMemoryApi,
@@ -18,7 +18,7 @@ const CAT_COLORS: Record<MemoryCategory, string> = {
   preferences: 'bg-purple-100 text-purple-700',
   personal: 'bg-orange-100 text-orange-700',
   goals: 'bg-indigo-100 text-indigo-700',
-  other: 'bg-gray-100 text-gray-600',
+  other: 'bg-surface-container text-on-surface-variant',
 };
 
 const getCategoryColor = (category: string) => CAT_COLORS[(category as MemoryCategory)] ?? CAT_COLORS.other;
@@ -86,8 +86,8 @@ const MemoryRow = ({
   const [value, setValue] = useState(mem.value);
 
   return (
-    <div className={`flex items-start gap-3 py-3 border-b border-gray-100 last:border-0 ${!mem.memoryEnabled ? 'opacity-50' : ''}`}>
-      <button onClick={() => onToggle(mem.id)} className="shrink-0 mt-0.5 text-gray-400 hover:text-indigo-500 transition-colors">
+    <div className={`flex items-start gap-3 py-3 border-b border-outline-variant last:border-0 ${!mem.memoryEnabled ? 'opacity-50' : ''}`}>
+      <button onClick={() => onToggle(mem.id)} className="shrink-0 mt-0.5 text-on-surface-variant hover:text-indigo-500 transition-colors">
         {mem.memoryEnabled ? <ToggleRight size={18} className="text-indigo-500" /> : <ToggleLeft size={18} />}
       </button>
       <div className="flex-1 min-w-0">
@@ -102,23 +102,23 @@ const MemoryRow = ({
             className="w-full px-2.5 py-1.5 border border-indigo-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
           />
         ) : (
-          <p className="text-sm text-gray-900">{mem.value}</p>
+          <p className="text-sm text-on-surface">{mem.value}</p>
         )}
         <div className="flex items-center gap-2 mt-1.5">
           <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full ${getCategoryColor(mem.category)}`}>{mem.category}</span>
-          <span className="text-[10px] text-gray-400">{getSourceLabel(mem.source)}</span>
+          <span className="text-[10px] text-on-surface-variant">{getSourceLabel(mem.source)}</span>
         </div>
       </div>
       <div className="flex items-center gap-1 shrink-0">
         {editing ? (
           <>
             <button aria-label="Save memory" title="Save memory" onClick={() => { onSave(mem.id, value); setEditing(false); }} className="p-1.5 rounded text-emerald-600 hover:bg-emerald-50"><Save size={13} /></button>
-            <button aria-label="Cancel editing" title="Cancel editing" onClick={() => { setValue(mem.value); setEditing(false); }} className="p-1.5 rounded text-gray-400 hover:bg-gray-50"><X size={13} /></button>
+            <button aria-label="Cancel editing" title="Cancel editing" onClick={() => { setValue(mem.value); setEditing(false); }} className="p-1.5 rounded text-on-surface-variant hover:bg-surface-container-low"><X size={13} /></button>
           </>
         ) : (
           <>
-            <button aria-label="Edit memory" title="Edit memory" onClick={() => setEditing(true)} className="p-1.5 rounded text-gray-400 hover:text-indigo-500 hover:bg-indigo-50"><Edit2 size={13} /></button>
-            <button aria-label="Delete memory" title="Delete memory" onClick={() => onDelete(mem.id)} className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50"><Trash2 size={13} /></button>
+            <button aria-label="Edit memory" title="Edit memory" onClick={() => setEditing(true)} className="p-1.5 rounded text-on-surface-variant hover:text-indigo-500 hover:bg-indigo-50"><Edit2 size={13} /></button>
+            <button aria-label="Delete memory" title="Delete memory" onClick={() => onDelete(mem.id)} className="p-1.5 rounded text-on-surface-variant hover:text-red-500 hover:bg-red-50"><Trash2 size={13} /></button>
           </>
         )}
       </div>
@@ -264,7 +264,7 @@ const AgentMemoryPage = () => {
   const categories: (MemoryCategory | 'all')[] = ['all', 'skills', 'experience', 'preferences', 'personal', 'goals', 'other'];
 
   if (loading) {
-    return <PageLoader />;
+    return <AppLoader layout="block" />;
   }
 
   return (
@@ -272,8 +272,8 @@ const AgentMemoryPage = () => {
       <PageMeta title="Agent Memory - NewCareers" />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Agent Memory</h1>
-          <p className="text-sm text-gray-500 mt-1">Facts the AI uses when generating cover letters, outreach messages and evaluations. Toggle to enable or disable each one.</p>
+          <h1 className="text-2xl font-semibold text-on-surface">Agent Memory</h1>
+          <p className="text-sm text-on-surface-variant mt-1">Facts the AI uses when generating cover letters, outreach messages and evaluations. Toggle to enable or disable each one.</p>
         </div>
 
         <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-3">
@@ -295,10 +295,10 @@ const AgentMemoryPage = () => {
             </button>
           </div>
           {searchResults.length > 0 && (
-            <div className="mt-3 bg-white border border-indigo-100 rounded-lg p-3 space-y-2">
-              <p className="text-xs font-semibold text-gray-700">Matched Contexts:</p>
+            <div className="mt-3 bg-surface-container-lowest border border-indigo-100 rounded-lg p-3 space-y-2">
+              <p className="text-xs font-semibold text-on-surface">Matched Contexts:</p>
               {searchResults.map((result, index) => (
-                <div key={index} className="p-2.5 bg-gray-50 border border-gray-100 rounded-lg text-xs text-gray-800">
+                <div key={index} className="p-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-xs text-on-surface">
                   {getSearchResultLabel(result)}
                 </div>
               ))}
@@ -312,7 +312,7 @@ const AgentMemoryPage = () => {
               key={category}
               onClick={() => setFilter(category)}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors capitalize ${
-                filter === category ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                filter === category ? 'bg-indigo-500 text-white' : 'bg-surface-container text-on-surface-variant hover:bg-gray-200'
               }`}
             >
               {category === 'all' ? `All (${memories.length})` : category}
@@ -320,7 +320,7 @@ const AgentMemoryPage = () => {
           ))}
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-4">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
           {visible.length === 0 ? (
             <EmptyState
               icon={<Brain size={28} className="text-slate-300" />}
@@ -340,21 +340,21 @@ const AgentMemoryPage = () => {
           )}
         </div>
 
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
-          <p className="text-xs font-semibold text-gray-700">Add a Memory</p>
+        <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3">
+          <p className="text-xs font-semibold text-on-surface">Add a Memory</p>
           <textarea
             value={newContent}
             onChange={event => setNewContent(event.target.value)}
             rows={2}
             placeholder="e.g. I have 3 years experience leading agile teams..."
-            className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+            className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
           />
           <div className="flex gap-2">
             <select
               value={newCat}
               onChange={event => setNewCat(event.target.value as MemoryCategory)}
               aria-label="Memory category"
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              className="px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
             >
               {(['skills', 'experience', 'preferences', 'personal', 'goals', 'other'] as MemoryCategory[]).map(category => (
                 <option key={category} value={category}>{category}</option>

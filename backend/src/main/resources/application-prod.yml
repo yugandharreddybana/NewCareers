@@ -28,9 +28,6 @@ ratelimit:
 resend:
   dev-mode: false
 
-scraper:
-  auto-start: false
-
 permit:
   ingestion:
     enabled: false

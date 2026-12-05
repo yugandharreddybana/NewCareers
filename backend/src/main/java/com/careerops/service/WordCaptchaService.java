@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /**
  * Server-issued jumbled character CAPTCHA for login (no third-party widget).
- * Challenge answer is embedded only in the SVG image — never returned as JSON fields.
+ * Challenge answer is embedded only in the SVG image - never returned as JSON fields.
  */
 @Service
 public class WordCaptchaService {

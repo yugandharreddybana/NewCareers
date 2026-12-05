@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Batch 3 — Resume Version Controller
+ * Batch 3 - Resume Version Controller
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}
@@ -57,7 +57,7 @@ public class ResumeVersionController {
             @PathVariable UUID id,
             @RequestPart("file") MultipartFile file
     ) throws IOException {
-        scanner.scan(file); // 2.050 — Security: Scan for viruses before processing
+        scanner.scan(file); // 2.050 - Security: Scan for viruses before processing
         return versionService.uploadFile(AuthUtil.currentUserId(), id, file);
     }
 

@@ -2,7 +2,7 @@
  * Canonical signup + login E2E suite (sections A–F).
  *
  * Prerequisites:
- *   - Middleware on :4000 + Java backend reachable
+ *   - Java backend reachable (default http://localhost:8100)
  *   - Vite dev server on :5173 (or E2E_BASE_URL)
  *   - Shared profile: test@newcareer.com / Test@1234
  *
@@ -42,7 +42,7 @@ test.describe('A — Signup UI', () => {
 
   test('SU-01: signup page loads with required fields', async ({ page }) => {
     await page.goto('/signup');
-    await expect(page).toHaveTitle(/CareerOps/i);
+    await expect(page).toHaveTitle(/NewCareers/i);
     await expect(page.getByRole('heading', { name: /sign up/i })).toBeVisible();
     await expect(page.locator('#name')).toBeVisible();
     await expect(page.locator('#email')).toBeVisible();

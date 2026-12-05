@@ -9,7 +9,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * Section 3.3 — Task 33
+ * Section 3.3 - Task 33
  * Maps to careerops.network_contacts
  */
 @Entity

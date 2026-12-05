@@ -43,7 +43,7 @@ public class JobDescriptionEnrichmentService {
 
     /**
      * Fetches and persists a description when missing. Returns the same entity
-     * (possibly updated) — safe to call on every detail request.
+     * (possibly updated) - safe to call on every detail request.
      */
     @Transactional
     public Job enrichIfMissing(Job job) {

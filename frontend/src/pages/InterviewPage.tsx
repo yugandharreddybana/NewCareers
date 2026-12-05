@@ -1,5 +1,5 @@
 /**
- * InterviewPage.tsx — Phase 3.1
+ * InterviewPage.tsx - Phase 3.1
  *
  * Entry point for Interview Command Center.
  * Shows kit generation + mock interview flow for a selected job.
@@ -26,7 +26,7 @@ export default function InterviewPage() {
   if (!userJobId) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <p className="text-gray-500 text-sm">
+        <p className="text-on-surface-variant text-sm">
           Open a job and click the Interview tab to use the Interview Command Center.
         </p>
       </div>
@@ -36,9 +36,9 @@ export default function InterviewPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Interview Command Center</h1>
+        <h1 className="text-2xl font-bold text-on-surface">Interview Command Center</h1>
         {companyName && (
-          <p className="text-gray-500 text-sm mt-1">{companyName} · {roleTitle}</p>
+          <p className="text-on-surface-variant text-sm mt-1">{companyName} · {roleTitle}</p>
         )}
       </div>
 

@@ -30,19 +30,19 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Phase 3.1 — Mock Interview Service
+ * Phase 3.1 - Mock Interview Service
  *
  * Batch 3 update:
- *  - generateInterviewKitAsync() runs the heavy Gemini call in a background
+ * - generateInterviewKitAsync() runs the heavy Gemini call in a background
  *    @Async worker and notifies via NotificationRepository when done.
  *    The controller returns 202 Accepted immediately; client polls or listens
  *    on the SSE notification stream.
- *  - start() and reply() remain synchronous (they are fast DB + light AI calls).
- *  - AiProviderMetricsService is used to record Gemini latency/failures.
+ * - start() and reply() remain synchronous (they are fast DB + light AI calls).
+ * - AiProviderMetricsService is used to record Gemini latency/failures.
  *
  * B2-G4 / B3 controller wiring fix:
- *  - Added DTO-based overloads consumed by MockInterviewController.
- *  - Added in-memory job result cache for async polling.
+ * - Added DTO-based overloads consumed by MockInterviewController.
+ * - Added in-memory job result cache for async polling.
  */
 @Service
 @Slf4j
@@ -100,7 +100,7 @@ public class MockInterviewService {
     /**
      * B2-G4 / B3: Async kit generation via DTO (controller-facing).
      * Stores the result in asyncResultCache when complete.
-     * Returns immediately — the controller responds with 202 Accepted.
+     * Returns immediately - the controller responds with 202 Accepted.
      */
     @Async("skillExecutor")
     public CompletableFuture<InterviewKitResponse> generateInterviewKitAsync(
@@ -122,7 +122,7 @@ public class MockInterviewService {
             pushNotification(userId, request.getUserJobId(), "MOCK_INTERVIEW_KIT_READY",
                     "Your interview kit is ready!",
                     "AI has generated " + questions.size() + " questions.");
-            log.info("[MockInterviewAsync] Kit complete jobId={} — {} questions", jobId, questions.size());
+            log.info("[MockInterviewAsync] Kit complete jobId={} - {} questions", jobId, questions.size());
             return CompletableFuture.completedFuture(response);
         } catch (Exception e) {
             asyncStatusCache.put(jobId, STATUS_FAILED);
@@ -157,7 +157,7 @@ public class MockInterviewService {
 
     /**
      * Batch 3: Generate the interview question kit in the background.
-     * Legacy overload — takes raw parameters instead of a DTO.
+     * Legacy overload - takes raw parameters instead of a DTO.
      */
     @Async("skillExecutor")
     public CompletableFuture<List<InterviewQuestionBank>> generateInterviewKitAsync(
@@ -191,7 +191,7 @@ public class MockInterviewService {
     // ════════════════════════════════════════════════════════════════════════
 
     /**
-     * Synchronous kit generation — used internally and by tests.
+     * Synchronous kit generation - used internally and by tests.
      * Calls Gemini to produce N interview questions with model answers.
      */
     public List<InterviewQuestionBank> generateInterviewKit(
@@ -210,9 +210,9 @@ public class MockInterviewService {
                 Candidate CV summary: %.400s
 
                 For each question provide:
-                - question (the interview question text)
-                - modelAnswer (2-3 sentence ideal answer)
-                - skillArea (one of: TECHNICAL, BEHAVIOURAL, SITUATIONAL, CULTURE_FIT)
+ - question (the interview question text)
+ - modelAnswer (2-3 sentence ideal answer)
+ - skillArea (one of: TECHNICAL, BEHAVIOURAL, SITUATIONAL, CULTURE_FIT)
 
                 Return as a JSON array:
                 [{"question":"","modelAnswer":"","skillArea":""}]
@@ -303,7 +303,7 @@ public class MockInterviewService {
             aiMetrics.recordSuccess("gemini", System.currentTimeMillis() - startMs);
         } catch (Exception e) {
             aiMetrics.recordFailure("gemini");
-            aiResp = "SCORE: 5\nFEEDBACK: Could not score answer — please try again.";
+            aiResp = "SCORE: 5\nFEEDBACK: Could not score answer - please try again.";
         }
 
         BigDecimal score = parseScore(aiResp);

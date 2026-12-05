@@ -1,8 +1,0 @@
-# Core sidecar (company Playwright fetch + health) — enough for local CareerOps
-fastapi>=0.115.0
-uvicorn[standard]>=0.30.0
-python-dotenv>=1.0.0
-playwright>=1.44.0
-
-# Optional LLM scraper endpoints (/scrape, /scrape/jobs):
-#   pip install scrapegraphai

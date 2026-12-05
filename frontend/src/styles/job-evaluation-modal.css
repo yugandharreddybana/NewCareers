@@ -16,8 +16,9 @@
   display: flex;
   flex-direction: column;
   border-radius: 1rem;
-  border: 1px solid var(--color-outline-variant, #e2e8f0);
-  background: var(--color-surface-container-lowest, #fff);
+  border: 1px solid rgb(var(--nc-outline-variant));
+  background: rgb(var(--nc-surface-container-lowest));
+  color: rgb(var(--nc-on-surface));
   box-shadow: 0 24px 48px rgb(15 23 42 / 0.18);
   overflow: hidden;
 }
@@ -25,8 +26,8 @@
 .job-eval-modal__header {
   flex-shrink: 0;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--color-outline-variant, #e2e8f0);
-  background: linear-gradient(180deg, rgb(0 88 190 / 0.06) 0%, transparent 100%);
+  border-bottom: 1px solid rgb(var(--nc-outline-variant));
+  background: linear-gradient(180deg, rgb(var(--nc-primary) / 0.08) 0%, transparent 100%);
 }
 
 .job-eval-modal__body {
@@ -37,8 +38,10 @@
 
 .job-eval-pillar {
   border-radius: 0.75rem;
-  border: 1px solid var(--color-outline-variant, #e2e8f0);
+  border: 1px solid rgb(var(--nc-outline-variant));
   padding: 1rem 1.125rem;
+  background: rgb(var(--nc-surface-container-low));
+  color: rgb(var(--nc-on-surface));
 }
 
 .job-eval-pillar--strong {
@@ -46,14 +49,29 @@
   border-color: rgb(187 247 208);
 }
 
+.dark .job-eval-pillar--strong {
+  background: rgb(2 44 34 / 0.55);
+  border-color: rgb(6 95 70);
+}
+
 .job-eval-pillar--improve {
   background: rgb(255 251 235);
   border-color: rgb(253 230 138);
 }
 
+.dark .job-eval-pillar--improve {
+  background: rgb(69 26 3 / 0.45);
+  border-color: rgb(146 64 14);
+}
+
 .job-eval-pillar--action {
   background: rgb(239 246 255);
   border-color: rgb(191 219 254);
+}
+
+.dark .job-eval-pillar--action {
+  background: rgb(12 35 64 / 0.55);
+  border-color: rgb(30 64 175);
 }
 
 .job-eval-apply-hero {
@@ -81,9 +99,9 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: rgb(0 88 190 / 0.1);
-  color: var(--color-primary, #0058be);
-  border: 1px solid rgb(0 88 190 / 0.2);
+  background: rgb(var(--nc-primary) / 0.12);
+  color: rgb(var(--nc-primary));
+  border: 1px solid rgb(var(--nc-primary) / 0.25);
 }
 
 .job-eval-legacy-badge {
@@ -109,14 +127,14 @@
 }
 
 .job-eval-dimension-table tbody tr:nth-child(even) {
-  background: rgb(248 250 252 / 0.6);
+  background: rgb(var(--nc-surface-container-low) / 0.7);
 }
 
 .job-eval-modal__disclaimer {
   font-size: 0.75rem;
   line-height: 1.5;
-  color: var(--color-secondary, #64748b);
-  border-top: 1px dashed var(--color-outline-variant, #e2e8f0);
+  color: rgb(var(--nc-on-surface-variant));
+  border-top: 1px dashed rgb(var(--nc-outline-variant));
   padding-top: 1rem;
   margin-top: 0.5rem;
 }

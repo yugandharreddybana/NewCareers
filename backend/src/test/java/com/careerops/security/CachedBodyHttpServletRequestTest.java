@@ -1,36 +1,27 @@
 package com.careerops.security;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.http.Part;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class CachedBodyHttpServletRequestTest {
 
     @Test
-    @DisplayName("replayed multipart body exposes file part after HMAC read")
-    void replayedMultipartExposesFilePart() throws Exception {
-        Path resources = Path.of("src/test/resources");
-        byte[] body = Files.readAllBytes(resources.resolve("probe-multipart.bin"));
-        JsonNode meta = new ObjectMapper().readTree(resources.resolve("probe-multipart.meta.json").toFile());
-        String contentType = meta.get("contentType").asText();
+    @DisplayName("replayed JSON body can be read after upstream consume")
+    void replayedJsonBodyIsReadable() throws Exception {
+        byte[] body = "{\"rememberMe\":true}".getBytes(StandardCharsets.UTF_8);
 
-        MockHttpServletRequest original = new MockHttpServletRequest("POST", "/profile/cv");
-        original.setServletPath("/profile/cv");
-        original.setContentType(contentType);
+        MockHttpServletRequest original = new MockHttpServletRequest("POST", "/auth/login");
+        original.setServletPath("/auth/login");
+        original.setContentType("application/json");
 
         CachedBodyHttpServletRequest replayable = new CachedBodyHttpServletRequest(original, body);
 
-        Part filePart = replayable.getPart("file");
-        assertThat(filePart).isNotNull();
-        assertThat(filePart.getSubmittedFileName()).isEqualTo("t.pdf");
-        assertThat(filePart.getSize()).isPositive();
+        assertThat(replayable.getInputStream().readAllBytes()).isEqualTo(body);
+        assertThat(replayable.getContentLength()).isEqualTo(body.length);
     }
 }

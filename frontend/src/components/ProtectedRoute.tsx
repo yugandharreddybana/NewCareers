@@ -1,9 +1,9 @@
 /**
- * ProtectedRoute.tsx — auth guards for the React Router tree.
+ * ProtectedRoute.tsx - auth guards for the React Router tree.
  *
- * ProtectedRoute — requires a valid session; unauthenticated users go to /login.
- * GuestRoute       — login/signup only; authenticated users are sent to the app.
- * AdminRoute       — requires ADMIN role.
+ * ProtectedRoute - requires a valid session; unauthenticated users go to /login.
+ * GuestRoute - login/signup only; authenticated users are sent to the app.
+ * AdminRoute - requires ADMIN role.
  */
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
@@ -14,7 +14,7 @@ import { LOGIN_SESSION_EXPIRED_PATH } from '@/lib/publicRoutes';
 import { hasPendingSignup } from '@/lib/pendingSignup';
 import { readWelcomePendingFlag } from '@/components/dashboard/CareersHomeDashboard';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { PageLoader } from '@/components/LoadingSpinner';
+import { PageLoader } from '@/components/ui/AppLoader';
 const PUBLIC_AUTH_PATHS = new Set([
   '/login',
   '/signup',
@@ -79,7 +79,7 @@ export function ProtectedRoute() {
     );
   }
 
-  // Onboarding gate — exempt /onboarding (loop) and billing paths (upgrade during setup).
+  // Onboarding gate - exempt /onboarding (loop) and billing paths (upgrade during setup).
   if (
     !user.onboarded
     && location.pathname !== '/onboarding'
@@ -96,7 +96,7 @@ export function ProtectedRoute() {
 }
 
 /**
- * GuestRoute — for login, signup, and password-reset pages only.
+ * GuestRoute - for login, signup, and password-reset pages only.
  * Logged-in users are redirected into the app.
  */
 export function GuestRoute() {
@@ -119,7 +119,7 @@ export function GuestRoute() {
 }
 
 /**
- * OnboardingRoute — profile setup before or after account exists.
+ * OnboardingRoute - profile setup before or after account exists.
  * Guests may enter when they have deferred signup credentials; signed-in users
  * who are not onboarded may continue; everyone else is redirected.
  */
@@ -153,8 +153,8 @@ export function OnboardingRoute() {
 }
 
 /**
- * AdminRoute — UX-only guard; requires `user.role === 'ADMIN'`.
- * Backend admin endpoints enforce {@code @PreAuthorize} / middleware role checks (M-19).
+ * AdminRoute - UX-only guard; requires `user.role === 'ADMIN'`.
+ * Backend admin endpoints enforce {@code @PreAuthorize} (M-19).
  * Non-admin authenticated users are redirected to /dashboard with a toast.
  */
 export function AdminRoute() {

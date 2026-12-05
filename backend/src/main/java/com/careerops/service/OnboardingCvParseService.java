@@ -69,7 +69,7 @@ public class OnboardingCvParseService {
     @Value("${onboarding.cv.ai-parse.enabled:true}")
     private boolean aiParseEnabled;
 
-    /** When false, skip regex parsing and regex fallback — AI-only for local testing. */
+    /** When false, skip regex parsing and regex fallback - AI-only for local testing. */
     @Value("${onboarding.cv.regex.enabled:true}")
     private boolean regexEnabled;
 
@@ -357,10 +357,17 @@ public class OnboardingCvParseService {
         }
         for (String raw : summaryBody.split("\\r?\\n")) {
             String line = raw.strip().replaceFirst("^#+\\s*", "");
-            if (line.isBlank() || line.length() > 120) {
+            if (line.isBlank() || line.length() > 160) {
                 continue;
             }
             if (line.matches("(?i).*(email|phone|linkedin|github|@).*")) {
+                continue;
+            }
+            // Skip mid-sentence wrap fragments ("that create real value…").
+            if (Character.isLowerCase(line.charAt(0))) {
+                continue;
+            }
+            if (line.matches("(?i)^(that|and|with|to|for|of|in|on|as|or|the)\\b.*")) {
                 continue;
             }
             return line;

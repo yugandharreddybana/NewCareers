@@ -59,7 +59,7 @@ public class ScraperResilienceConfig {
     @Value("${scraper.resilience.rate-limit-timeout-ms:5000}")
     private long rateLimitTimeoutMs;
 
-    /** Shared per-domain semaphore rate limiter — one instance used by all wrappers. */
+    /** Shared per-domain semaphore rate limiter - one instance used by all wrappers. */
     @Bean
     public SourceRateLimiter sourceRateLimiter() {
         return new SourceRateLimiter(maxConcurrentPerDomain, rateLimitTimeoutMs);
@@ -84,7 +84,7 @@ public class ScraperResilienceConfig {
                 .map(raw -> {
                     ScraperCircuitBreaker cb = new ScraperCircuitBreaker(
                             raw.name(), failureThreshold, openDurationMs, successThreshold);
-                    log.info("[ResilienceConfig] Wrapping '{}' — failThreshold={} openDurationMs={}",
+                    log.info("[ResilienceConfig] Wrapping '{}' - failThreshold={} openDurationMs={}",
                             raw.name(), failureThreshold, openDurationMs);
                     return (JobSource) new ResilientJobSource(
                             raw, cb, sourceRateLimiter, healthRegistry);

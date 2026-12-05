@@ -1,19 +1,19 @@
 /**
- * VirtualJobFeed.tsx — Batch 5 (production-hardened)
+ * VirtualJobFeed.tsx - Batch 5 (production-hardened)
  *
  * Renders a large job list using react-window's VariableSizeList so only
  * ~10 visible cards are in the DOM at any time.
  *
  * Production fixes over initial Batch 5 commit:
- *   F1 – forwardRef now exposes a stable handle { scrollToItem } instead of
+ *   F1 - forwardRef now exposes a stable handle { scrollToItem } instead of
  *        the raw VariableSizeList ref, so parent pages are not coupled to
  *        react-window internals.
- *   F2 – handleScroll is no longer O(n) per event; it uses a cumulative
+ *   F2 - handleScroll is no longer O(n) per event; it uses a cumulative
  *        height estimate (constant per event) via itemSize.
- *   F3 – itemData is stabilised with useMemo so Row never re-renders due to
+ *   F3 - itemData is stabilised with useMemo so Row never re-renders due to
  *        a new object reference on each parent render.
- *   F4 – overscanCount raised to 5 for smoother fast-scroll on slow devices.
- *   F5 – Accessible role="feed" + aria-label on the outer div.
+ *   F4 - overscanCount raised to 5 for smoother fast-scroll on slow devices.
+ *   F5 - Accessible role="feed" + aria-label on the outer div.
  */
 import {
   forwardRef,
@@ -29,7 +29,7 @@ import { VariableSizeList, type ListChildComponentProps } from 'react-window';
 const DEFAULT_ITEM_HEIGHT = 240; // realistic card height (matches CSS)
 const PREFETCH_THRESHOLD  = 3;
 
-// Public handle exposed via forwardRef — parents import this type.
+// Public handle exposed via forwardRef - parents import this type.
 export type VirtualJobFeedHandle = {
   scrollToItem: (index: number, align?: 'auto' | 'start' | 'center' | 'end') => void;
 };
@@ -91,7 +91,7 @@ function VirtualJobFeedInner<T extends VirtualJobFeedItem>(
   const listRef = useRef<VariableSizeList>(null);
   const lastPrefetchTriggerRef = useRef(-1);
 
-  // F1 – expose a stable public handle, not the raw react-window ref
+  // F1 - expose a stable public handle, not the raw react-window ref
   useImperativeHandle(
     ref,
     () => ({
@@ -107,7 +107,7 @@ function VirtualJobFeedInner<T extends VirtualJobFeedItem>(
     [getItemHeight],
   );
 
-  // F2 – O(1) per scroll event: estimate visible bottom by dividing scroll
+  // F2 - O(1) per scroll event: estimate visible bottom by dividing scroll
   //      offset + container height by the average (default) item height.
   const handleScroll = useCallback(
     ({ scrollOffset }: { scrollOffset: number }) => {
@@ -126,7 +126,7 @@ function VirtualJobFeedInner<T extends VirtualJobFeedItem>(
     [jobs.length, height, onNearBottom],
   );
 
-  // F3 – stable itemData reference so Row doesn't re-render unnecessarily
+  // F3 - stable itemData reference so Row doesn't re-render unnecessarily
   const itemData = useMemo<RowData<T>>(
     () => ({ jobs, renderCard }),
     [jobs, renderCard],

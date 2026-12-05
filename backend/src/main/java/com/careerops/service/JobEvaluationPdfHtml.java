@@ -207,7 +207,7 @@ final class JobEvaluationPdfHtml {
         html.append("</div>");
 
         if (hasAnySection(sections)) {
-            html.append("<h2 class=\"full-title\">Full analysis (A–F)</h2>");
+            html.append("<h2 class=\"full-title\">Full analysis (A-F)</h2>");
             appendFullSection(html, "A. Executive summary", sections.executiveSummary());
             appendFullSection(html, "B. Background match", sections.backgroundMatch());
             appendFullSection(html, "C. Positioning strategy", sections.positioningStrategy());
@@ -253,9 +253,9 @@ final class JobEvaluationPdfHtml {
             return "Meets CareerOps apply threshold (4.0/5).";
         }
         if (applyScore >= 3.0) {
-            return "Stretch role — improve gaps before applying.";
+            return "Stretch role - improve gaps before applying.";
         }
-        return "Below apply threshold — consider skipping.";
+        return "Below apply threshold - consider skipping.";
     }
 
     private static String applyGateClass(Double applyScore) {
@@ -275,11 +275,11 @@ final class JobEvaluationPdfHtml {
             if (d == null || d.key() == null) continue;
             html.append("<tr><td>").append(esc(d.label() != null ? d.label() : formatDimensionLabel(d.key())))
                 .append("</td><td>")
-                .append(d.score() != null ? String.format(Locale.ROOT, "%.1f", d.score()) : "—")
+                .append(d.score() != null ? String.format(Locale.ROOT, "%.1f", d.score()) : "-")
                 .append("</td><td>")
-                .append(d.weight() != null ? String.format(Locale.ROOT, "%.0f%%", d.weight() * 100) : "—")
+                .append(d.weight() != null ? String.format(Locale.ROOT, "%.0f%%", d.weight() * 100) : "-")
                 .append("</td><td>")
-                .append(d.reason() != null ? escMultiline(d.reason()) : "—")
+                .append(d.reason() != null ? escMultiline(d.reason()) : "-")
                 .append("</td></tr>");
         }
         html.append("</tbody></table>");
@@ -297,7 +297,7 @@ final class JobEvaluationPdfHtml {
     }
 
     private static String formatScore(Double value) {
-        if (value == null) return "—";
+        if (value == null) return "-";
         if (Math.rint(value) == value) {
             return String.valueOf(value.intValue());
         }

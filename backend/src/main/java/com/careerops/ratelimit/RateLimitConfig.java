@@ -7,11 +7,11 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Duration;
 
 /**
- * Task 132 — defines the shared Bandwidth policy used by RateLimitFilter.
+ * Task 132 - defines the shared Bandwidth policy used by RateLimitFilter.
  *
  * Policy:
- *   - 60 tokens per 1-minute window (greedy refill — one token every second)
- *   - Initial burst of 120 tokens to absorb SPA page loads and post-refresh
+ * - 60 tokens per 1-minute window (greedy refill - one token every second)
+ * - Initial burst of 120 tokens to absorb SPA page loads and post-refresh
  *     request replays without false 429s on bootstrap reads
  *
  * Why greedy over classic?

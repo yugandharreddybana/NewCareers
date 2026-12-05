@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { JobDescriptionView } from '@/components/job-detail/JobDescriptionView';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { sourceLabel } from '@/lib/jobSource';
 import { extractJobPostingMeta, formatSalaryDisplay } from '@/lib/jobPostingMeta';
 import { hasUsableJobDescription, plainJobDescription } from '@/lib/plainJobDescription';
@@ -87,12 +88,14 @@ export function JobDescriptionSection({ job, profile, onDescriptionLoaded }: Pro
               onClick={() => void loadDescription()}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant text-primary font-label-md hover:bg-surface-container-high transition-colors disabled:opacity-60"
             >
-              <span
-                className={`material-symbols-outlined text-[20px]${loading ? ' animate-spin' : ''}`}
-              >
-                {loading ? 'progress_activity' : 'refresh'}
-              </span>
-              {loading ? 'Loading…' : looksTruncated ? 'Load full description' : 'Load job description'}
+              {loading ? (
+                <AppLoader layout="inline" size="sm" label="Loading…" />
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-[20px]">refresh</span>
+                  {looksTruncated ? 'Load full description' : 'Load job description'}
+                </>
+              )}
             </button>
             {job.sourceUrl && (
               <a

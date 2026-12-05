@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Phase 3.1 — Interview Coach Service
+ * Phase 3.1 - Interview Coach Service
  *
  * Generates company-specific and role-specific interview kits using Gemini AI.
  * Each kit is a set of questions with model answers stored in interview_question_bank.
@@ -104,7 +104,7 @@ public class InterviewCoachService {
 
             Return exactly 10 interview questions as a numbered list in this format:
             Q: [question text]
-            A: [model answer — 3 to 5 sentences, specific and achievement-focused]
+            A: [model answer - 3 to 5 sentences, specific and achievement-focused]
             SKILL: [one of: behavioural, technical, situational, motivational, culture]
 
             Cover: 3 behavioural, 3 technical, 2 situational, 1 motivational, 1 culture-fit question.

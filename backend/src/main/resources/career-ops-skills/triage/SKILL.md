@@ -10,6 +10,10 @@ allowed-tools:
   - WebFetch
 ---
 
+
+## Punctuation constraint
+Never use em dashes (Unicode U+2014) or en dashes (Unicode U+2013) anywhere in your response. Use standard commas, periods, parentheses, colons, or standard hyphens (`-`) instead.
+
 # Triage Pipeline
 
 Quick-score scan results to find the best candidates for full evaluation.

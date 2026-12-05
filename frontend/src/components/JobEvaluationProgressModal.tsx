@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { EvaluationProgress } from '../hooks/useJobEvaluationProgress';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -16,9 +17,9 @@ interface Props {
  * Full-screen overlay shown after "Complete Profile" is clicked.
  *
  * Displays:
- *   - Per-source cards (IrishJobs, LinkedIn, Indeed, etc.) showing found job counts
- *   - An overall progress bar as jobs are evaluated against the user's profile
- *   - A completion message with auto-redirect indication
+ * - Per-source cards (IrishJobs, LinkedIn, Indeed, etc.) showing found job counts
+ * - An overall progress bar as jobs are evaluated against the user's profile
+ * - A completion message with auto-redirect indication
  *
  * The modal cannot be dismissed during evaluation (intentional UX).
  * On error, a close button and retry message are shown.
@@ -33,7 +34,7 @@ export const JobEvaluationProgressModal: React.FC<Props> = ({
   const isEvaluating = progress.status === 'evaluating';
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl p-8 max-w-lg w-full mx-4 border border-gray-200 dark:border-gray-700">
+      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl p-8 max-w-lg w-full mx-4 border border-outline-variant">
 
         {/* ── Header ── */}
         <div className="mb-6 text-center">
@@ -44,7 +45,7 @@ export const JobEvaluationProgressModal: React.FC<Props> = ({
           ) : (
             <div className="text-4xl mb-2 animate-pulse">🔍</div>
           )}
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <h2 className="text-xl font-semibold text-on-surface">
             {isComplete
               ? 'Jobs Ready!'
               : isError
@@ -66,7 +67,7 @@ export const JobEvaluationProgressModal: React.FC<Props> = ({
                   ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
                   : src.status === 'scanning'
                   ? 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800'
-                  : 'bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
+                  : 'bg-surface-container-low border border-outline-variant'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -80,10 +81,7 @@ export const JobEvaluationProgressModal: React.FC<Props> = ({
                   <span className="text-xs text-gray-400">Waiting…</span>
                 )}
                 {src.status === 'scanning' && (
-                  <>
-                    <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-xs text-blue-600 dark:text-blue-400">Scanning…</span>
-                  </>
+                  <AppLoader layout="inline" size="sm" label="Scanning…" className="text-blue-600 dark:text-blue-400" />
                 )}
                 {src.status === 'done' && (
                   <>
@@ -137,7 +135,7 @@ export const JobEvaluationProgressModal: React.FC<Props> = ({
               {progress.errorMessage ?? 'Connection lost. Your jobs may still be processing.'}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              You can check your dashboard — jobs found so far will appear there.
+              You can check your dashboard - jobs found so far will appear there.
             </p>
             {onClose && (
               <button

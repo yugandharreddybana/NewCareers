@@ -10,9 +10,10 @@ interface MarketingNavProps {
 }
 
 const linkBase =
-  'font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors hover:bg-surface-variant/50 transition-all duration-200 px-3 py-2 rounded-md';
+  'font-body-md text-[14px] leading-5 text-[var(--home-secondary,#5e554a)] hover:text-[var(--home-ink,#1f1b16)] transition-colors duration-150 px-3 py-2 rounded-lg';
 
-const linkActive = 'font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1';
+const linkActive =
+  'font-body-md text-[14px] leading-5 text-[var(--home-ink,#1f1b16)] font-medium border-b-2 border-[var(--home-accent,#00685f)] pb-1';
 
 export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
   const { user, signOut, loading } = useAuth();
@@ -27,9 +28,9 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
     href?: string;
   }> = [
     { key: 'features', label: 'Features', to: '/#features' },
-    { key: 'pricing', label: 'Pricing', to: '/pricing' },
+    { key: 'pricing', label: 'Pricing', to: '/billing' },
     { key: 'howItWorks', label: 'How It Works', to: '/#features' },
-    { key: 'blog', label: 'Blog', href: '#' },
+    { key: 'blog', label: 'Blog', to: '/help' },
   ];
 
   const linkClass = (key: string) =>
@@ -39,20 +40,18 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
   const appEntryLabel = user?.onboarded ? 'Dashboard' : 'Continue setup';
 
   const authActions = loading ? (
-    <span className="hidden md:inline font-label-md text-label-md text-on-surface-variant px-4 py-2">
-      …
-    </span>
+    <span className="hidden md:inline text-[14px] text-[var(--home-muted,#7b7266)] px-4 py-2">…</span>
   ) : user ? (
     <>
       <Link
-        className="hidden md:inline-flex font-label-md text-label-md text-on-surface hover:bg-surface-variant/50 transition-all duration-200 px-4 py-2 rounded-md border border-outline-variant"
+        className="hidden md:inline-flex items-center h-9 text-[14px] font-medium text-[var(--home-ink,#1f1b16)] hover:bg-[var(--home-raised,#efe9df)] transition-colors duration-150 px-4 rounded-lg border border-[color:var(--home-hairline,rgba(31,27,22,0.08))]"
         to={appEntryHref}
       >
         {appEntryLabel}
       </Link>
       <button
         type="button"
-        className="hidden md:inline-flex font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors px-3 py-2"
+        className="hidden md:inline-flex text-[14px] text-[var(--home-secondary,#5e554a)] hover:text-[var(--home-ink,#1f1b16)] transition-colors duration-150 px-3 py-2"
         onClick={() => void signOut()}
       >
         Log out
@@ -61,25 +60,25 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
   ) : (
     <>
       <Link
-        className="hidden md:inline-flex font-label-md text-label-md text-on-surface hover:bg-surface-variant/50 transition-all duration-200 px-4 py-2 rounded-md border border-outline-variant"
+        className="inline-flex items-center h-9 text-[14px] font-medium bg-[var(--home-accent,#00685f)] text-white px-4 rounded-lg transition-colors duration-150 hover:bg-[var(--home-accent-ink,#005049)]"
         to="/login"
       >
-        Log In
+        Log in
       </Link>
       <Link
-        className="font-label-md text-label-md bg-primary text-on-primary px-4 py-2 rounded-md btn-glow transition-all duration-200 shadow-sm"
+        className="inline-flex items-center h-9 text-[14px] font-medium bg-[var(--home-accent,#00685f)] text-white px-4 rounded-lg transition-colors duration-150 hover:bg-[var(--home-accent-ink,#005049)]"
         to="/get-started"
       >
-        Start Free
+        Start free
       </Link>
     </>
   );
 
   return (
-    <div className="fixed top-[var(--status-banner-height,0px)] w-full z-50 flex flex-col bg-surface/80 backdrop-blur-xl border-b border-outline-variant/30 shadow-sm transition-[top] duration-200">
-      <nav className="flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20 max-w-container-max mx-auto w-full">
+    <div className="fixed top-[var(--status-banner-height,0px)] w-full z-50 flex flex-col bg-[color:var(--home-bg,#f7f4ee)]/90 backdrop-blur-md border-b border-[color:var(--home-hairline,rgba(31,27,22,0.08))] transition-[top] duration-200">
+      <nav className="flex justify-between items-center px-6 md:px-12 h-16 max-w-container-max mx-auto w-full">
         <Link
-          className="font-headline-md text-headline-md font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent"
+          className="text-[17px] leading-none font-medium tracking-tight text-[var(--home-ink,#1f1b16)]"
           to="/"
         >
           {BRAND_NAME}
@@ -107,7 +106,7 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
           {authActions}
           <button
             type="button"
-            className="md:hidden text-on-surface p-2 rounded hover:bg-surface-container transition-colors"
+            className="md:hidden text-[var(--home-ink,#1f1b16)] p-2 rounded-lg hover:bg-[var(--home-raised,#efe9df)] transition-colors"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
@@ -118,13 +117,13 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
       </nav>
 
       {mobileMenuOpen && (
-        <div className="md:hidden w-full border-t border-outline-variant/30 bg-surface/95 backdrop-blur-xl py-4 px-margin-mobile shadow-lg">
-          <div className="max-w-container-max mx-auto flex flex-col gap-4">
+        <div className="md:hidden w-full border-t border-[color:var(--home-hairline,rgba(31,27,22,0.08))] bg-[color:var(--home-bg,#f7f4ee)] py-4 px-6">
+          <div className="max-w-container-max mx-auto flex flex-col gap-3">
             {navItems.map((item) =>
               item.to ? (
                 <Link
                   key={item.label}
-                  className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors"
+                  className="text-[14px] text-[var(--home-secondary,#5e554a)] hover:text-[var(--home-ink,#1f1b16)] transition-colors"
                   to={item.to}
                   onClick={closeMobile}
                 >
@@ -133,7 +132,7 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
               ) : (
                 <a
                   key={item.label}
-                  className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors"
+                  className="text-[14px] text-[var(--home-secondary,#5e554a)] hover:text-[var(--home-ink,#1f1b16)] transition-colors"
                   href={item.href}
                   onClick={closeMobile}
                 >
@@ -141,11 +140,11 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
                 </a>
               ),
             )}
-            <hr className="border-outline-variant/30" />
-            {loading ? null : user ? (
+            <hr className="border-[color:var(--home-hairline,rgba(31,27,22,0.08))]" />
+            {loading || !user ? null : (
               <>
                 <Link
-                  className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors"
+                  className="text-[14px] text-[var(--home-secondary,#5e554a)] hover:text-[var(--home-ink,#1f1b16)] transition-colors"
                   to={appEntryHref}
                   onClick={closeMobile}
                 >
@@ -153,7 +152,7 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
                 </Link>
                 <button
                   type="button"
-                  className="font-label-md text-label-md text-left text-on-surface-variant hover:text-primary transition-colors"
+                  className="text-[14px] text-left text-[var(--home-secondary,#5e554a)] hover:text-[var(--home-ink,#1f1b16)] transition-colors"
                   onClick={() => {
                     closeMobile();
                     void signOut();
@@ -162,14 +161,6 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
                   Log out
                 </button>
               </>
-            ) : (
-              <Link
-                className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors"
-                to="/login"
-                onClick={closeMobile}
-              >
-                Log In
-              </Link>
             )}
           </div>
         </div>

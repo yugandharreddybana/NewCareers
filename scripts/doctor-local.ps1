@@ -27,30 +27,12 @@ if (-not (Get-Command mvn -ErrorAction SilentlyContinue)) {
   Bad "Maven (mvn) not on PATH."
 } else { Ok "Maven present" }
 
-# Node (middleware/frontend)
+# Node (frontend)
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  Warn "Node not on PATH (needed for middleware/frontend)."
+  Warn "Node not on PATH (needed for the frontend)."
 } else {
   $nv = (node -v)
   Ok "Node $nv"
-}
-
-# middleware .env
-$mw = Join-Path $Root "middleware\.env"
-if (-not (Test-Path $mw)) {
-  Bad "middleware/.env missing. Run: .\scripts\bootstrap-local.ps1"
-} else {
-  $raw = Get-Content $mw -Raw
-  if ($raw -notmatch 'JAVA_BACKEND_URL=http://localhost:8100') {
-    Bad "middleware/.env JAVA_BACKEND_URL must be http://localhost:8100 for H2 local (not :8080)."
-  } else { Ok "middleware JAVA_BACKEND_URL=:8100" }
-  if ($raw -match '(?m)^APP_INTERNAL_SECRET=\s*$') {
-    Bad "middleware/.env APP_INTERNAL_SECRET is blank. Run bootstrap or set the test secret from .env.example."
-  } elseif ($raw -match 'APP_INTERNAL_SECRET=test-internal-trust-secret-minimum-32-characters-long') {
-    Ok "middleware APP_INTERNAL_SECRET matches test default"
-  } else {
-    Warn "middleware APP_INTERNAL_SECRET is set but may not match Java test default."
-  }
 }
 
 # Port 8100
@@ -72,22 +54,22 @@ if (Test-Path $lock) {
   Warn "H2 lock file exists ($lock). If backend won't start, stop other Java processes or delete the lock after stopping Java."
 }
 
-# Root .env blank secret trap
-$rootEnv = Join-Path $Root ".env"
-if (Test-Path $rootEnv) {
+# backend/.env blank secret trap
+$backendEnv = Join-Path $Root "backend\.env"
+if (Test-Path $backendEnv) {
   $blank = @()
-  Get-Content $rootEnv | ForEach-Object {
+  Get-Content $backendEnv | ForEach-Object {
     if ($_ -match '^\s*(APP_INTERNAL_SECRET|APP_MASTER_KEK|JWT_PRIVATE_KEY_PEM|JWT_PUBLIC_KEY_PEM)=\s*$') {
       $blank += $Matches[1]
     }
   }
   if ($blank.Count -gt 0) {
-    Warn ("Root .env has blank: " + ($blank -join ", ") + " - OK for test profile (defaults fill in). Do NOT set SPRING_PROFILES_ACTIVE=dev without real values.")
+    Warn ("backend/.env has blank: " + ($blank -join ", ") + " - OK for test profile (defaults fill in). Do NOT set SPRING_PROFILES_ACTIVE=dev without real values.")
   } else {
-    Ok "Root .env present"
+    Ok "backend/.env present"
   }
 } else {
-  Ok "No root .env (fine for H2 test profile)"
+  Ok "No backend/.env (fine for H2 test profile)"
 }
 
 Write-Host ""

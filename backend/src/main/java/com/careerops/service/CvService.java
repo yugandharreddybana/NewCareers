@@ -27,10 +27,10 @@ import java.util.UUID;
 /**
  * CV Service
  *
- * upload()  : replace user's CV — deletes any prior CV rows/storage, then stores the new file
+ * upload()  : replace user's CV - deletes any prior CV rows/storage, then stores the new file
  * history() : list all CVs for a user, newest first
  * delete()  : remove from DB + Supabase bucket; auto-promote next
- * activate(): switch active CV — evicts AI eval cache so stale scores are purged
+ * activate(): switch active CV - evicts AI eval cache so stale scores are purged
  * downloadUrl() : 10-min signed URL from Supabase
  * activeCvText() : parsed text of the active CV (used by AI skills)
  *
@@ -134,7 +134,7 @@ public class CvService {
             storage.upload(bucket, path, fileBytes, file.getContentType(), userId);
         } else {
             path = LOCAL_DEV_PREFIX + path;
-            log.warn("Supabase not configured — stored parsed CV text only (path={}). "
+            log.warn("Supabase not configured - stored parsed CV text only (path={}). "
                    + "Set SUPABASE_URL and SUPABASE_SERVICE_KEY for file downloads.", path);
         }
 
@@ -222,7 +222,7 @@ public class CvService {
     }
 
     /**
-     * GDPR erasure — remove all CV rows for a user and their Supabase objects.
+     * GDPR erasure - remove all CV rows for a user and their Supabase objects.
      */
     @Transactional(timeout = 30)
     public void deleteAllForUser(UUID userId) {
@@ -262,7 +262,7 @@ public class CvService {
                     next.setIsActive(true);
                     repo.save(next);
                 });
-            // B1-G1: deleting active CV causes implicit switch — evict stale scores
+            // B1-G1: deleting active CV causes implicit switch - evict stale scores
             aiEvalCache.evictAllForUser(userId);
             log.info("AI eval cache evicted for userId={} after active CV delete", userId);
         }

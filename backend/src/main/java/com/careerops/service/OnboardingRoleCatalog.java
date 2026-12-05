@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Canonical onboarding role chips — kept in sync with frontend {@code SUGGESTED_ROLES}.
+ * Canonical onboarding role chips - kept in sync with frontend {@code SUGGESTED_ROLES}.
  */
 public final class OnboardingRoleCatalog {
 

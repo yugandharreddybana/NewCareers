@@ -1,12 +1,12 @@
 /**
- * tokenStore.ts — single source of truth for access tokens.
+ * tokenStore.ts - single source of truth for access tokens.
  *
  * Security model:
- *   - Access token  → in-memory only (zero persistence ⇒ zero XSS surface).
- *   - Refresh token → HttpOnly `co_refresh` cookie only (never sessionStorage).
+ * - Access token  → in-memory only (zero persistence ⇒ zero XSS surface).
+ * - Refresh token → HttpOnly `co_refresh` cookie only (never sessionStorage).
  *
  * On tab refresh the axios interceptor calls /auth/refresh with credentials;
- * middleware reads the HttpOnly refresh cookie and rotates tokens.
+ * The Java API reads the HttpOnly refresh cookie and rotates tokens.
  */
 
 const REFRESH_VIA_COOKIE_KEY = 'co_refresh_cookie_v2';
@@ -94,7 +94,7 @@ export const tokenStore = {
 
   usesCookieRefresh(): boolean { return refreshViaCookie; },
 
-  /** After login / signup / silent refresh — access in memory, refresh in cookie. */
+  /** After login / signup / silent refresh - access in memory, refresh in cookie. */
   set(access: string, _refresh?: string): void {
     ensureLegacyEvicted();
     this.setAccessOnly(access);

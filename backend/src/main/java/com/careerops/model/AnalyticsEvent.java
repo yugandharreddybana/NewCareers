@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Section 5 — Task 44
+ * Section 5 - Task 44
  * JPA entity for the analytics_events table.
  * Stores user activity events (skill_run_complete, job_viewed, application_submitted, etc.)
  * with flexible JSONB metadata for per-event context.

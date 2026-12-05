@@ -28,7 +28,7 @@ public class InternalHmacSigner {
         this.secretBytes = secret.getBytes(StandardCharsets.UTF_8);
     }
 
-    /** Test-only factory — not a Spring bean constructor. */
+    /** Test-only factory - not a Spring bean constructor. */
     static InternalHmacSigner forTest(byte[] secretBytes) {
         if (secretBytes == null || secretBytes.length < 32) {
             throw new IllegalArgumentException("HMAC secret must be at least 32 bytes");
@@ -54,7 +54,7 @@ public class InternalHmacSigner {
         return MessageDigest.isEqual(expectedBytes, actualBytes);
     }
 
-    /** Pre-fix UTF-8 body decoding — debug only to detect stale verification behavior. */
+    /** Pre-fix UTF-8 body decoding - debug only to detect stale verification behavior. */
     boolean verifyLegacyUtf8Body(long timestampMs, String method, String path, byte[] body, String signatureHex) {
         if (signatureHex == null || signatureHex.isBlank()) {
             return false;

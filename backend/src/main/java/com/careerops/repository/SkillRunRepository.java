@@ -40,7 +40,7 @@ public interface SkillRunRepository extends JpaRepository<SkillRun, UUID> {
             @Param("now") Instant now);
 
     /**
-     * Get most recent run regardless of expiry — used for display on reload.
+     * Get most recent run regardless of expiry - used for display on reload.
      */
     Optional<SkillRun> findFirstByUserIdAndUserJobIdAndSkillOrderByCreatedAtDesc(
             UUID userId, UUID userJobId, String skill);
@@ -51,7 +51,7 @@ public interface SkillRunRepository extends JpaRepository<SkillRun, UUID> {
             UUID userId, UUID userJobId, String skill, Pageable pageable);
 
     /**
-     * Get all runs for a job — used for run-all status + PDF generation.
+     * Get all runs for a job - used for run-all status + PDF generation.
      */
     List<SkillRun> findAllByUserIdOrderByCreatedAtDesc(UUID userId);
 
@@ -115,7 +115,7 @@ public interface SkillRunRepository extends JpaRepository<SkillRun, UUID> {
             @Param("cutoff") Instant cutoff);
 
     /**
-     * GDPR Art. 5(1)(e): global retention cap — purge skill outputs older than cutoff (all users).
+     * GDPR Art. 5(1)(e): global retention cap - purge skill outputs older than cutoff (all users).
      */
     @Modifying
     @Transactional

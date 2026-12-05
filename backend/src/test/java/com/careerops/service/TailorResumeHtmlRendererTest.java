@@ -16,7 +16,15 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.junit.jupiter.api.BeforeEach;
 
+import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+
 import org.junit.jupiter.api.Test;
+
+
+
+import java.io.ByteArrayOutputStream;
+
+import java.nio.charset.StandardCharsets;
 
 
 
@@ -92,15 +100,19 @@ class TailorResumeHtmlRendererTest {
 
         assertThat(html).contains("Yugandhar Reddy Bana");
 
-        assertThat(html).contains("Senior Full Stack Developer");
+        assertThat(html).contains("0066CC");
+
+        assertThat(html).contains("size: letter");
 
         assertThat(html).doesNotContain("<h1>Full Stack Developer</h1>");
 
-        assertThat(html).contains("<strong>T:</strong>");
+        assertThat(html).contains("+353 89 485 1413");
 
         assertThat(html).contains("mailto:banayugandhar8@outlook.com");
 
-        assertThat(html).contains(">LinkedIn</a>");
+        assertThat(html).contains(">linkedin.com/in/yugandhar</a>");
+
+        assertThat(html).contains(">github.com/yugandhar</a>");
 
         assertThat(html).contains("text-align: justify");
 
@@ -254,7 +266,11 @@ class TailorResumeHtmlRendererTest {
 
         assertThat(html).contains("Aug 2021 – Jan 2024");
 
-        assertThat(html).contains("Independent Developer | Dublin, Ireland");
+        assertThat(html).contains("Independent Developer");
+
+        assertThat(html).contains("Dublin, Ireland");
+
+        assertThat(html).contains("role-table");
 
         assertThat(html).contains("Building production apps end to end.");
 
@@ -265,6 +281,74 @@ class TailorResumeHtmlRendererTest {
         assertThat(html.split("class=\"entry experience-entry\"")).hasSize(4);
 
         assertThat(html).doesNotContain("<li>Full Stack Software Developer");
+
+    }
+
+
+
+    @Test
+
+    void render_specialCharactersStillProduceAPdf() throws Exception {
+
+        User user = User.builder().name("Anne & Bob").email("a&b@example.com").build();
+
+        UserProfile profile = new UserProfile();
+
+        profile.setLocation("R&D Hub");
+
+
+
+        ArrayNode sections = mapper.createArrayNode();
+
+        sections.add(section(
+
+            "Skills",
+
+            "orig",
+
+            "Frameworks & Libraries: React, Node.js\nLanguages: C++, SQL"));
+
+        sections.add(section(
+
+            "Professional summary",
+
+            "orig",
+
+            "Improved performance by 40% and cut \"deploy\" time."));
+
+
+
+        String html = renderer.render(
+
+            user, profile, null, null, "Improved performance by 40% and cut \"deploy\" time.", sections);
+
+        assertThat(html).contains("Frameworks &amp; Libraries");
+
+        assertThat(html).contains("Anne &amp; Bob");
+
+        assertThat(html).doesNotContain("Frameworks & Libraries");
+
+
+
+        String xhtml = PdfExportService.toWellFormedXhtml(html);
+
+        try (ByteArrayOutputStream os = new ByteArrayOutputStream()) {
+
+            PdfRendererBuilder builder = new PdfRendererBuilder();
+
+            builder.useFastMode();
+
+            builder.withHtmlContent(xhtml, null);
+
+            builder.toStream(os);
+
+            builder.run();
+
+            byte[] pdf = os.toByteArray();
+
+            assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+
+        }
 
     }
 

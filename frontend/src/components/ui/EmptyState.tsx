@@ -1,19 +1,11 @@
 /**
- * Task 141 — EmptyState
+ * Task 141 - EmptyState
  * Reusable empty-state component used across all pages/lists.
- * Usage:
- *   <EmptyState
- *     icon={<Building2 size={28} className="text-slate-300" />}
- *     message="No jobs found"
- *     description="Scan the market to find jobs matching your profile."
- *     cta="Scan Now"
- *     onCta={() => getMore()}
- *   />
  */
 import { ReactNode } from 'react';
 
 type Props = {
-  /** Icon element — typically a lucide icon */
+  /** Icon element - typically a lucide icon */
   icon?: ReactNode;
   /** Primary bold message */
   message: string;
@@ -42,22 +34,22 @@ export default function EmptyState({
 }: Props) {
   return (
     <div
-      className="bg-white border border-slate-200 rounded-2xl p-14
+      className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-14
                  flex flex-col items-center text-center"
     >
       {icon && (
         <div
-          className="w-16 h-16 bg-slate-50 rounded-full flex items-center
+          className="w-16 h-16 bg-surface-container-low rounded-full flex items-center
                      justify-center mb-5"
         >
           {icon}
         </div>
       )}
 
-      <h3 className="text-lg font-bold text-slate-800 mb-1">{message}</h3>
+      <h3 className="text-lg font-bold text-on-surface mb-1">{message}</h3>
 
       {description && (
-        <p className="text-sm text-slate-400 mb-6 max-w-sm leading-relaxed">
+        <p className="text-sm text-on-surface-variant mb-6 max-w-sm leading-relaxed">
           {description}
         </p>
       )}
@@ -67,8 +59,8 @@ export default function EmptyState({
           <button
             onClick={onCta}
             disabled={ctaLoading}
-            className="px-7 py-3 bg-slate-900 text-white rounded-xl font-bold
-                       text-sm hover:bg-slate-800 transition-all disabled:opacity-50"
+            className="px-7 py-3 bg-primary text-on-primary rounded-xl font-bold
+                       text-sm hover:opacity-90 transition-all disabled:opacity-50"
           >
             {ctaLoading ? 'Loading…' : cta}
           </button>
@@ -76,8 +68,8 @@ export default function EmptyState({
           {secondaryCta && onSecondaryCta && (
             <button
               onClick={onSecondaryCta}
-              className="px-5 py-3 text-sm font-semibold text-slate-500
-                         hover:text-slate-800 transition-colors"
+              className="px-5 py-3 text-sm font-semibold text-on-surface-variant
+                         hover:text-on-surface transition-colors"
             >
               {secondaryCta}
             </button>

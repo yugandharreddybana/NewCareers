@@ -1,7 +1,7 @@
 /**
- * resumeVersionsApi.ts — typed client for /resume-versions.
+ * resumeVersionsApi.ts - typed client for /resume-versions.
  *
- * Pass 6 #6.011 — consolidated from src/api/resumeVersionApi.ts (singular).
+ * Pass 6 #6.011 - consolidated from src/api/resumeVersionApi.ts (singular).
  * The canonical filename (plural) matches the backend route. A re-export
  * under the singular name is kept below for any legacy import.
  */

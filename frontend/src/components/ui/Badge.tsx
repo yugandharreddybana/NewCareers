@@ -13,7 +13,7 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variants: Record<Variant, string> = {
-  default:  'bg-slate-100      text-slate-600      border-slate-200',
+  default:  'bg-surface-container      text-on-surface-variant      border-outline-variant',
   primary:  'bg-brand-50       text-brand-600      border-brand-200',
   success:  'bg-success-50     text-success-700    border-success-100',
   warning:  'bg-warning-50     text-warning-600    border-warning-100',

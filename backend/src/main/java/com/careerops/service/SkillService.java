@@ -58,22 +58,22 @@ import java.util.concurrent.TimeUnit;
  *   All other skills           → SkillMdExecutorService (SKILL.md + injected DB context)
  *
  * Prompt 4 additions:
- *   Part A — AiProviderRouter wiring:
+ *   Part A - AiProviderRouter wiring:
  *     When NVIDIA is not configured, generateSkillMdOutput() now tries routeSkill()
  *     (Gemini → Claude failover via AiProviderRouter) BEFORE falling through to localFallback.
  *     localFallback is now true last resort only.
  *
- *   Part B — In-memory dedup guard:
+ *   Part B - In-memory dedup guard:
  *     startSkill() extracts body into executeSkillInternal().
  *     A ConcurrentHashMap<dedupKey, CompletableFuture> guard ensures concurrent identical
  *     calls (same userId + userJobId + skill) wait on the first, not re-execute.
  *     Emits skill.dedup.hit{skill} counter on hits.
  *
- * Section 8 — Task 88:
+ * Section 8 - Task 88:
  *   On a successful Done result (Phase 1 only, since Phase 2 returns before
  *   reaching handleAgentResult), fires:
- *     - sendSkillCompleteEmail(userId, skillDisplayName, jobTitle)
- *     - notificationService.create(..., SKILL_COMPLETE, ...)
+ * - sendSkillCompleteEmail(userId, skillDisplayName, jobTitle)
+ * - notificationService.create(..., SKILL_COMPLETE, ...)
  *   Both are non-fatal: wrapped in try/catch so a notification failure
  *   never rolls back the skill save.
  */
@@ -125,15 +125,16 @@ public class SkillService {
     private final TailorResumeBuilderService     tailorResumeBuilder;
     private final SkillMdExecutorService      skillMdExecutor;
     private final UserConsentService          consentService;
+    private final PlanEnforcementService      planEnforcement;
     private final TransactionTemplate           readTx;
     private final TransactionTemplate           writeTx;
 
-    // Prompt 4 — Part A: AiProviderRouter + SkillExecutionContextBuilder
+    // Prompt 4 - Part A: AiProviderRouter + SkillExecutionContextBuilder
     private final AiProviderRouter               aiProviderRouter;
     private final SkillExecutionContextBuilder   contextBuilder;
     private final CoverLetterNormalizer            coverLetterNormalizer;
 
-    // Prompt 4 — Part B: in-memory dedup guard
+    // Prompt 4 - Part B: in-memory dedup guard
     private final ConcurrentHashMap<String, CompletableFuture<SkillRunResponse>> inFlight =
             new ConcurrentHashMap<>();
 
@@ -192,6 +193,7 @@ public class SkillService {
             TailorResumeBuilderService tailorResumeBuilder,
             SkillMdExecutorService skillMdExecutor,
             UserConsentService consentService,
+            PlanEnforcementService planEnforcement,
             PlatformTransactionManager transactionManager,
             AiProviderRouter aiProviderRouter,
             SkillExecutionContextBuilder contextBuilder,
@@ -224,6 +226,7 @@ public class SkillService {
         this.tailorResumeBuilder  = tailorResumeBuilder;
         this.skillMdExecutor      = skillMdExecutor;
         this.consentService       = consentService;
+        this.planEnforcement      = planEnforcement;
         this.readTx = new TransactionTemplate(transactionManager);
         this.readTx.setReadOnly(true);
         this.readTx.setTimeout(10);
@@ -245,6 +248,9 @@ public class SkillService {
         log.info("startSkill: skill={}, userId={}, userJobId={}, forceRefresh={}",
                 skill, userId, userJobId, req.forceRefresh());
 
+        // Entitlement before cache/execution so locked skills never run or burn work.
+        planEnforcement.checkSkillAllowed(userId, skill);
+
         if (!catalogSkills.handles(skill)) {
             consentService.validateAiConsent(userId);
         }
@@ -260,7 +266,7 @@ public class SkillService {
             return cached.get();
         }
 
-        // Prompt 4 Part B — dedup guard
+        // Prompt 4 Part B - dedup guard
         String dedupKey = userId + ":" +
                 (userJobId != null ? userJobId.toString() : "nojob") + ":" + skill;
 
@@ -271,7 +277,7 @@ public class SkillService {
             try {
                 return existing.get(60, TimeUnit.SECONDS);
             } catch (Exception e) {
-                log.debug("Dedup wait failed for skill={}: {} — falling through to fresh execution",
+                log.debug("Dedup wait failed for skill={}: {} - falling through to fresh execution",
                         skill, e.getMessage());
             }
         }
@@ -282,16 +288,47 @@ public class SkillService {
             SkillRunResponse result = executeSkillInternal(skill, userId, userJobId, req);
             future.complete(result);
             return result;
-        } catch (Exception e) {
+        } catch (ApiException e) {
+            // Surface provider/config failures as soft skill errors so the UI can show
+            // a real message instead of a generic HTTP 500 banner.
+            if (e.getStatus() != null && e.getStatus().is5xxServerError()) {
+                log.error("Skill {} failed with {}: {}", skill, e.getStatus().value(), e.getMessage());
+                SkillRunResponse soft = SkillRunResponse.error(skill, softSkillErrorMessage(e.getMessage()));
+                future.complete(soft);
+                return soft;
+            }
             future.completeExceptionally(e);
             throw e;
+        } catch (Exception e) {
+            log.error("Skill {} failed unexpectedly: {}", skill, e.getMessage(), e);
+            SkillRunResponse soft = SkillRunResponse.error(skill, softSkillErrorMessage(e.getMessage()));
+            future.complete(soft);
+            return soft;
         } finally {
             inFlight.remove(dedupKey);
         }
     }
 
+    private static String softSkillErrorMessage(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "AI generation failed. Please try again.";
+        }
+        String msg = raw.trim();
+        String lower = msg.toLowerCase(Locale.ROOT);
+        if (lower.contains("not configured") || lower.contains("api key")) {
+            return "AI service is not configured. Check NVIDIA_API_KEY and try again.";
+        }
+        if (lower.startsWith("nvidia api error") || lower.startsWith("nvidiaservice")) {
+            return "AI provider error: " + msg + ". Please try again shortly.";
+        }
+        if (msg.length() > 180) {
+            return "AI generation failed. Please try again.";
+        }
+        return msg;
+    }
+
     /**
-     * Core skill execution — extracted from startSkill() for dedup guard.
+     * Core skill execution - extracted from startSkill() for dedup guard.
      * No logic changes from the original startSkill() body.
      */
     private SkillRunResponse executeSkillInternal(
@@ -303,7 +340,7 @@ public class SkillService {
             return catalogSkills.execute(skill, userId, userJobId);
         }
 
-        // Daily token budget check — skills with deterministic/local fallback still run degraded
+        // Daily token budget check - skills with deterministic/local fallback still run degraded
         PlanTier tier = planTierService.resolveForUser(userId);
         long tierBudget = quotaGrantService.tokenBudget(userId, tier);
         if (tokenUsageService.hasExceededBudget(userId, tierBudget)) {
@@ -325,7 +362,7 @@ public class SkillService {
             }
         }
 
-        // Step 2: Phase 2 routing — delegate to SkillHandlerRegistry (no router interception)
+        // Step 2: Phase 2 routing - delegate to SkillHandlerRegistry (no router interception)
         if (registry.handles(skill)) {
             log.info("Routing Phase 2 skill={} to SkillHandlerRegistry", skill);
             return registry.execute(skill, userId, userJobId, req.forceRefresh());
@@ -351,7 +388,7 @@ public class SkillService {
             return SkillRunResponse.error(skill, "Skill execution failed. Please try again.");
         }
 
-        final JsonNode persistedOutput = output;
+        final JsonNode persistedOutput = DashSanitizer.sanitizeJson(output);
         return writeTx.execute(status -> {
             SkillRun run = SkillRun.builder()
                 .userId(userId)
@@ -374,7 +411,7 @@ public class SkillService {
         JsonNode output;
         if (!skillMdExecutor.isAvailable()) {
             // Prompt 4 Part A: try AiProviderRouter BEFORE localFallback
-            log.warn("NVIDIA not configured — routing skill={} via AiProviderRouter", skill);
+            log.warn("NVIDIA not configured - routing skill={} via AiProviderRouter", skill);
             try {
                 output = routeSkillViaRouter(skill, userId, userJobId, req);
             } catch (Exception ex) {
@@ -407,7 +444,7 @@ public class SkillService {
     }
 
     /**
-     * Private helper — routes skill via AiProviderRouter (Gemini → Claude failover).
+     * Private helper - routes skill via AiProviderRouter (Gemini → Claude failover).
      * Used only when skillMdExecutor (NVIDIA) is not available.
      * Mirrors metadata shape from SkillMdExecutorService.execute() (mode + skill fields).
      *
@@ -431,7 +468,7 @@ public class SkillService {
     }
 
     // ================================================================
-    // RESUME A PAUSED CONVERSATION (Phase 1 only — Phase 2 is single-turn)
+    // RESUME A PAUSED CONVERSATION (Phase 1 only - Phase 2 is single-turn)
     // ================================================================
 
     public SkillRunResponse resumeConversation(UUID conversationId, String answer, UUID userId) {
@@ -496,12 +533,15 @@ public class SkillService {
 
     public RunAllSkillsResponse runAllSkills(UUID userId, UUID userJobId) {
         log.info("runAllSkills: userId={}, userJobId={}", userId, userJobId);
+        List<String> skills = entitledRunAllSkills(userId);
+        planEnforcement.checkAiRunAllowed(userId, Math.max(skills.size(), 1));
+
         Map<String, SkillRunResponse> results = new LinkedHashMap<>();
         int succeeded = 0;
         int failed = 0;
         int pending = 0;
 
-        for (String skill : SkillPromptLibrary.ALL_SKILLS) {
+        for (String skill : skills) {
             try {
                 SkillRunResponse resp = startSkill(
                         new SkillStartRequest(skill, userJobId, null, null, null, null, null, null), userId);
@@ -522,27 +562,30 @@ public class SkillService {
                 failed++;
             }
         }
-        return new RunAllSkillsResponse(
-                SkillPromptLibrary.ALL_SKILLS.size(), succeeded, failed, pending, results);
+        return new RunAllSkillsResponse(skills.size(), succeeded, failed, pending, results);
     }
 
     // ================================================================
-    // RUN ALL 14 SKILLS (Asynchronous)
+    // RUN ALL ENTITLED SKILLS (Asynchronous)
     // ================================================================
 
     public com.careerops.dto.BatchRunStatusResponse runAllSkillsAsync(UUID userId, UUID userJobId) {
+        List<String> skills = entitledRunAllSkills(userId);
+        planEnforcement.checkAiRunAllowed(userId, Math.max(skills.size(), 1));
+
+        final List<String> batchSkills = List.copyOf(skills);
         BatchSkillRun batch = writeTx.execute(status -> batchRuns.save(BatchSkillRun.builder()
             .userId(userId)
             .userJobId(userJobId)
             .status("in_progress")
-            .totalSkills(SkillPromptLibrary.ALL_SKILLS.size())
+            .totalSkills(batchSkills.size())
             .completedSkills(0)
             .build()));
 
         final UUID batchId = batch.getId();
         batchExecutor.submit(() -> {
             int comp = 0;
-            for (String s : SkillPromptLibrary.ALL_SKILLS) {
+            for (String s : batchSkills) {
                 try {
                     startSkill(new SkillStartRequest(s, userJobId, null, null, null, null, null, null), userId);
                 } catch (Exception e) {
@@ -567,8 +610,28 @@ public class SkillService {
 
         return new com.careerops.dto.BatchRunStatusResponse(
             batchId, userJobId, "in_progress",
-            SkillPromptLibrary.ALL_SKILLS.size(), 0, Instant.now(), Map.of()
+            batchSkills.size(), 0, Instant.now(), Map.of()
         );
+    }
+
+    /**
+     * Job-scoped product skills entitled for this user (Run All on a job card).
+     * Excludes pipeline-only skills that need extra args (compare/triage).
+     */
+    private static final Set<String> RUN_ALL_EXCLUDED = Set.of("compare", "triage", "culture-fit", "track", "help");
+
+    private List<String> entitledRunAllSkills(UUID userId) {
+        Set<String> allowed = planEnforcement.allowedSkillsForUser(userId);
+        List<String> skills = new ArrayList<>();
+        for (String skill : SkillPromptLibrary.ALL_SKILLS) {
+            if (RUN_ALL_EXCLUDED.contains(skill)) {
+                continue;
+            }
+            if (allowed.contains(skill)) {
+                skills.add(skill);
+            }
+        }
+        return skills;
     }
 
     public com.careerops.dto.BatchRunStatusResponse getBatchStatus(UUID userId, UUID batchId) {
@@ -651,16 +714,16 @@ public class SkillService {
     private JsonNode normalizeSkillOutputForRead(
             UUID userId, UUID userJobId, String skillName, JsonNode output) {
         JsonNode normalized = normalizeCoverLetterOutput(userId, skillName, output);
-        if (!"tailor-resume".equals(skillName) || normalized == null || !normalized.isObject()) {
-            return normalized;
+        if ("tailor-resume".equals(skillName) && normalized != null && normalized.isObject()) {
+            ObjectNode copy = normalized.deepCopy();
+            UserProfile profile = loadProfile(userId);
+            Job job = loadJob(userJobId);
+            if (tailorResumeBuilder.repairThinOutputInPlace(copy, profile, job, userId)) {
+                tailorResumeBuilder.attachRenderedPreview(copy, profile, userId, job);
+            }
+            normalized = copy;
         }
-        ObjectNode copy = normalized.deepCopy();
-        UserProfile profile = loadProfile(userId);
-        Job job = loadJob(userJobId);
-        if (tailorResumeBuilder.repairThinOutputInPlace(copy, profile, job, userId)) {
-            tailorResumeBuilder.attachRenderedPreview(copy, profile, userId, job);
-        }
-        return copy;
+        return DashSanitizer.sanitizeJson(normalized);
     }
 
     /** @deprecated Prefer {@link #findLastRun}; kept for internal callers that expect an exception. */
@@ -696,6 +759,7 @@ public class SkillService {
                             userId,
                             userJobId);
                 }
+                output = DashSanitizer.sanitizeJson(output);
 
                 SkillRun.SkillRunBuilder runBuilder = SkillRun.builder()
                         .userId(userId)
@@ -1008,7 +1072,7 @@ public class SkillService {
             com.fasterxml.jackson.databind.node.ArrayNode warnings) {
         if (summary == null || summary.isBlank()) {
             warnings.add("Professional Summary is missing. It must include: (1) Who you are, "
-                    + "(2) Key skills/expertise, (3) Value you bring — one sentence each.");
+                    + "(2) Key skills/expertise, (3) Value you bring - one sentence each.");
             return;
         }
         String trimmed = summary.trim();
@@ -1127,7 +1191,8 @@ public class SkillService {
                 uj.setVerdict(report.path("verdict").asText(uj.getVerdict()));
                 uj.setMatchedSkills(toStringArray(report.path("matchedSkills")));
                 uj.setUnmatchedSkills(toStringArray(report.path("unmatchedSkills")));
-                uj.setCvImprovementTips(toStringArray(report.path("cvImprovementTips")));
+                uj.setCvImprovementTips(DashSanitizer.sanitizeAll(
+                    toStringArray(report.path("cvImprovementTips"))));
                 uj.setScoreBreakdown(report);
                 userJobs.save(uj);
             });
@@ -1194,7 +1259,7 @@ public class SkillService {
             JsonNode cachedOutput = cached.get().getOutput();
             if ("tailor-resume".equals(skill)
                     && TailorResumeDeterministicSupport.needsSectionRepair(cachedOutput)) {
-                log.info("Skipping stale tailor-resume cache for userJobId={} — thin sections or legacy summary",
+                log.info("Skipping stale tailor-resume cache for userJobId={} - thin sections or legacy summary",
                     userJobId);
                 return Optional.empty();
             }

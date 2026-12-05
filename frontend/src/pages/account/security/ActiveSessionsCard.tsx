@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
 import { securityApi } from '@/services/securityApi';
 import { SectionHeader } from '../accountSettingsShared';
@@ -46,12 +47,12 @@ export function ActiveSessionsCard() {
           onClick={handleEndAll}
           disabled={revokeOthers.isPending || sessions.length <= 1}
         >
-          End All
+          {revokeOthers.isPending ? <AppLoader layout="inline" size="sm" /> : 'End All'}
         </button>
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-on-surface-variant">Loading sessions…</p>
+        <AppLoader layout="block" label="Loading sessions..." />
       ) : sessions.length === 0 ? (
         <p className="text-sm text-on-surface-variant">No active sessions.</p>
       ) : (

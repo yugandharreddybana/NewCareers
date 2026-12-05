@@ -4,7 +4,7 @@
 
 Uses a **file-backed H2** database on Java port **8100** (default path `%USERPROFILE%\.careerops\db\` on Windows, `~/.careerops/db/` on macOS/Linux) so accounts and jobs **survive backend restarts**. One canonical mock job is seeded on first DB creation only.
 
-**Works on a fresh laptop** without Postgres, Redis, or a filled root `.env` — the Maven plugin and `test` profile ship local secrets; blank `.env` keys no longer wipe them.
+**Works on a fresh laptop** without Postgres, Redis, or a filled `backend/.env` — the Maven plugin and `test` profile ship local secrets; blank `.env` keys no longer wipe them.
 
 ```bash
 # One-time per machine
@@ -16,12 +16,7 @@ Uses a **file-backed H2** database on Java port **8100** (default path `%USERPRO
 # Or:       cd backend && mvn spring-boot:run
 # macOS/Linux: ./scripts/start-backend.sh
 
-# Terminal 2 — middleware (JAVA_BACKEND_URL must be http://localhost:8100)
-cd middleware
-cp .env.example .env   # first time only (or copy manually on Windows)
-npm install && npm run dev
-
-# Terminal 3 — frontend
+# Terminal 2 — frontend (Vite proxies /api to Java :8100)
 cd frontend
 npm install && npm run dev
 ```
@@ -33,11 +28,11 @@ Open http://localhost:5173 — seed login **`dev@careerops.ie` / `password`**.
 | Symptom | Fix |
 |---------|-----|
 | Connection refused / Postgres errors | Ran without `test` profile. Use `mvn spring-boot:run` (defaults to `test`) or `.\scripts\start-backend.ps1` |
-| `APP_INTERNAL_SECRET` / `APP_MASTER_KEK` / JWT FATAL | Blank values in root `.env` were overriding defaults — fixed for `test`; or remove blank lines / use start script |
+| `APP_INTERNAL_SECRET` / `APP_MASTER_KEK` / JWT FATAL | Blank values in `backend/.env` were overriding defaults — fixed for `test`; or remove blank lines / use start script |
 | `Schema "careerops" not found` | Stop Java, delete `%USERPROFILE%\.careerops\db\*.mv.db`, rerun bootstrap + backend |
-| Middleware 401 / HMAC failures | `middleware/.env` `APP_INTERNAL_SECRET` must match Java (see `.env.example`) and `JAVA_BACKEND_URL=http://localhost:8100` |
-| Frontend up, API dead | Middleware still pointed at `:8080` — change to `:8100` |
-| Scraper / Python Store stub | Optional; run bootstrap for `scraper/.venv`, or ignore (Remotive/Jobicy/etc. still work) |
+| 401 on API calls | Sign in again. The access cookie lasts 15 minutes; refresh uses the HttpOnly `co_refresh` cookie. |
+| Frontend up, API dead | Java must be up on `:8100`. Vite proxies `/api` there. |
+| Firecrawl API key | Optional; set `FIRECRAWL_API_KEY` for Firecrawl ingest + company careers scrape |
 
 ### Local database persistence
 
@@ -54,22 +49,19 @@ If you previously ran the backend when it used **in-memory** H2, that data is go
 
 | Service    | URL | Notes |
 |-----------|-----|--------|
-| Frontend  | http://localhost:5173 | Do **not** set `VITE_API_URL=http://localhost:4000` in dev |
-| Middleware| http://localhost:4000 | Public API is `/api/v1/*`; proxies to Java `/api/*` |
-| Java `test` profile | http://localhost:8100/api | H2 file DB; controllers at `/jobs`, `/auth`, … |
-| Java `dev` profile  | http://localhost:8080/api | Postgres; set `JAVA_BACKEND_URL` to this base |
+| Frontend  | http://localhost:5173 | Leave `VITE_API_URL` unset so Vite proxies `/api` |
+| Java `test` profile | http://localhost:8100/api | H2 file DB; browser calls `/api/v1/*` |
+| Java `dev` profile  | http://localhost:8080/api | Postgres; point the Vite proxy at this port |
 
 ## Files to configure
 
 | File | Purpose |
 |------|---------|
-| `middleware/.env` | `JAVA_BACKEND_URL`, `APP_INTERNAL_SECRET`, `JWT_PUBLIC_KEY`, Stripe placeholders |
-| Repo root `.env` | Java secrets: `APP_INTERNAL_SECRET`, `APP_MASTER_KEK`, `JWT_*_PEM`, `DATABASE_PASSWORD` |
+| `backend/.env` | Java secrets: `APP_MASTER_KEK`, `JWT_*_PEM`, `DATABASE_PASSWORD` |
 | `frontend/.env` or `.env.development` | `VITE_DEV_BYPASS_GUARDS=false` (keep off); leave API URL unset |
-| `middleware/.env` | `DEV_AUTO_AUTH=true` only if you need API calls without logging in |
 | `frontend/.env.local` | `VITE_GOOGLE_CLIENT_ID` — same Web client ID as Java `GOOGLE_OAUTH_CLIENT_ID` |
 | `backend/.../application.properties` | Non-secret defaults only — **never** put API keys or passwords here |
-| Repo root `.env` | Gitignored; loaded via `spring.config.import` when running Java from `backend/` |
+| `backend/.env` | Gitignored; loaded via `spring.config.import` when running Java from `backend/` |
 | `APP_MASTER_KEK` | Java env — **required** for boot (except `test` profile). Base64-encoded 256-bit AES key: `openssl rand -base64 32`. Wraps per-user DEKs in `careerops.user_keys`. |
 | `APP_ENCRYPTION_KEY` | Java env — optional legacy global key. Lazy decrypt fallback for ciphertext written before per-user DEKs; new writes use per-user keys. |
 
@@ -79,7 +71,7 @@ If you previously ran the backend when it used **in-memory** H2, that data is go
 2. **Authorized JavaScript origins:** `http://localhost:5173` (and your production URL).
 3. Copy the Client ID into:
    - `VITE_GOOGLE_CLIENT_ID` in `frontend/.env.local`
-   - `GOOGLE_OAUTH_CLIENT_ID` in the environment when starting Java (or repo `.env`)
+   - `GOOGLE_OAUTH_CLIENT_ID` in the environment when starting Java (or `backend/.env`)
 4. Restart **backend** and **frontend** after setting both values.
 
 ### Password reset email (Resend)
@@ -108,34 +100,28 @@ Optional — only needed for the onboarding email verification modal.
 | Variable | File | Purpose |
 |----------|------|---------|
 | `VITE_RECAPTCHA_SITE_KEY` | `frontend/.env.local` | Public site key |
-| `captcha.secret` | Repo root `.env` | Secret key (Java loads `../.env`) |
+| `captcha.secret` | `backend/.env` | Secret key (Java loads `backend/.env`) |
 
 Create at [Google reCAPTCHA admin](https://www.google.com/recaptcha/admin) (v2 checkbox). Restart frontend and backend after setting.
 
 ### Remember me
 
-When checked at login, the middleware stores the refresh token in an HttpOnly `co_refresh` cookie (30 days). Unchecked uses a session cookie cleared when the browser closes. Access tokens use a 15-minute `co_session` cookie and are silently refreshed via `/auth/refresh`.
+When checked at login, Java stores the refresh token in an HttpOnly `co_refresh` cookie (30 days). Unchecked uses a session cookie cleared when the browser closes. Access tokens use a 15-minute `co_session` cookie and are silently refreshed via `/auth/refresh`. The refresh token is not returned in JSON.
 
-No extra env vars — ensure middleware and frontend both run with `withCredentials` (default).
+No extra env vars — the frontend sends cookies (`withCredentials`).
 
-## Secrets that must match
+## Secrets
 
-`APP_INTERNAL_SECRET` in **both** repo-root `.env` (Java) and `middleware/.env` **must be identical** (≥32 characters; generate with `openssl rand -hex 32`).
-
-`INTERNAL_TRUST_SECRET` is a deprecated alias in middleware only — prefer `APP_INTERNAL_SECRET`.
-
-Middleware signs every Java hop with `X-Timestamp` + `X-Signature` (HMAC-SHA256).
+Java signs and verifies access tokens with `JWT_PRIVATE_KEY_PEM` and `JWT_PUBLIC_KEY_PEM`. The `test` profile fills local defaults when those are blank. Browser calls do not use `APP_INTERNAL_SECRET`.
 
 **Never store secret values in committed `application*.properties` files.** Local dev uses gitignored `.env`; production uses platform env injection and/or AWS Secrets Manager (`prod` profile).
-
-`JWT_PUBLIC_KEY` in middleware must match the Java RS256 public key (`JWT_PUBLIC_KEY_PEM` or legacy `jwt.public-key`).
 
 **JWKS (third-party token verification):**
 
 | URL | Role |
 |-----|------|
-| `http://localhost:4000/.well-known/jwks.json` | Public (middleware proxy) |
-| `http://localhost:8080/api/.well-known/jwks.json` | Java backend direct |
+| `http://localhost:8100/api/.well-known/jwks.json` | Java (`test` profile) |
+| `http://localhost:8080/api/.well-known/jwks.json` | Java (`dev` profile) |
 
 Generate a 2048-bit RSA pair for production:
 
@@ -145,14 +131,14 @@ openssl pkcs8 -topk8 -inform PEM -outform PEM -nocrypt -in private.pem -out priv
 openssl rsa -in private.pem -pubout -out public.pem
 ```
 
-Set `JWT_PRIVATE_KEY_PEM` and `JWT_PUBLIC_KEY_PEM` in repo `.env` (Java loads `../.env` when run from `backend/`).
+Set `JWT_PRIVATE_KEY_PEM` and `JWT_PUBLIC_KEY_PEM` in `backend/.env` (Java loads `.env` when run from `backend/`).
 
 ## AI job matching (NVIDIA NIM)
 
 Onboarding and job scoring call NVIDIA NIM. Without a key you still get scraped jobs, but match scores use a heuristic fallback (`AI engine not configured (NVIDIA NIM)` in Java logs).
 
 1. Create a free API key at [build.nvidia.com](https://build.nvidia.com).
-2. Copy `.env.example` to repo root `.env` and set `NVIDIA_API_KEY`. The backend loads `../.env` automatically when you run `mvn spring-boot:run` from `backend/`.
+2. Copy `backend/.env.example` to `backend/.env` and set `NVIDIA_API_KEY`. The backend loads `.env` automatically when you run `mvn spring-boot:run` from `backend/`.
 3. Restart the backend after setting the key.
 
 Optional: `NVIDIA_MAX_CONCURRENT=2` (default) limits parallel scoring during onboarding.
@@ -185,7 +171,7 @@ Without a key, Careerjet is skipped. **Arbeitnow** and **RemoteOK** (no key) sti
 
 ## Firecrawl (optional)
 
-Key from the Firecrawl dashboard. Set `FIRECRAWL_API_KEY` in the repo `.env`, then restart the backend.
+Key from the Firecrawl dashboard. Set `FIRECRAWL_API_KEY` in `backend/.env`, then restart the backend.
 
 ```bash
 FIRECRAWL_API_KEY=your_api_key
@@ -233,7 +219,7 @@ Seeded jobs appear automatically in `test` profile. For live listings:
 ## Verify jobs API
 
 ```bash
-curl http://localhost:4000/api/v1/jobs
+curl http://localhost:8100/api/v1/jobs
 ```
 
 Expect HTTP 200 and `"items":[...]` with one TechWave Ireland entry after Java restart with `test` profile.

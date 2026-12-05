@@ -1,5 +1,6 @@
 package com.careerops.controller;
 
+import com.careerops.security.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,8 +34,7 @@ class JobsRecommendedIntegrationTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
-
-    private static final String INTERNAL_USER_ID_HEADER = "X-Internal-User-Id";
+    @Autowired JwtService jwt;
 
     @Test
     @DisplayName("GET /jobs/recommended returns 200 for seeded dev user")
@@ -43,8 +43,7 @@ class JobsRecommendedIntegrationTest {
 
         mockMvc.perform(
                 get("/jobs/recommended")
-                    .with(com.careerops.security.InternalRequestHeaders.hmac("GET", "/jobs/recommended", new byte[0]))
-                    .header(INTERNAL_USER_ID_HEADER, userId))
+                    .header("Authorization", "Bearer " + jwt.issue(userId, "seed@careerops.test")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$").isArray());
     }
@@ -75,8 +74,7 @@ class JobsRecommendedIntegrationTest {
 
         mockMvc.perform(
                 get("/jobs/recommended")
-                    .with(com.careerops.security.InternalRequestHeaders.hmac("GET", "/jobs/recommended", new byte[0]))
-                    .header(INTERNAL_USER_ID_HEADER, userId))
+                    .header("Authorization", "Bearer " + jwt.issue(userId, "seed@careerops.test")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$").isArray());
     }

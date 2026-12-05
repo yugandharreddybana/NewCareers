@@ -1,6 +1,6 @@
 import type { SearchParams } from '@/services/discoveryApi';
 
-/** Central query-key factory — keeps cache invalidation predictable. */
+/** Central query-key factory - keeps cache invalidation predictable. */
 export const queryKeys = {
   jobs: {
     all: ['jobs'] as const,

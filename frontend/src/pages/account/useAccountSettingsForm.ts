@@ -9,7 +9,6 @@ import { normalizeUrl } from '@/lib/normalizeUrl';
 import {
   defaultSettingsForm,
   profileToSettingsForm,
-  remotePolicyToWorkSettings,
   settingsFormToPayload,
   type SettingsFormState,
 } from '@/lib/settingsProfileForm';
@@ -29,6 +28,7 @@ export function useAccountSettingsForm() {
 
   const {
     data: profileData,
+    isLoading: profileLoading,
     isError: profileQueryError,
     refetch: refetchProfile,
   } = useProfileQuery({ enabled: Boolean(user?.id) });
@@ -96,14 +96,8 @@ export function useAccountSettingsForm() {
     setSaving(true);
     try {
       const payload = settingsFormToPayload(form);
-      // #region agent log
-      fetch('http://127.0.0.1:7839/ingest/bb7fc4ba-6f0e-4fdc-8dec-2d763bd17bfa',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'d86187'},body:JSON.stringify({sessionId:'d86187',hypothesisId:'H1,H4',location:'useAccountSettingsForm.ts:handleSave:pre',message:'Save payload work settings',data:{formWorkSettings:form.workSettings,payloadRemotePolicy:payload.remotePolicy,payloadOpenToRemote:payload.openToRemote},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       const savedProfile = await filtersMutation.mutateAsync(payload);
       const restored = profileToSettingsForm(savedProfile, user);
-      // #region agent log
-      fetch('http://127.0.0.1:7839/ingest/bb7fc4ba-6f0e-4fdc-8dec-2d763bd17bfa',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'d86187'},body:JSON.stringify({sessionId:'d86187',hypothesisId:'H1,H3',location:'useAccountSettingsForm.ts:handleSave:post',message:'Save response work settings',data:{savedRemotePolicy:savedProfile.remotePolicy,restoredWorkSettings:restored.workSettings,roundTripViaPolicy:remotePolicyToWorkSettings(savedProfile.remotePolicy)},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       setForm(restored);
       setProfileLoadFailed(false);
       if (payload.name?.trim() && user) {
@@ -113,10 +107,6 @@ export function useAccountSettingsForm() {
       return true;
     } catch (err) {
       const status = (err as { response?: { status?: number } }).response?.status;
-      const normalizedMessage = (err as { normalizedMessage?: string }).normalizedMessage;
-      // #region agent log
-      fetch('http://127.0.0.1:7839/ingest/bb7fc4ba-6f0e-4fdc-8dec-2d763bd17bfa',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'d86187'},body:JSON.stringify({sessionId:'d86187',hypothesisId:'H2',location:'useAccountSettingsForm.ts:handleSave:error',message:'Save failed',data:{status,normalizedMessage},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       if (status === 409) {
         toast.error('Profile was updated elsewhere. Refreshing…');
         await reloadProfile();
@@ -129,23 +119,34 @@ export function useAccountSettingsForm() {
     }
   };
 
-  const handleCvUpload = async (file: File) => {
+  const handleCvUpload = async (file: File, applyProfile: boolean): Promise<boolean> => {
     setCvUploading(true);
     try {
-      const result = await profileApi.uploadCv(file);
-      queryClient.setQueryData<Profile>(queryKeys.profile.current(), prev =>
-        prev
-          ? { ...prev, activeCvFileName: result.fileName, activeCvId: result.id }
-          : prev,
-      );
-      setForm(prev => ({
-        ...prev,
-        activeCvFileName: result.fileName,
-        activeCvId: result.id,
-      }));
-      toast.success('CV uploaded.');
-    } catch {
-      toast.error('CV upload failed.');
+      const result = await profileApi.uploadCv(file, applyProfile);
+      queryClient.setQueryData<Profile>(queryKeys.profile.current(), result.profile);
+      setForm(profileToSettingsForm(result.profile, user));
+      setProfileLoadFailed(false);
+      if (!applyProfile) {
+        toast.success('CV replaced. Your saved profile details were left as they were.');
+        return true;
+      }
+      const filled = result.rolesFound + result.educationFound + (result.projectsFound ?? 0);
+      if (filled > 0) {
+        toast.success(
+          `Profile filled from your CV (${result.rolesFound} roles, ${result.educationFound} education).`,
+        );
+      } else {
+        toast.success('CV saved. We could not detect roles or education, so those fields were left as they were.');
+      }
+      if (result.parseWarnings?.[0]) {
+        toast(result.parseWarnings[0]);
+      }
+      return true;
+    } catch (err) {
+      // 402 already surfaces the plan-limit banner
+      if ((err as { planLimit?: unknown } | null)?.planLimit) return false;
+      toast.error(getUserFacingErrorMessage(err, 'Could not read that CV.'));
+      return false;
     } finally {
       setCvUploading(false);
     }
@@ -257,6 +258,7 @@ export function useAccountSettingsForm() {
     form,
     patch,
     restoreForm,
+    profileLoading,
     profileLoadFailed: profileLoadFailed || profileQueryError,
     saving,
     cvUploading,

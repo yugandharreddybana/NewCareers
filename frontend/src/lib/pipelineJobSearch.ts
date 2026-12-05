@@ -66,7 +66,7 @@ export async function pollPipelineJobSearch(
     await sleep(POLL_MS, signal);
   }
   throw new Error(
-    'Job matching is taking longer than expected. Refresh the page — more roles may still be loading.',
+    'Job matching is taking longer than expected. Refresh the page - more roles may still be loading.',
   );
 }
 
@@ -76,7 +76,7 @@ export type PipelineFetchResult = {
 };
 
 /**
- * POST /jobs/fetch — when the pipeline is empty the API starts full search;
+ * POST /jobs/fetch - when the pipeline is empty the API starts full search;
  * this helper polls until jobs are ready, then callers should invalidate jobs queries.
  */
 export async function fetchJobsOrchestrated(

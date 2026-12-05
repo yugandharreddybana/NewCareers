@@ -16,7 +16,7 @@ import java.util.UUID;
 
 /**
  * Builds EvaluationReport v2 JSON locally (CV + profile + JD) when NVIDIA is slow,
- * partial, or unavailable — so the UI always has a substantive report.
+ * partial, or unavailable - so the UI always has a substantive report.
  */
 @Component
 public class StructuredJobEvaluationBuilder {
@@ -102,7 +102,9 @@ public class StructuredJobEvaluationBuilder {
         unmatched.forEach(unmatchedArr::add);
 
         ArrayNode tips = raw.putArray("cvImprovementTips");
-        CvResumeCoachTips.build(job, profile, matched, gapsInPosting, match).forEach(tips::add);
+        String tipJd = job.getDescription() == null ? jobHay : job.getDescription();
+        CvResumeCoachTips.build(job, profile, matched, gapsInPosting, match, tipJd)
+            .forEach(tips::add);
 
         ArrayNode nextSteps = raw.putArray("nextSteps");
         buildNextSteps(job, matched, unmatched, match).forEach(nextSteps::add);
@@ -171,14 +173,14 @@ public class StructuredJobEvaluationBuilder {
                 + String.join(", ", matched.stream().limit(6).toList()) + ".");
         }
         if (!unmatched.isEmpty()) {
-            steps.add("Address gaps only where your CV already has evidence — do not invent: "
+            steps.add("Address gaps only where your CV already has evidence - do not invent: "
                 + String.join(", ", unmatched.stream().limit(5).toList()) + ".");
         } else if (matched.isEmpty()) {
-            steps.add("Upload or refresh your CV in Settings — limited overlap was detected with this posting.");
+            steps.add("Upload or refresh your CV in Settings - limited overlap was detected with this posting.");
         }
         steps.add("Run Tailor my CV to generate a role-specific PDF before applying.");
         if (match < 68) {
-            steps.add("Match is below 68% — consider whether " + safe(job.getTitle())
+            steps.add("Match is below 68% - consider whether " + safe(job.getTitle())
                 + " aligns with your target roles before investing deep prep time.");
         } else {
             steps.add("Proceed to application when your tailored CV and cover letter reflect the posting language.");
@@ -187,10 +189,10 @@ public class StructuredJobEvaluationBuilder {
     }
 
     private static String verdictFor(int match) {
-        if (match >= 82) return "Strong fit — worth applying";
+        if (match >= 82) return "Strong fit - worth applying";
         if (match >= 68) return "Worth applying";
-        if (match >= 55) return "Stretch role — targeted application";
-        return "Low match — deprioritise unless strategic";
+        if (match >= 55) return "Stretch role - targeted application";
+        return "Low match - deprioritise unless strategic";
     }
 
     private static String humanSummary(Job job, int match,
@@ -242,7 +244,7 @@ public class StructuredJobEvaluationBuilder {
         sb.append("Requirement scan for ").append(safe(job.getTitle())).append(":\n\n");
         List<String> reqs = extractRequirementLines(job.getDescription());
         if (reqs.isEmpty()) {
-            sb.append("• Posting text is short — focus on title and stack overlap.\n");
+            sb.append("• Posting text is short - focus on title and stack overlap.\n");
         } else {
             int i = 1;
             for (String req : reqs.stream().limit(8).toList()) {
@@ -269,7 +271,7 @@ public class StructuredJobEvaluationBuilder {
                 || lower.contains("proficient") || lower.contains("knowledge")
                 || lower.contains("years") || t.startsWith("•") || t.startsWith("-")
                 || t.matches("^\\d+\\..*")) {
-                lines.add(t.replaceFirst("^[•\\-–]\\s*", ""));
+                lines.add(t.replaceFirst("^[•\\--]\\s*", ""));
             }
         }
         if (lines.size() < 3) {
@@ -287,23 +289,23 @@ public class StructuredJobEvaluationBuilder {
         String lower = req.toLowerCase(Locale.ROOT);
         for (String m : matched) {
             if (lower.contains(m.toLowerCase(Locale.ROOT))) {
-                return "Strong — " + m + " appears in posting and your profile";
+                return "Strong - " + m + " appears in posting and your profile";
             }
         }
         if (cvText != null) {
             String cvLower = cvText.toLowerCase(Locale.ROOT);
             for (String m : matched) {
                 if (cvLower.contains(m.toLowerCase(Locale.ROOT))) {
-                    return "Partial — " + m + " in CV; emphasise in application";
+                    return "Partial - " + m + " in CV; emphasise in application";
                 }
             }
         }
         for (String u : unmatched) {
             if (lower.contains(u.toLowerCase(Locale.ROOT))) {
-                return "Gap — " + u + " not evidenced; add proof or adjacent experience";
+                return "Gap - " + u + " not evidenced; add proof or adjacent experience";
             }
         }
-        return "Review — map to your closest project experience";
+        return "Review - map to your closest project experience";
     }
 
     private static String positioningStrategy(Job job, UserProfile profile, List<String> matched, List<String> unmatched) {
@@ -330,12 +332,12 @@ public class StructuredJobEvaluationBuilder {
         if (job.getSalaryMin() != null || job.getSalaryMax() != null) {
             sb.append("Posting range: ");
             if (job.getSalaryMin() != null) sb.append(job.getSalaryMin());
-            sb.append("–");
+            sb.append("-");
             if (job.getSalaryMax() != null) sb.append(job.getSalaryMax());
             if (job.getCurrency() != null) sb.append(" ").append(job.getCurrency());
             sb.append(". ");
         } else {
-            sb.append("Salary not listed — research market rate before screening call. ");
+            sb.append("Salary not listed - research market rate before screening call. ");
         }
         if (profile.getSalaryMin() != null) {
             sb.append("Your target floor: ").append(profile.getSalaryMin());
@@ -344,7 +346,7 @@ public class StructuredJobEvaluationBuilder {
         }
         sb.append(salaryOk
             ? "Range appears compatible with your stated expectations."
-            : "Verify total comp (base + bonus + benefits) — listed range may sit below your target.");
+            : "Verify total comp (base + bonus + benefits) - listed range may sit below your target.");
         return sb.toString().trim();
     }
 
@@ -353,7 +355,7 @@ public class StructuredJobEvaluationBuilder {
         sb.append("1. Headline: include \"").append(safe(job.getTitle())).append("\" + top stack (");
         sb.append(matched.isEmpty() ? "your core skills" : String.join(", ", matched.stream().limit(4).toList()));
         sb.append(").\n");
-        sb.append("2. Summary: 3 lines — role fit, domain, and one measurable win.\n");
+        sb.append("2. Summary: 3 lines - role fit, domain, and one measurable win.\n");
         if (!unmatched.isEmpty()) {
             sb.append("3. Skills section: add ").append(String.join(", ", unmatched.stream().limit(4).toList()));
             sb.append(" only where your CV already supports them.\n");
@@ -368,7 +370,7 @@ public class StructuredJobEvaluationBuilder {
         sb.append("Prepare STAR stories for:\n");
         int n = 1;
         for (String m : matched.stream().limit(4).toList()) {
-            sb.append(n++).append(". ").append(m).append(" — delivery, scale, and trade-offs.\n");
+            sb.append(n++).append(". ").append(m).append(" - delivery, scale, and trade-offs.\n");
         }
         for (String u : unmatched.stream().limit(3).toList()) {
             sb.append(n++).append(". How you would ramp on ").append(u).append(" if asked.\n");
@@ -499,7 +501,7 @@ public class StructuredJobEvaluationBuilder {
         }
         return ok
             ? "Posting indicates sponsorship may be available."
-            : "You need sponsorship; not clearly offered — confirm with recruiter.";
+            : "You need sponsorship; not clearly offered - confirm with recruiter.";
     }
 
     private static String growthReason(Job job) {

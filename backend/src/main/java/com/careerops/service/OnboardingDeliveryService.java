@@ -178,7 +178,7 @@ public class OnboardingDeliveryService {
             log.warn("Onboarding delivery failed for userId={}: {}", userId, e.getMessage(), e);
             saveProgress(userId, new OnboardingDeliveryProgress(
                 Stage.failed,
-                "Job matching hit a snag — try again from the dashboard.",
+                "Job matching hit a snag - try again from the dashboard.",
                 (int) userJobs.countByUserIdAndScoreBreakdownIsNotNull(userId),
                 OnboardingDeliveryDtos.DEFAULT_TARGET_COUNT,
                 OnboardingDeliveryDtos.DEFAULT_MIN_EVALUATED,

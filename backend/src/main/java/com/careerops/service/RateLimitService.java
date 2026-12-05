@@ -12,7 +12,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 3.030 — Per-user rate limiting for high-cost or sensitive endpoints.
+ * 3.030 - Per-user rate limiting for high-cost or sensitive endpoints.
  * Uses Bucket4j with Caffeine for memory-efficient bucket management.
  */
 @Service

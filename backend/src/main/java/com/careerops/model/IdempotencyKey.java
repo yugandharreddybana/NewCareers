@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Issue 2.047 — Idempotency Key storage.
+ * Issue 2.047 - Idempotency Key storage.
  * Stores the result of POST operations to prevent duplicate processing on retries.
  */
 @Entity

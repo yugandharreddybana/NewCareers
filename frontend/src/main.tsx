@@ -1,16 +1,16 @@
 /**
- * main.tsx — application entry point.
+ * main.tsx - application entry point.
  *
  * Pass 6 fixes folded in:
- *   #6.028 / #6.031 — wraps the app in a `QueryClientProvider` so pages can
+ *   #6.028 / #6.031 - wraps the app in a `QueryClientProvider` so pages can
  *                    incrementally migrate to React Query (the dep is already
  *                    installed). Existing `useEffect`/`setState` patterns
  *                    continue to work; new code prefers `useQuery`.
- *   #6.035 / #8.019 / #8.020 — monitoring boot now lazily wires Sentry
+ *   #6.035 / #8.019 / #8.020 - monitoring boot now lazily wires Sentry
  *                    and web-vitals when a DSN is configured for production.
  *                    Telemetry remains opt-in and redacts sensitive fields.
  *
- * NOTE: BrowserRouter lives in App.tsx — do NOT add another one here.
+ * NOTE: BrowserRouter lives in App.tsx - do NOT add another one here.
  * AuthProvider is also inside App.tsx, inside the router, so useNavigate works.
  */
 import React from 'react';
@@ -27,6 +27,15 @@ import './styles/index.css';
 
 if (hasAnalyticsConsent()) {
   void initializeMonitoring();
+}
+
+// Build-time guard: the dev-bypass synthetic admin session must never be
+// enabled in a production build. VITE_DEV_BYPASS_GUARDS is stripped to
+// `undefined` in production unless explicitly set, so this only fires on a
+// misconfigured production deploy.
+if (import.meta.env.PROD && import.meta.env.VITE_DEV_BYPASS_GUARDS === 'true') {
+  throw new Error(
+    'VITE_DEV_BYPASS_GUARDS must not be set in a production build');
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

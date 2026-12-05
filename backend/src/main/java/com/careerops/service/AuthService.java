@@ -38,12 +38,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Task 117 — AuthService: issues refresh tokens on login (7-day expiry, stored
+ * Task 117 - AuthService: issues refresh tokens on login (7-day expiry, stored
  * hashed),
  * rotates on every use, and blacklists on logout.
  * Access token expiry: 15 minutes (jwt.expiry.ms in application.properties).
  *
- * Batch 4 — added revokeAllTokensForUser(UUID) called by AccountController
+ * Batch 4 - added revokeAllTokensForUser(UUID) called by AccountController
  * before account deletion so tokens cannot be replayed after the user row is
  * removed.
  */
@@ -198,7 +198,7 @@ public class AuthService {
                     .onboarded(false)
                     .build());
 
-            // 3.011 — Move referral handling onto an outbox table for reliable processing
+            // 3.011 - Move referral handling onto an outbox table for reliable processing
             referralOutbox.save(com.careerops.model.ReferralOutbox.builder()
                     .refereeEmail(u.getEmail())
                     .refereeName(u.getName())
@@ -213,7 +213,7 @@ public class AuthService {
             String rawRefresh = issueRefreshToken(u, null, false);
             return new AuthResponse(jwt.issue(u.getId().toString(), u.getEmail()), rawRefresh, toDto(u, false));
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            // 3.003 — Handle race condition where another request created the user between
+            // 3.003 - Handle race condition where another request created the user between
             // exists check and save
             throw new ApiException(HttpStatus.CONFLICT, "Unable to create account");
         }
@@ -385,7 +385,7 @@ public class AuthService {
 
     // ─── Login ─────────────────────────────────────────────────────────────────
 
-    // 3.001 — Pre-computed dummy hash for timing protection
+    // 3.001 - Pre-computed dummy hash for timing protection
     private static final String DUMMY_HASH = "$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGGa31S.";
 
     @Transactional(timeout = 10)
@@ -393,7 +393,7 @@ public class AuthService {
         String lookupEmail = normalizeEmail(req.email());
         User u = users.findByEmail(lookupEmail).orElse(null);
 
-        // 3.002 — Brute-force protection: check lockout BEFORE password check
+        // 3.002 - Brute-force protection: check lockout BEFORE password check
         if (u != null && u.getLockedUntil() != null && Instant.now().isBefore(u.getLockedUntil())) {
             encoder.matches(req.password(), DUMMY_HASH);
             throw new ApiException(HttpStatus.UNAUTHORIZED, GENERIC_LOGIN_FAILURE, true);
@@ -413,14 +413,14 @@ public class AuthService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, GENERIC_LOGIN_FAILURE);
         }
 
-        // 3.001 — Security: Always run BCrypt verify
+        // 3.001 - Security: Always run BCrypt verify
         String hashToVerify = (u != null) ? u.getPasswordHash() : DUMMY_HASH;
         boolean passwordMatches = encoder.matches(req.password(), hashToVerify);
 
         if (u == null || !passwordMatches) {
             boolean captchaRequired = loginWordCaptchaRequired;
             if (u != null) {
-                // 3.002 — Atomic increment ensures tracking even if login() rolls back
+                // 3.002 - Atomic increment ensures tracking even if login() rolls back
                 users.incrementFailedAttempts(u.getEmail());
 
                 // Fetch fresh copy to check thresholds
@@ -469,6 +469,33 @@ public class AuthService {
 
     private static LoginFlowResponse toLoginFlow(AuthResponse auth) {
         return new LoginFlowResponse(false, null, auth.token(), auth.refreshToken(), auth.user());
+    }
+
+    /**
+     * Step-up re-authentication: verifies the user's current password without
+     * issuing a new session. Used by the frontend before sensitive actions
+     * (account deletion, email change, 2FA disable) to confirm the user is
+     * still present. Returns a step-up validity window of 5 minutes.
+     */
+    @Transactional(readOnly = true)
+    public com.careerops.dto.AuthDtos.ReauthResponse reauth(
+            String email, String currentPassword) {
+        String lookupEmail = normalizeEmail(email);
+        User u = users.findByEmail(lookupEmail).orElse(null);
+
+        // Always run BCrypt to avoid timing attacks (dummy hash for unknown users).
+        String hashToVerify = (u != null) ? u.getPasswordHash() : DUMMY_HASH;
+        boolean passwordMatches = u != null
+                && u.getPasswordHash() != null && !u.getPasswordHash().isBlank()
+                && encoder.matches(currentPassword, hashToVerify);
+
+        if (!passwordMatches) {
+            return new com.careerops.dto.AuthDtos.ReauthResponse(false, null);
+        }
+
+        // Step-up valid for 5 minutes
+        java.time.Instant expiresAt = java.time.Instant.now().plus(5, java.time.temporal.ChronoUnit.MINUTES);
+        return new com.careerops.dto.AuthDtos.ReauthResponse(true, expiresAt);
     }
 
     /**
@@ -567,20 +594,26 @@ public class AuthService {
     // ─── Logout ────────────────────────────────────────────────────────────────
 
     @Transactional(timeout = 10)
-    public void logout(UUID userId,
-                       @Nullable String rawRefreshToken,
-                       @Nullable String accessToken,
-                       boolean logoutAll,
-                       @Nullable HttpServletRequest httpRequest) {
+    public boolean logout(UUID userId,
+                          @Nullable String rawRefreshToken,
+                          @Nullable String accessToken,
+                          boolean logoutAll,
+                          @Nullable HttpServletRequest httpRequest) {
+        boolean revoked = false;
         if (accessToken != null && !accessToken.isBlank()) {
             jwt.revokeToken(accessToken);
+            revoked = true;
         }
         if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
             refreshTokens.deleteByTokenHash(sha256(rawRefreshToken));
+            revoked = true;
         } else if (logoutAll) {
+            // Revoke all of the user's refresh tokens (family-agnostic).
             refreshTokens.deleteByUserId(userId);
+            revoked = true;
         }
         audit.log(userId, "LOGOUT", httpRequest);
+        return revoked;
     }
 
     /**
@@ -601,10 +634,10 @@ public class AuthService {
         if (u == null)
             return;
 
-        // 3.004 — Security: Invalidate any existing unused reset tokens for this user
+        // 3.004 - Security: Invalidate any existing unused reset tokens for this user
         resets.invalidateAllForUserId(u.getId());
 
-        // 3.004 — Security: Cap to 5 resets per user per 24h to prevent spam
+        // 3.004 - Security: Cap to 5 resets per user per 24h to prevent spam
         long dailyCount = resets.countByUserIdAndCreatedAtAfter(u.getId(),
                 Instant.now().minus(24, java.time.temporal.ChronoUnit.HOURS));
         if (dailyCount >= 5) {
@@ -612,7 +645,7 @@ public class AuthService {
                     "Daily limit of 5 password reset requests exceeded. Please try again tomorrow.");
         }
 
-        // 2.044 — Security: Rate limit OTP requests to prevent spam (max 1 per 60s per user)
+        // 2.044 - Security: Rate limit OTP requests to prevent spam (max 1 per 60s per user)
         Optional<PasswordReset> last = resets.findFirstByUserIdOrderByCreatedAtDesc(u.getId());
         if (last.isPresent() && last.get().getCreatedAt().isAfter(Instant.now().minus(1, ChronoUnit.MINUTES))) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
@@ -657,7 +690,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, GENERIC_RESET_CODE_FAILURE);
         }
 
-        // 3.005 — Brute-force protection: cap attempts per OTP
+        // 3.005 - Brute-force protection: cap attempts per OTP
         if (pr.getAttempts() >= MAX_RESET_OTP_ATTEMPTS) {
             pr.setUsed(true);
             resets.saveAndFlush(pr);
@@ -685,7 +718,7 @@ public class AuthService {
         try {
             resets.saveAndFlush(pr);
         } catch (org.springframework.orm.ObjectOptimisticLockingFailureException e) {
-            // 3.005 — Handle concurrent OTP verification attempts
+            // 3.005 - Handle concurrent OTP verification attempts
             throw new ApiException(HttpStatus.CONFLICT,
                     "This reset request was already processed or is being handled by another session.");
         }
@@ -695,7 +728,7 @@ public class AuthService {
         }
     }
 
-    /** H-13/H-14 — reCAPTCHA required when secret configured (prod/staging). */
+    /** H-13/H-14 - reCAPTCHA required when secret configured (prod/staging). */
     public void requireRecaptchaWhenConfigured(String captchaToken) {
         if (!captcha.isEnforcementActive()) {
             return;
@@ -777,7 +810,7 @@ public class AuthService {
         }
     }
 
-    /** Used by AccountController change-password — same policy as signup. */
+    /** Used by AccountController change-password - same policy as signup. */
     public void validateAccountPasswordChange(String newPassword) {
         checkPwnedPassword(newPassword, null, false);
     }
@@ -806,7 +839,7 @@ public class AuthService {
     // ─── /auth/me ──────────────────────────────────────────────────────────────
 
     /**
-     * Pass 6 #6.045 — the frontend AuthContext calls GET /auth/me on every
+     * Pass 6 #6.045 - the frontend AuthContext calls GET /auth/me on every
      * mount to confirm the session is still valid AND pick up role / onboarded
      * changes pushed from the server. Returns 401 if the user has been deleted
      * or soft-deleted between sessions.

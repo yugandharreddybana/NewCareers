@@ -1,5 +1,5 @@
 /**
- * interviewApi.ts — Phase 3.1 Interview Command Center API service
+ * interviewApi.ts - Phase 3.1 Interview Command Center API service
  */
 import { api } from './api';
 

@@ -20,13 +20,13 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Task 135 — AdminService.
+ * Task 135 - AdminService.
  *
  * Provides:
- *  - platformStats()     — live aggregation of key platform metrics
- *  - getAllFlags()        — all feature flags sorted by key
- *  - toggleFlag(key, on) — enable/disable a feature flag by key
- *  - softDeleteUser(id)  — mark user as deleted (sets deleted_at)
+ * - platformStats() - live aggregation of key platform metrics
+ * - getAllFlags() - all feature flags sorted by key
+ * - toggleFlag(key, on) - enable/disable a feature flag by key
+ * - softDeleteUser(id) - mark user as deleted (sets deleted_at)
  */
 @Service
 public class AdminService {
@@ -132,7 +132,7 @@ public class AdminService {
 
     /**
      * Soft-deletes a user by setting deleted_at = now().
-     * Does NOT delete any related data — data retention is handled separately.
+     * Does NOT delete any related data - data retention is handled separately.
      */
     @Transactional(timeout = 10)
     public void softDeleteUser(UUID userId) {
@@ -142,10 +142,10 @@ public class AdminService {
             throw ApiException.conflict("User is already deleted");
         }
 
-        // 2.042 — Security: invalidate all tokens so they cannot keep calling APIs
+        // 2.042 - Security: invalidate all tokens so they cannot keep calling APIs
         authService.revokeAllTokensForUser(userId);
 
-        // 3.042 — GDPR: Purge files from all buckets when soft-deleting
+        // 3.042 - GDPR: Purge files from all buckets when soft-deleting
         try {
             storage.purgeUserFiles(userId);
         } catch (Exception e) {

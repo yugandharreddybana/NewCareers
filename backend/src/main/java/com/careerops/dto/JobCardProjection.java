@@ -5,7 +5,7 @@ import java.util.UUID;
 
 /**
  * Thin read-only projection for job-list (card) endpoints.
- * Only the fields rendered on a card are fetched from the DB –
+ * Only the fields rendered on a card are fetched from the DB -
  * heavy columns (score_breakdown JSONB, full description, etc.)
  * are intentionally excluded and fetched only on the detail endpoint.
  *

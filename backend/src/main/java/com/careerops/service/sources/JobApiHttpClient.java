@@ -17,9 +17,9 @@ import org.springframework.web.reactive.function.client.WebClient;
  * RestTemplate or Jsoup connections for JSON/text endpoints.
  *
  * Methods:
- *   get(url)                         — basic GET with default User-Agent
- *   get(url, userAgent)              — GET with custom User-Agent
- *   getWithHeader(url, name, value)  — GET with a single extra header (e.g. Authorization)
+ *   get(url) - basic GET with default User-Agent
+ *   get(url, userAgent) - GET with custom User-Agent
+ *   getWithHeader(url, name, value) - GET with a single extra header (e.g. Authorization)
  */
 @Component
 public class JobApiHttpClient {

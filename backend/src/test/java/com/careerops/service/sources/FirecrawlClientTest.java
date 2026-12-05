@@ -72,4 +72,25 @@ class FirecrawlClientTest {
 
         assertThat(FirecrawlClient.urlsFrom(root)).isEmpty();
     }
+
+    @Test
+    void jobRowsFrom_readsCareersListingJobs() throws Exception {
+        JsonNode root = MAPPER.readTree("""
+                {
+                  "data": {
+                    "json": {
+                      "jobs": [
+                        { "title": "Software Engineer", "location": "Dublin", "url": "https://example.com/jobs/1" },
+                        { "title": "ab", "location": "Cork", "url": "https://example.com/jobs/2" },
+                        { "title": "Staff Engineer", "location": "", "url": "" }
+                      ]
+                    }
+                  }
+                }
+                """);
+
+        assertThat(FirecrawlClient.jobRowsFrom(root))
+                .extracting(FirecrawlClient.JobRow::title)
+                .containsExactly("Software Engineer", "Staff Engineer");
+    }
 }

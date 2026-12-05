@@ -26,14 +26,14 @@ function CopyLine({ text }: { text: string }) {
     setTimeout(() => setC(false), 2000);
   };
   return (
-    <li className="flex items-start gap-2 group py-1.5 border-b border-slate-100 last:border-0">
-      <span className="flex-1 text-sm text-slate-700 leading-snug">{text}</span>
+    <li className="flex items-start gap-2 group py-1.5 border-b border-outline-variant last:border-0">
+      <span className="flex-1 text-sm text-on-surface leading-snug">{text}</span>
       <button
         onClick={copy}
-        className="opacity-0 group-hover:opacity-100 shrink-0 p-1 rounded hover:bg-slate-100 transition-all"
+        className="opacity-0 group-hover:opacity-100 shrink-0 p-1 rounded hover:bg-surface-container transition-all"
         title="Copy"
       >
-        {c ? <CheckCircle2 size={13} className="text-emerald-500" /> : <Copy size={13} className="text-slate-400" />}
+        {c ? <CheckCircle2 size={13} className="text-emerald-500" /> : <Copy size={13} className="text-on-surface-variant" />}
       </button>
     </li>
   );
@@ -55,11 +55,11 @@ export function SalaryNegotiationPanel({ data }: Props) {
     <div className="space-y-5">
       {/* Salary band bar */}
       <div>
-        <div className="flex justify-between text-xs text-slate-400 mb-1.5 font-medium">
+        <div className="flex justify-between text-xs text-on-surface-variant mb-1.5 font-medium">
           <span>{fmt(band.min)} min</span>
           <span>{fmt(band.max)} max</span>
         </div>
-        <div className="relative h-5 bg-slate-100 rounded-full">
+        <div className="relative h-5 bg-surface-container rounded-full">
           <div className="absolute inset-0 bg-gradient-to-r from-rose-100 via-amber-100 to-emerald-100 rounded-full" />
           {markers.map(m => (
             <div
@@ -72,10 +72,10 @@ export function SalaryNegotiationPanel({ data }: Props) {
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2.5">
           {markers.map(m => (
-            <div key={m.label} className="flex items-center gap-1.5 text-xs text-slate-600">
+            <div key={m.label} className="flex items-center gap-1.5 text-xs text-on-surface-variant">
               <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${m.color}`} />
-              <span className="text-slate-500">{m.label}:</span>
-              <span className="font-semibold text-slate-800">{fmt(m.value)}</span>
+              <span className="text-on-surface-variant">{m.label}:</span>
+              <span className="font-semibold text-on-surface">{fmt(m.value)}</span>
             </div>
           ))}
         </div>
@@ -83,7 +83,7 @@ export function SalaryNegotiationPanel({ data }: Props) {
 
       {/* Market insight */}
       {data.marketInsights && (
-        <p className="text-sm text-slate-600 italic bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 leading-relaxed">
+        <p className="text-sm text-on-surface-variant italic bg-surface-container-low border border-outline-variant rounded-xl px-4 py-2.5 leading-relaxed">
           📊 {data.marketInsights}
         </p>
       )}
@@ -91,8 +91,8 @@ export function SalaryNegotiationPanel({ data }: Props) {
       {/* Counteroffer responses */}
       {(data.counterofferResponses?.length ?? 0) > 0 && (
         <div>
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Counteroffer Responses</p>
-          <ul className="bg-white border border-slate-200 rounded-xl px-4">
+          <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">Counteroffer Responses</p>
+          <ul className="bg-surface-container-lowest border border-outline-variant rounded-xl px-4">
             {data.counterofferResponses!.map((r, i) => <CopyLine key={i} text={r} />)}
           </ul>
         </div>
@@ -101,8 +101,8 @@ export function SalaryNegotiationPanel({ data }: Props) {
       {/* Negotiation phrases */}
       {(data.negotiationPhrases?.length ?? 0) > 0 && (
         <div>
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Irish-Market Phrases</p>
-          <ul className="bg-white border border-slate-200 rounded-xl px-4">
+          <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">Irish-Market Phrases</p>
+          <ul className="bg-surface-container-lowest border border-outline-variant rounded-xl px-4">
             {data.negotiationPhrases!.map((p, i) => <CopyLine key={i} text={p} />)}
           </ul>
         </div>

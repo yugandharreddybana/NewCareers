@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LoadingOverlay } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { getApiLoadingSnapshot, subscribeApiLoading } from '@/lib/apiLoading';
 
 /** Full-screen loader driven by axios request tracking in `services/api.ts`. */
@@ -8,5 +8,11 @@ export function ApiLoadingOverlay() {
 
   useEffect(() => subscribeApiLoading(() => setSnapshot(getApiLoadingSnapshot())), []);
 
-  return <LoadingOverlay active={snapshot.active} message={snapshot.message} />;
+  return (
+    <AppLoader
+      layout="overlay"
+      active={snapshot.active}
+      {...(snapshot.message ? { label: snapshot.message } : {})}
+    />
+  );
 }

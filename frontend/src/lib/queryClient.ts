@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
 /**
- * Shared React Query client — imported by main.tsx and mutation hooks for invalidation.
+ * Shared React Query client - imported by main.tsx and mutation hooks for invalidation.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {

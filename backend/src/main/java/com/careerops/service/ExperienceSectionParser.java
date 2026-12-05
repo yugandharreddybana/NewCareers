@@ -17,18 +17,18 @@ final class ExperienceSectionParser {
         "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|"
             + "Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
 
-    /** Title line contains e.g. "Sept 2024 – Present" or "Aug 2021 – Jan 2024". */
+    /** Title line contains e.g. "Sept 2024 - Present" or "Aug 2021 - Jan 2024". */
     private static final Pattern ROLE_HEADER_DATES = Pattern.compile(
-        "\\b(?:" + MONTH + ")\\.?\\s+\\d{4}\\s*[–—\\-]\\s*(?:Present|(?:" + MONTH + ")\\.?\\s+\\d{4}|\\d{4})"
-            + "|\\b\\d{4}\\s*[–—\\-]\\s*(?:Present|\\d{4})",
+        "\\b(?:" + MONTH + ")\\.?\\s+\\d{4}\\s*[- - \\-]\\s*(?:Present|(?:" + MONTH + ")\\.?\\s+\\d{4}|\\d{4})"
+            + "|\\b\\d{4}\\s*[- - \\-]\\s*(?:Present|\\d{4})",
         Pattern.CASE_INSENSITIVE);
 
     private static final Pattern TRAILING_MONTH_RANGE = Pattern.compile(
-        "\\s+((?:" + MONTH + ")\\.?\\s+\\d{4}\\s*[–—\\-]\\s*(?:Present|(?:" + MONTH + ")\\.?\\s+\\d{4}|\\d{4}))\\s*$",
+        "\\s+((?:" + MONTH + ")\\.?\\s+\\d{4}\\s*[- - \\-]\\s*(?:Present|(?:" + MONTH + ")\\.?\\s+\\d{4}|\\d{4}))\\s*$",
         Pattern.CASE_INSENSITIVE);
 
     private static final Pattern TRAILING_YEAR_RANGE = Pattern.compile(
-        "\\s+(\\d{4}\\s*[–—\\-]\\s*(?:Present|\\d{4}))\\s*$");
+        "\\s+(\\d{4}\\s*[- - \\-]\\s*(?:Present|\\d{4}))\\s*$");
 
     private ExperienceSectionParser() {}
 
@@ -256,8 +256,8 @@ final class ExperienceSectionParser {
                 }
             }
 
-            if (title.contains(" — ")) {
-                String[] parts = title.split(" — ", 2);
+            if (title.contains(" - ")) {
+                String[] parts = title.split(" - ", 2);
                 title = parts[0].trim();
                 if (company.isBlank() && parts.length > 1) {
                     company = parts[1].trim();
@@ -324,6 +324,24 @@ final class ExperienceSectionParser {
             comp = split.left();
             loc = split.right();
         }
+        // "Shaping Success Stories Dublin, Ireland" → company + Dublin, Ireland
+        if (!loc.isBlank() && loc.split("\\s+").length >= 4) {
+            String city = extractTrailingCityCountry(loc);
+            if (!city.isBlank() && !city.equalsIgnoreCase(loc)) {
+                String prefix = loc.substring(0, loc.length() - city.length()).trim();
+                if (comp.isBlank() && !prefix.isBlank()) {
+                    comp = prefix;
+                }
+                loc = city;
+            }
+        }
+        if (!comp.isBlank() && loc.isBlank()) {
+            String city = extractTrailingCityCountry(comp);
+            if (!city.isBlank() && !city.equalsIgnoreCase(comp)) {
+                comp = comp.substring(0, comp.length() - city.length()).trim();
+                loc = city;
+            }
+        }
         return new String[] { comp, loc };
     }
 
@@ -333,11 +351,30 @@ final class ExperienceSectionParser {
             return false;
         }
         String lower = t.toLowerCase(Locale.ROOT);
-        if (lower.equals("remote") || lower.equals("hybrid") || lower.contains("ireland")
-            || lower.contains("dublin") || lower.contains("london") || lower.contains("uk")) {
+        if (lower.equals("remote") || lower.equals("hybrid")) {
             return true;
         }
-        return t.matches("^[A-Z][a-zA-Z .,'-]{1,48}$") && !ROLE_HEADER_DATES.matcher(t).find();
+        // City / city-country only - reject company taglines that merely contain a city name.
+        int words = t.split("\\s+").length;
+        if (words <= 4 && (lower.contains("ireland") || lower.contains("dublin")
+                || lower.contains("london") || lower.contains("uk") || lower.contains("india")
+                || lower.contains("hyderabad"))) {
+            return true;
+        }
+        return words <= 4
+                && t.matches("^[A-Z][a-zA-Z .,'-]{1,48}$")
+                && !ROLE_HEADER_DATES.matcher(t).find();
+    }
+
+    private static String extractTrailingCityCountry(String text) {
+        if (text == null || text.isBlank()) {
+            return "";
+        }
+        Matcher m = Pattern.compile(
+                "(?i)\\b((?:Dublin|London|Hyderabad|Cork|Galway|Manchester|Berlin|Paris|Amsterdam)"
+                        + "(?:,\\s*(?:Ireland|UK|USA|United States|India|Germany|France|Spain|Netherlands|Canada|Australia))?)$")
+                .matcher(text.trim());
+        return m.find() ? m.group(1).trim() : "";
     }
 
     private static String extractLocation(String text) {

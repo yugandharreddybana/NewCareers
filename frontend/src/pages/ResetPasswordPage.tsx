@@ -1,5 +1,5 @@
 /**
- * Legacy /reset-password route — OTP flow lives on /forgot-password.
+ * Legacy /reset-password route - OTP flow lives on /forgot-password.
  */
 import { Navigate, useLocation } from 'react-router-dom';
 

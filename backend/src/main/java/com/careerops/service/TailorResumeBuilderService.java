@@ -68,7 +68,7 @@ public class TailorResumeBuilderService {
                 ? (ArrayNode) deterministic.get("warnings")
                 : mapper.createArrayNode();
             warnings.add(
-                "AI tailoring did not pass quality checks — showing a keyword-assisted draft instead. "
+                "AI tailoring did not pass quality checks - showing a keyword-assisted draft instead. "
                     + "Try again; if this persists, check backend logs for quality_gate_rejected.");
             deterministic.set("warnings", warnings);
         }
@@ -130,7 +130,7 @@ public class TailorResumeBuilderService {
         matched.forEach(kw::add);
         out.set("keywordsAdded", kw);
         ArrayNode warnings = mapper.createArrayNode();
-        warnings.add("AI tailoring was unavailable — this is a keyword-assisted draft. Re-run when NVIDIA is configured.");
+        warnings.add("AI tailoring was unavailable - this is a keyword-assisted draft. Re-run when NVIDIA is configured.");
         out.set("warnings", warnings);
         return out;
     }
@@ -285,7 +285,7 @@ public class TailorResumeBuilderService {
             }
             sectionRow.put(
                 "rationale",
-                "Restored your real job history — the prior rewrite had collapsed Work Experience into a summary paragraph.");
+                "Restored your real job history - the prior rewrite had collapsed Work Experience into a summary paragraph.");
         }
     }
 
@@ -384,7 +384,7 @@ public class TailorResumeBuilderService {
 
     private String tailorExperience(String original, Job job, List<String> matched, List<String> gaps) {
         if (original == null || original.isBlank()) {
-            return "(No experience section found in your CV — upload a fuller CV in Settings.)";
+            return "(No experience section found in your CV - upload a fuller CV in Settings.)";
         }
         String[] lines = original.split("\\r?\\n");
         List<String> outLines = new ArrayList<>();
@@ -432,7 +432,7 @@ public class TailorResumeBuilderService {
             }
         }
         if (!matched.isEmpty() && !enhanced.endsWith(".")) {
-            return enhanced + " — emphasising " + matched.get(0) + " delivery.";
+            return enhanced + " - emphasising " + matched.get(0) + " delivery.";
         }
         return enhanced;
     }
@@ -471,7 +471,7 @@ public class TailorResumeBuilderService {
         if (bullet.endsWith(".")) {
             return bullet.substring(0, bullet.length() - 1) + " using " + term + ".";
         }
-        return bullet + " — " + term;
+        return bullet + " - " + term;
     }
 
     private static String buildSkillsBlock(String original, List<String> matched, List<String> unmatched) {
@@ -511,7 +511,7 @@ public class TailorResumeBuilderService {
     private static String rationaleFor(String sectionName, Job job, List<String> matched) {
         return "Tailored " + sectionName.toLowerCase(Locale.ROOT)
             + " for " + safe(job.getTitle()) + " at " + safe(job.getCompany())
-            + (matched.isEmpty() ? "." : " — emphasising: " + String.join(", ", matched.stream().limit(5).toList()) + ".");
+            + (matched.isEmpty() ? "." : " - emphasising: " + String.join(", ", matched.stream().limit(5).toList()) + ".");
     }
 
     private static String jobHaystack(Job job) {
@@ -521,7 +521,7 @@ public class TailorResumeBuilderService {
     }
 
     private static String safe(String s) {
-        return s == null || s.isBlank() ? "—" : s;
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     private static String truncate(String s, int max) {

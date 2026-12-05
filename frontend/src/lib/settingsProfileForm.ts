@@ -11,6 +11,7 @@ import type { PreferencesStepValues, WorkSettings } from '@/components/onboardin
 import { AVAILABILITY_OPTIONS, WORK_TYPE_OPTIONS } from '@/components/onboarding/PreferencesStep';
 import { normalizeYearMonth } from '@/components/onboarding/MonthYearField';
 import { readableDisplayName } from '@/lib/readableDisplayName';
+import { normalizeUrl } from '@/lib/normalizeUrl';
 
 const LEVEL_TO_YEARS: Record<string, string> = {
   junior: '0-2',
@@ -26,6 +27,9 @@ export type SettingsFormState = {
   goalLocation: string;
   location: string;
   experienceYears: string;
+  linkedInUrl: string;
+  githubUrl: string;
+  websiteUrl: string;
   workExperience: OnboardingWorkEntry[];
   education: OnboardingEducationEntry[];
   portfolioItems: PortfolioItem[];
@@ -82,7 +86,7 @@ export function remotePolicyToWorkSettings(policy?: string | null): WorkSettings
   return { remote: true, onsite: false, hybrid: false };
 }
 
-/** Empty form for first paint or when GET /profile fails — still shows the full settings UI. */
+/** Empty form for first paint or when GET /profile fails - still shows the full settings UI. */
 export function defaultSettingsForm(user: User | null): SettingsFormState {
   return profileToSettingsForm({}, user);
 }
@@ -141,6 +145,9 @@ export function profileToSettingsForm(profile: Profile, user: User | null): Sett
     goalLocation: readableDisplayName(profile.goalLocation),
     location: readableDisplayName(profile.location),
     experienceYears: LEVEL_TO_YEARS[profile.experienceLevel ?? 'mid'] ?? '3-5',
+    linkedInUrl: profile.linkedInUrl ?? '',
+    githubUrl: profile.githubUrl ?? '',
+    websiteUrl: profile.websiteUrl ?? '',
     workExperience: work,
     education: edu,
     portfolioItems: profile.portfolioItems ?? [],
@@ -167,6 +174,9 @@ export function settingsFormToPayload(form: SettingsFormState): UpdateProfilePay
     headline: form.goalTitle,
     experienceYears: form.experienceYears,
     location: form.location || form.goalLocation,
+    linkedInUrl: form.linkedInUrl,
+    githubUrl: form.githubUrl,
+    portfolioUrl: form.websiteUrl,
     ...(form.jobDomain ? { jobDomain: form.jobDomain } : {}),
   };
 
@@ -199,6 +209,14 @@ export function settingsFormToPayload(form: SettingsFormState): UpdateProfilePay
   if (trimmedGoalLoc) {
     payload.goalLocation = trimmedGoalLoc;
   }
+
+  const link = (raw: string) => {
+    const trimmed = raw.trim();
+    return trimmed ? normalizeUrl(trimmed) : '';
+  };
+  payload.linkedInUrl = link(form.linkedInUrl);
+  payload.githubUrl = link(form.githubUrl);
+  payload.websiteUrl = link(form.websiteUrl);
 
   return payload;
 }

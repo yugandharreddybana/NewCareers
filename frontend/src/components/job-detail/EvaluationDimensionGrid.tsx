@@ -31,7 +31,7 @@ export function EvaluationDimensionGrid({ dimensions, legacy }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 className="font-label-md text-label-md text-on-surface">Rubric breakdown</h3>
         {legacy && (
-          <span className="job-eval-legacy-badge" title="Older evaluation format — dimensions inferred from stored scores">
+          <span className="job-eval-legacy-badge" title="Older evaluation format - dimensions inferred from stored scores">
             Legacy format
           </span>
         )}
@@ -57,7 +57,7 @@ export function EvaluationDimensionGrid({ dimensions, legacy }: Props) {
                     {dim.score.toFixed(1)}
                   </td>
                   <td className="px-3 py-2.5 text-center text-on-surface-variant tabular-nums">
-                    {dim.weight != null ? `${Math.round(dim.weight * 100)}%` : '—'}
+                    {dim.weight != null ? `${Math.round(dim.weight * 100)}%` : '-'}
                   </td>
                   <td className="px-3 py-2.5 text-on-surface-variant">
                     {hasReason ? (
@@ -77,7 +77,7 @@ export function EvaluationDimensionGrid({ dimensions, legacy }: Props) {
                         </p>
                       </>
                     ) : (
-                      <span className="text-secondary italic">—</span>
+                      <span className="text-secondary italic"> - </span>
                     )}
                   </td>
                 </tr>

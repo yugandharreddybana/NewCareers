@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Task 20 — DeadlineEvent entity.
+ * Task 20 - DeadlineEvent entity.
  * Tracks important dates: application close, interview, follow-up, offer deadline.
  */
 @Entity

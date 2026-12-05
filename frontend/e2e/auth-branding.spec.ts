@@ -5,18 +5,18 @@ import {
 } from './helpers/auth';
 
 test.describe('NewCareers branding', () => {
-  test('login page shows CareerOps mock branding and document title', async ({ page }) => {
+  test('login page shows NewCareers branding and document title', async ({ page }) => {
     await page.goto('/login');
     await expectLoginBrandVisible(page);
-    await expect(page).toHaveTitle(/CareerOps/i);
-    await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible();
-    await expect(page.getByText('AI-POWERED CAREER INTELLIGENCE')).toBeVisible();
+    await expect(page).toHaveTitle(/NewCareers/i);
+    await expect(page.getByRole('heading', { name: /^sign in$/i })).toBeVisible();
+    await expect(page.getByText('Job search desk for Ireland')).toHaveCount(0);
   });
 
-  test('signup page shows CareerOps header and title', async ({ page }) => {
+  test('signup page shows NewCareers header and title', async ({ page }) => {
     await page.goto('/signup');
-    await expect(page.getByRole('link', { name: 'CareerOps' })).toBeVisible();
-    await expect(page).toHaveTitle(/CareerOps/i);
+    await expect(page.getByRole('link', { name: 'NewCareers' }).first()).toBeVisible();
+    await expect(page).toHaveTitle(/NewCareers/i);
     await expect(page.getByRole('heading', { name: /^sign up$/i })).toBeVisible();
   });
 
@@ -28,18 +28,13 @@ test.describe('NewCareers branding', () => {
     await expectPageTitleContainsNewCareers(page);
   });
 
-  test('login page shows create account CTA and intelligence panel copy', async ({ page }) => {
+  test('login page shows create account CTA and pipeline aside', async ({ page }) => {
     await page.goto('/login');
     await expect(page.getByRole('link', { name: /create an account/i })).toHaveAttribute('href', '/signup');
-    await expect(page.getByText('Continue with Google')).toBeVisible();
-    await expect(page.getByText('New to CareerOps?')).toBeVisible();
-    await expect(page.getByText('LIVE INTELLIGENCE').first()).toBeVisible();
-    await expect(page.getByText('INTELLIGENCE SUITE 2.0')).toBeVisible();
-    await expect(page.getByText('Career Path Predictions')).toBeVisible();
-    await expect(page.getByText('Career Insights')).toBeVisible();
-    await expect(page.getByText('Peer comparisons')).toBeVisible();
-    await expect(page.getByText('$22,205 mans')).toBeVisible();
-    await expect(page.getByText(/antieinoihdoork oiodioditite/)).toBeVisible();
+    await expect(page.getByText('Continue with Google')).toHaveCount(0);
+    await expect(page.getByText(/New to NewCareers\?/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^sign in$/i })).toBeVisible();
+    await expect(page.getByText('Permit OK')).toBeAttached();
   });
 
   test('forgot-password footer links to legal pages', async ({ page }) => {
@@ -50,10 +45,10 @@ test.describe('NewCareers branding', () => {
     await expect(footer.getByRole('link', { name: /help center/i })).toHaveAttribute('href', '/help');
   });
 
-  test('signup page shows executive analytics panel', async ({ page }) => {
+  test('signup page shows pipeline aside', async ({ page }) => {
     await page.goto('/signup');
-    await expect(page.getByText('Executive Analytics')).toBeVisible();
-    await expect(page.getByText('Live Intelligence Feed')).toBeVisible();
-    await expect(page.getByText('Your career evaluation')).toBeVisible();
+    await expect(page.getByText('Executive Analytics')).toHaveCount(0);
+    await expect(page.getByText('Permit OK')).toBeAttached();
+    await expect(page.getByRole('button', { name: /continue to profile/i })).toBeVisible();
   });
 });

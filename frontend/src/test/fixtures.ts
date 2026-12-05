@@ -1,5 +1,5 @@
 /**
- * test/fixtures.ts — MSW handler fixtures for unit/integration tests only.
+ * test/fixtures.ts - MSW handler fixtures for unit/integration tests only.
  * Not used by the production application.
  *
  * Job data: shared/canonical-mock-job.json (also seeded in backend h2-dev-seed.sql).
@@ -137,7 +137,7 @@ export const MOCK_STREAKS = {
 // resumeVersionApi
 export const MOCK_RESUME_VERSIONS = {
   versions: [
-    { id: 'rv-1', name: 'Senior FE — Fintech Focus', versionNumber: 1, source: 'upload', roleTags: ['frontend', 'fintech'], isActive: true, isFavorite: true, outcomeAssociation: null, interviewCount: 0, applicationCount: 0, offerCount: 0, bestForRoleType: MOCK_JOB.title, notes: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+    { id: 'rv-1', name: 'Senior FE - Fintech Focus', versionNumber: 1, source: 'upload', roleTags: ['frontend', 'fintech'], isActive: true, isFavorite: true, outcomeAssociation: null, interviewCount: 0, applicationCount: 0, offerCount: 0, bestForRoleType: MOCK_JOB.title, notes: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
   ],
   total: 1,
 };

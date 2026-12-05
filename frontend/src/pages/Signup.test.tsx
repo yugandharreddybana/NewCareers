@@ -24,8 +24,8 @@ describe('Signup', () => {
     );
 
     fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Jane Doe' } });
-    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'not-an-email' } });
-    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'GoodPass123' } });
+    fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'not-an-email' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'GoodPass123' } });
     fireEvent.click(screen.getByLabelText(/terms of service/i));
     fireEvent.click(screen.getByLabelText(/ai processing/i));
     fireEvent.click(screen.getByRole('button', { name: /continue to profile/i }));

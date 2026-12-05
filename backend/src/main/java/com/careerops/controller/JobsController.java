@@ -149,12 +149,12 @@ public class JobsController {
     }
 
     /**
-     * GET /{userJobId} — Job detail / job-open endpoint.
+     * GET /{userJobId} - Job detail / job-open endpoint.
      *
      * B1-G2 FIX: now routes through ParallelJobEvaluationService.evaluateDeep()
      * which is cache-aware:
-     *   - Cache HIT  → returns the previously computed full report instantly
-     *   - Cache MISS → runs full StructuredJobEvaluationBuilder evaluation,
+     * - Cache HIT  → returns the previously computed full report instantly
+     * - Cache MISS → runs full StructuredJobEvaluationBuilder evaluation,
      *                  writes the result to AiEvalCacheService, then returns it
      *
      * This completes the two-tier architecture:
@@ -210,7 +210,8 @@ public class JobsController {
             uj.setUnmatchedSkills(jsonStringArray(report.get("unmatchedSkills")));
         }
         if (report.has("cvImprovementTips") && report.get("cvImprovementTips").isArray()) {
-            uj.setCvImprovementTips(jsonStringArray(report.get("cvImprovementTips")));
+            uj.setCvImprovementTips(com.careerops.service.DashSanitizer.sanitizeAll(
+                jsonStringArray(report.get("cvImprovementTips"))));
         }
         uj.setScoreBreakdown(report);
         userJobs.save(uj);
@@ -275,6 +276,7 @@ public class JobsController {
     }
 
     @PostMapping("/fetch")
+    @RateLimited(capacity = 6, requestsPerMinute = 6)
     public FetchSummary fetchMore(@RequestParam(defaultValue = "5") int count) {
         UUID uid = AuthUtil.currentUserId();
         int dailyCap = limits.maxForUser(uid);
@@ -294,6 +296,7 @@ public class JobsController {
     }
 
     @PostMapping("/fetch-irishjobs")
+    @RateLimited(capacity = 6, requestsPerMinute = 6)
     public FetchSummary fetchIrishJobs(@RequestParam(defaultValue = "10") int count) {
         if (count < 1 || count > 10) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Count must be between 1 and 10");
@@ -302,12 +305,13 @@ public class JobsController {
     }
 
     @PostMapping("/fetch-live")
+    @RateLimited(capacity = 6, requestsPerMinute = 6)
     public JobCardResponse fetchLive() {
         UUID uid = AuthUtil.currentUserId();
         if (userJobs.countByUserIdAndDeletedAtIsNull(uid) == 0) {
             startFullPipelineSearch(uid);
             throw new ApiException(HttpStatus.ACCEPTED,
-                    "Full job search started — matches will appear in your tracker shortly.");
+                    "Full job search started - matches will appear in your tracker shortly.");
         }
         return delivery.deliverOneLiveMatch(uid);
     }
@@ -318,7 +322,7 @@ public class JobsController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Upload your CV before fetching jobs");
         }
         var started = onboardingDelivery.start(uid, true);
-        log.info("User {} empty pipeline — started full job search (stage={})", uid, started.stage());
+        log.info("User {} empty pipeline - started full job search (stage={})", uid, started.stage());
         return new FetchSummary(
                 0,
                 limits.getCount(uid),
@@ -330,12 +334,14 @@ public class JobsController {
 
     /** @deprecated use /fetch-live instead */
     @PostMapping("/fetch-adzuna-live")
+    @RateLimited(capacity = 6, requestsPerMinute = 6)
     public JobCardResponse fetchAdzunaLive() {
         return delivery.deliverOneLiveAdzunaMatch(AuthUtil.currentUserId());
     }
 
     /** @deprecated use /fetch-live instead */
     @PostMapping("/fetch-indeed-live")
+    @RateLimited(capacity = 6, requestsPerMinute = 6)
     public JobCardResponse fetchIndeedLive() {
         return delivery.deliverOneLiveIndeedMatch(AuthUtil.currentUserId());
     }

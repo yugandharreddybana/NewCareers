@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { securityApi } from '@/services/securityApi';
 import { formatSecurityDate } from './securityFormat';
 
@@ -25,7 +26,7 @@ export function SecurityAuditModal({ open, onClose }: Props) {
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[80vh] flex flex-col border border-outline-variant"
+        className="bg-surface-container-lowest rounded-lg shadow-xl max-w-lg w-full max-h-[80vh] flex flex-col border border-outline-variant"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-4 border-b border-outline-variant">
@@ -43,7 +44,7 @@ export function SecurityAuditModal({ open, onClose }: Props) {
         </div>
         <div className="overflow-y-auto p-4 flex-1">
           {isLoading ? (
-            <p className="text-sm text-on-surface-variant">Loading…</p>
+            <AppLoader layout="block" label="Loading audit log..." />
           ) : (
             <ul className="list-none p-0 m-0 account-settings-page">
               {(data?.entries ?? []).map(row => (

@@ -1,21 +1,28 @@
 /**
- * Task 144 — useSkill hook state machine tests
+ * Task 144 - useSkill hook state machine tests
  */
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSkill } from '@/hooks/useSkill';
+import { queryClient } from '@/lib/queryClient';
+import { queryKeys } from '@/lib/queryKeys';
+import { SUBSCRIPTION_QUERY_KEY } from '@/lib/subscriptionUtils';
 import type { SkillRunResponse } from '@/types/skills';
 
 const mockStart = vi.fn();
 const mockReply = vi.fn();
 const mockGetLastRun = vi.fn();
+const mockDownloadSkillPdf = vi.fn();
+const mockDownloadResumePdf = vi.fn();
 
 vi.mock('@/services/skillsApi', () => ({
   skillsApi: {
     start: (...args: unknown[]) => mockStart(...args),
     reply: (...args: unknown[]) => mockReply(...args),
     getLastRun: (...args: unknown[]) => mockGetLastRun(...args),
-    downloadSkillPdf: vi.fn(),
+    downloadSkillPdf: (...args: unknown[]) => mockDownloadSkillPdf(...args),
+    downloadResumePdf: (...args: unknown[]) => mockDownloadResumePdf(...args),
   },
 }));
 
@@ -207,5 +214,145 @@ describe('useSkill', () => {
 
     expect(result.current.state).toBe('idle');
     expect(result.current.data).toBeNull();
+    expect(result.current.tokensUsed).toBeNull();
+  });
+
+  it('handles tailor-resume RESULT with tokensUsed and invalidates usage + subscription', async () => {
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    mockStart.mockResolvedValueOnce({
+      type: 'RESULT',
+      skillName: 'tailor-resume',
+      tokensUsed: 4123,
+      data: {
+        summary: 'Tailored summary',
+        sections: [{ name: 'Summary', rewritten: 'New summary' }],
+      },
+    });
+
+    const { result } = renderHook(() => useSkill());
+
+    act(() => {
+      void result.current.startSkill({ skillName: 'tailor-resume', userJobId: 'job-1' });
+    });
+
+    await waitFor(() => expect(result.current.state).toBe('done'));
+    expect(result.current.tokensUsed).toBe(4123);
+    expect(result.current.data).toMatchObject({ summary: 'Tailored summary' });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.usage.limits() });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: SUBSCRIPTION_QUERY_KEY });
+  });
+
+  it('handles cover-letter RESULT extracting tokensUsed from data fallback', async () => {
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    mockStart.mockResolvedValueOnce({
+      type: 'RESULT',
+      skillName: 'cover-letter',
+      data: {
+        letter: 'Dear Hiring Manager,\n\nI am excited to apply.',
+        wordCount: 9,
+        tokensUsed: 2950,
+      },
+    });
+
+    const { result } = renderHook(() => useSkill());
+
+    act(() => {
+      void result.current.startSkill({ skillName: 'cover-letter', userJobId: 'job-1' });
+    });
+
+    await waitFor(() => expect(result.current.state).toBe('done'));
+    expect(result.current.tokensUsed).toBe(2950);
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.usage.limits() });
+  });
+
+  it('does not invalidate usage limits during loadLastRun', async () => {
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    mockGetLastRun.mockResolvedValueOnce({
+      type: 'RESULT',
+      skillName: 'cover-letter',
+      tokensUsed: 1500,
+      data: { letter: 'Saved letter' },
+    });
+
+    const { result } = renderHook(() => useSkill());
+
+    let restored = false;
+    await act(async () => {
+      restored = await result.current.loadLastRun('job-1', 'cover-letter');
+    });
+
+    expect(restored).toBe(true);
+    expect(result.current.tokensUsed).toBe(1500);
+    expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+
+  it('sanitizes Axios timeout without leaking raw ms and does not invalidate usage', async () => {
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    mockStart.mockRejectedValueOnce(new AxiosError('timeout of 420000ms exceeded', 'ECONNABORTED'));
+
+    const { result } = renderHook(() => useSkill());
+
+    act(() => {
+      void result.current.startSkill({ skillName: 'tailor-resume', userJobId: 'job-1' });
+    });
+
+    await waitFor(() => expect(result.current.state).toBe('error'));
+    expect(result.current.data).toBeNull();
+    expect(result.current.tokensUsed).toBeNull();
+    expect(result.current.error?.toLowerCase()).toContain('timed out');
+    expect(result.current.error).not.toMatch(/420000/);
+    expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+
+  it('handles ERROR and PROFILE_INCOMPLETE without invalidating usage', async () => {
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    mockStart.mockResolvedValueOnce({
+      type: 'ERROR',
+      errorMessage: 'AI generation timed out. No tokens were deducted.',
+    });
+
+    const { result } = renderHook(() => useSkill());
+
+    act(() => {
+      void result.current.startSkill({ skillName: 'cover-letter', userJobId: 'job-1' });
+    });
+
+    await waitFor(() => expect(result.current.state).toBe('error'));
+    expect(result.current.data).toBeNull();
+    expect(result.current.tokensUsed).toBeNull();
+    expect(result.current.error).toBe('AI generation timed out. No tokens were deducted.');
+    expect(invalidateSpy).not.toHaveBeenCalled();
+
+    mockStart.mockResolvedValueOnce({
+      type: 'PROFILE_INCOMPLETE',
+      missingFields: ['cv'],
+    });
+
+    act(() => {
+      void result.current.startSkill({ skillName: 'tailor-resume', userJobId: 'job-1' });
+    });
+
+    await waitFor(() => expect(result.current.state).toBe('profile_incomplete'));
+    expect(result.current.missingFields).toEqual(['cv']);
+    expect(result.current.tokensUsed).toBeNull();
+    expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+
+  it('routes downloadPdf for tailor-resume to downloadResumePdf', async () => {
+    mockDownloadResumePdf.mockResolvedValueOnce(undefined);
+    mockDownloadSkillPdf.mockResolvedValueOnce(undefined);
+
+    const { result } = renderHook(() => useSkill());
+
+    await act(async () => {
+      await result.current.downloadPdf('job-1', 'tailor-resume');
+    });
+    expect(mockDownloadResumePdf).toHaveBeenCalledWith('job-1');
+    expect(mockDownloadSkillPdf).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.downloadPdf('job-1', 'cover-letter');
+    });
+    expect(mockDownloadSkillPdf).toHaveBeenCalledWith('job-1', 'cover-letter');
   });
 });

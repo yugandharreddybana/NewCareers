@@ -32,11 +32,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={id}
             className={cn(
-              'w-full h-10 px-3.5 rounded-lg border bg-white text-sm text-text-primary',
-              'placeholder:text-text-tertiary outline-none transition-all duration-150',
+              'w-full h-10 px-3.5 rounded-lg border bg-surface-container-lowest text-sm text-on-surface',
+              'placeholder:text-on-surface-variant outline-none transition-all duration-150',
               'focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500',
-              'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-surface-raised',
-              error ? 'border-danger-500 focus:ring-danger-500/20 focus:border-danger-500' : 'border-border',
+              'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-surface-container-low',
+              error ? 'border-danger-500 focus:ring-danger-500/20 focus:border-danger-500' : 'border-outline-variant',
               leftIcon  && 'pl-10',
               rightIcon && 'pr-10',
               className,

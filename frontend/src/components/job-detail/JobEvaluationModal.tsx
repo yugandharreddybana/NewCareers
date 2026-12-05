@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 
 import toast from 'react-hot-toast';
 
+import { AppLoader } from '@/components/ui/AppLoader';
 import { skillsApi } from '@/services/skillsApi';
 
 import {
@@ -219,7 +220,7 @@ export function JobEvaluationModal({
 
     <div
 
-      className="job-eval-modal-backdrop"
+      className="job-eval-modal-backdrop text-on-surface"
 
       role="presentation"
 
@@ -278,10 +279,7 @@ export function JobEvaluationModal({
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-high disabled:opacity-60 transition-colors"
                 >
                   {deepEvalBusy ? (
-                    <>
-                      <span className="material-symbols-outlined animate-spin text-[18px]">sync</span>
-                      Re-running…
-                    </>
+                    <AppLoader layout="inline" size="sm" label="Re-running…" />
                   ) : (
                     <>
                       <span className="material-symbols-outlined text-[18px]">refresh</span>
@@ -579,7 +577,7 @@ export function JobEvaluationModal({
 
                       <span className="text-amber-600 shrink-0">→</span>
 
-                      {tip}
+                      <span className="whitespace-pre-line">{tip}</span>
 
                     </li>
 
@@ -668,7 +666,7 @@ export function JobEvaluationModal({
 
             <div className="space-y-4 pt-2 border-t border-outline-variant">
 
-              <h3 className="font-headline-sm text-headline-sm text-on-surface">Full analysis (A–F)</h3>
+              <h3 className="font-headline-sm text-headline-sm text-on-surface">Full analysis (A-F)</h3>
 
               {SECTION_LABELS.map(({ key, title }) => {
 
@@ -751,17 +749,7 @@ export function JobEvaluationModal({
 
                   {deepEvalBusy ? (
 
-                    <>
-
-                      <span className="material-symbols-outlined animate-spin text-[20px]">
-
-                        progress_activity
-
-                      </span>
-
-                      Running evaluation…
-
-                    </>
+                    <AppLoader layout="inline" size="sm" label="Running evaluation…" />
 
                   ) : (
 
@@ -837,7 +825,7 @@ export function JobEvaluationModal({
 
     </div>,
 
-    document.body,
+    document.getElementById('root') ?? document.body,
 
   );
 

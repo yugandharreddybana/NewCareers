@@ -41,7 +41,7 @@ function ScoreRing({ score, size = 64 }: { score: number; size?: number }) {
   const color = score >= 75 ? '#059669' : score >= 50 ? '#d97706' : '#dc2626';
   return (
     <svg width={size} height={size} className="shrink-0">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e2e8f0" strokeWidth={6} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={6} className="stroke-outline-variant" />
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -53,7 +53,7 @@ function ScoreRing({ score, size = 64 }: { score: number; size?: number }) {
         strokeLinecap="round"
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
       />
-      <text x="50%" y="50%" textAnchor="middle" dy="0.35em" className="fill-slate-900 text-sm font-bold">
+      <text x="50%" y="50%" textAnchor="middle" dy="0.35em" className="fill-on-surface text-sm font-bold">
         {formatReliabilityScore(score)}
       </text>
     </svg>
@@ -110,17 +110,17 @@ export function CompanyProfileDrawer({
     <>
       <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]" onClick={onClose} aria-hidden />
       <aside
-        className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[480px] bg-white shadow-2xl flex flex-col overflow-hidden"
+        className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[480px] bg-surface-container-lowest shadow-2xl flex flex-col overflow-hidden"
         role="dialog"
         aria-label="Company profile"
       >
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-outline-variant">
           <div className="min-w-0 flex-1">
             {isLoading ? (
               <PanelSkeleton className="h-12 w-3/4" />
             ) : (
               <>
-                <h2 className="text-lg font-bold text-slate-900 leading-tight">
+                <h2 className="text-lg font-bold text-on-surface leading-tight">
                   {data?.current.employerName ?? normalisedName}
                 </h2>
                 {rel && (
@@ -130,7 +130,7 @@ export function CompanyProfileDrawer({
                       <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${getTierBadgeClass(rel.reliabilityTier)}`}>
                         {getTierLabel(rel.reliabilityTier)}
                       </span>
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs text-on-surface-variant mt-1">
                         Active sponsor for {rel.yearsActive} of the last {rel.totalYearsInDataset} years
                       </p>
                     </div>
@@ -139,7 +139,7 @@ export function CompanyProfileDrawer({
               </>
             )}
           </div>
-          <button type="button" onClick={onClose} className="p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+          <button type="button" onClick={onClose} className="p-2 rounded-lg hover:bg-surface-container text-on-surface-variant">
             <X size={20} />
           </button>
         </div>
@@ -149,17 +149,17 @@ export function CompanyProfileDrawer({
 
           {!isLoading && rel && (
             <section>
-              <h3 className="text-sm font-semibold text-slate-900 mb-3">Reliability at a glance</h3>
+              <h3 className="text-sm font-semibold text-on-surface mb-3">Reliability at a glance</h3>
               <p className={`text-3xl font-bold ${getScoreColor(rel.reliabilityScore)}`}>
                 {formatReliabilityScore(rel.reliabilityScore)}{' '}
-                <span className="text-lg text-slate-400 font-normal">/ 100</span>
+                <span className="text-lg text-on-surface-variant font-normal">/ 100</span>
               </p>
-              <p className="text-xs text-slate-600 mt-2">{getTierDescription(rel.reliabilityTier)}</p>
+              <p className="text-xs text-on-surface-variant mt-2">{getTierDescription(rel.reliabilityTier)}</p>
               <div className="grid grid-cols-2 gap-2 mt-4 text-xs">
-                <div className="bg-slate-50 rounded-lg p-2"><span className="text-slate-500">First seen</span><p className="font-semibold">{rel.firstSeenYear}</p></div>
-                <div className="bg-slate-50 rounded-lg p-2"><span className="text-slate-500">Last seen</span><p className="font-semibold">{rel.lastSeenYear}</p></div>
-                <div className="bg-slate-50 rounded-lg p-2"><span className="text-slate-500">Peak year</span><p className="font-semibold">{rel.peakYear ?? '—'} ({formatIE(rel.peakYearTotal ?? 0)})</p></div>
-                <div className="bg-slate-50 rounded-lg p-2"><span className="text-slate-500">Avg / yr</span><p className="font-semibold">{rel.avgAnnualPermits != null ? formatIE(Math.round(rel.avgAnnualPermits)) : '—'}</p></div>
+                <div className="bg-surface-container-low rounded-lg p-2"><span className="text-on-surface-variant">First seen</span><p className="font-semibold">{rel.firstSeenYear}</p></div>
+                <div className="bg-surface-container-low rounded-lg p-2"><span className="text-on-surface-variant">Last seen</span><p className="font-semibold">{rel.lastSeenYear}</p></div>
+                <div className="bg-surface-container-low rounded-lg p-2"><span className="text-on-surface-variant">Peak year</span><p className="font-semibold">{rel.peakYear ?? '-'} ({formatIE(rel.peakYearTotal ?? 0)})</p></div>
+                <div className="bg-surface-container-low rounded-lg p-2"><span className="text-on-surface-variant">Avg / yr</span><p className="font-semibold">{rel.avgAnnualPermits != null ? formatIE(Math.round(rel.avgAnnualPermits)) : '-'}</p></div>
               </div>
               <div className="flex flex-wrap gap-2 mt-3">
                 <span className="text-xs px-2 py-1 rounded-full bg-teal-50 text-teal-800 font-medium">
@@ -176,7 +176,7 @@ export function CompanyProfileDrawer({
 
           {!isLoading && historyChart.length > 0 && (
             <section>
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">Year-by-year history</h3>
+              <h3 className="text-sm font-semibold text-on-surface mb-2">Year-by-year history</h3>
               <div className="h-52">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={historyChart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -200,7 +200,7 @@ export function CompanyProfileDrawer({
 
           {!isLoading && monthlyChart.length > 0 && (
             <section>
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">Monthly breakdown ({yearLabel})</h3>
+              <h3 className="text-sm font-semibold text-on-surface mb-2">Monthly breakdown ({yearLabel})</h3>
               <div className="h-36">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={monthlyChart}>
@@ -221,7 +221,7 @@ export function CompanyProfileDrawer({
           )}
 
           {!isLoading && data?.current && (
-            <section className="bg-slate-50 rounded-xl p-4 text-sm text-slate-700">
+            <section className="bg-surface-container-low rounded-xl p-4 text-sm text-on-surface">
               {data.current.grandTotal > 0 ? (
                 <p>
                   This company was issued <strong>{formatIE(data.current.grandTotal)}</strong> permits in{' '}
@@ -236,7 +236,7 @@ export function CompanyProfileDrawer({
           )}
         </div>
 
-        <div className="border-t border-slate-100 px-5 py-4 flex flex-col sm:flex-row gap-2 shrink-0">
+        <div className="border-t border-outline-variant px-5 py-4 flex flex-col sm:flex-row gap-2 shrink-0">
           <button
             type="button"
             onClick={onToggleWatchlist}
@@ -249,7 +249,7 @@ export function CompanyProfileDrawer({
             href="https://enterprise.gov.ie/en/what-we-do/work-permits/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-lg border border-outline-variant text-sm text-on-surface-variant hover:bg-surface-container-low"
           >
             Source <ExternalLink size={14} />
           </a>

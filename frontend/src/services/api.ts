@@ -1,24 +1,23 @@
 /**
- * api.ts — Axios instance, silent-refresh interceptor, and core API services.
+ * api.ts - Axios instance, silent-refresh interceptor, and core API services.
  *
  * Pass 6 fixes folded in here:
- *   #6.017 / #6.026 — refresh path no longer duplicates `/api`; baseURL is
+ *   #6.017 / #6.026 - refresh path no longer duplicates `/api`; baseURL is
  *                    `<host>/api/v1` and the refresh helper uses a relative URL.
- *   #6.022 / #6.037 — env vars now come from `lib/env.ts`. Single source of
- *                    truth for VITE_API_URL (legacy VITE_MIDDLEWARE_URL still
- *                    honoured but deprecated).
- *   #6.023         — request URL rewriter scoped strictly to the legacy
+ *   #6.022 / #6.037 - env vars now come from `lib/env.ts`. Single source of
+ *                    truth for VITE_API_URL (empty in dev so Vite proxies to Java).
+ *   #6.023 - request URL rewriter scoped strictly to the legacy
  *                    `/api/` and `/api/v1/` prefixes; new code uses bare paths
  *                    like `/auth/login`.
- *   #6.024         — CSRF reads from the `co_csrf` cookie which is JS-readable
+ *   #6.024 - CSRF reads from the `co_csrf` cookie which is JS-readable
  *                    by contract (server.ts:108); broken if anyone makes it
  *                    HttpOnly.
- *   #6.025         — silent-refresh now uses a WeakSet keyed on the request
+ *   #6.025 - silent-refresh now uses a WeakSet keyed on the request
  *                    config so the retry flag cannot leak across React Query
  *                    invocations.
- *   #6.027         — on successful silent refresh we emit a `co:auth:refreshed`
+ *   #6.027 - on successful silent refresh we emit a `co:auth:refreshed`
  *                    custom event so AuthContext can re-fetch /auth/me.
- *   #8.010         — removed `.catch(() => mock)` fallbacks that masked
+ *   #8.010 - removed `.catch(() => mock)` fallbacks that masked
  *                    backend outages with fake data.
  *
  * F1 / F2 / F3 / F4 / G7 fixes preserved.
@@ -79,6 +78,15 @@ interface OnboardingOtpSentResponse {
 
 interface OnboardingVerificationResponse {
   verificationId: string;
+}
+
+export interface CvImportResponse {
+  profile: Profile;
+  rolesFound: number;
+  educationFound: number;
+  projectsFound: number;
+  parseSource?: string;
+  parseWarnings?: string[];
 }
 
 export interface OnboardingCvParseResponse {
@@ -162,7 +170,8 @@ function getCsrfToken(): string | null {
 }
 
 export async function initCsrfToken(): Promise<void> {
-  if (DEV_BYPASS || typeof window === 'undefined') return;
+  // Still fetch CSRF in DEV_BYPASS so cookie-auth API calls (CV upload) work against Java.
+  if (typeof window === 'undefined') return;
   if (csrfInitPromise) return csrfInitPromise;
   csrfInitPromise = (async () => {
     try {
@@ -194,7 +203,7 @@ export const api = axios.create({
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  // Pass 6 #6.023 — normalise legacy `/api/v1/...` and `/api/...` prefixes.
+  // Pass 6 #6.023 - normalise legacy `/api/v1/...` and `/api/...` prefixes.
   // New code is expected to call `api.get('/auth/me')` directly.
   if (config.url?.startsWith('/api/v1/')) {
     config.url = config.url.replace(/^\/api\/v1\//, '/');
@@ -212,8 +221,8 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     config.headers['Authorization'] = `Bearer ${token}`;
   }
 
-  // Custom header that browsers will not auto-attach cross-origin — this is
-  // what middleware/rateLimiter.ts:csrfGuard checks for as defence-in-depth.
+  // Custom header that browsers will not auto-attach cross-origin - this is
+  // what the Java CSRF filter checks for as defence-in-depth.
   if (config.headers) config.headers['X-Requested-With'] = 'XMLHttpRequest';
 
   // Double-submit CSRF for mutating verbs.
@@ -231,7 +240,7 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 // ── Refresh-token machinery ────────────────────────────────────────────────
 let refreshPromise: Promise<string> | null = null;
 
-// Pass 6 #6.025 — replace the `_retry` flag-on-config with a WeakSet so each
+// Pass 6 #6.025 - replace the `_retry` flag-on-config with a WeakSet so each
 // request is only ever retried once even when React Query retries it.
 const retriedConfigs = new WeakSet<AxiosRequestConfig>();
 const retried429Configs = new WeakSet<AxiosRequestConfig>();
@@ -244,7 +253,7 @@ function emit(eventName: string, detail?: unknown): void {
   catch { /* CustomEvent unavailable in some test envs */ }
 }
 
-/** Pre-auth API routes — must not attach Bearer tokens or trigger silent refresh on 401. */
+/** Pre-auth API routes - must not attach Bearer tokens or trigger silent refresh on 401. */
 export const PUBLIC_AUTH_API_PATHS = new Set([
   '/auth/register',
   '/auth/signup',
@@ -347,7 +356,7 @@ async function readErrorBody(err: AxiosError): Promise<ErrorBody> {
   return {};
 }
 
-/** Persist tokens after login / refresh — refresh lives in HttpOnly cookie only. */
+/** Persist tokens after login / refresh - refresh lives in HttpOnly cookie only. */
 function applyAuthResponse(data: AuthResponse): void {
   if (data.token) {
     tokenStore.setAccessOnly(data.token);
@@ -364,7 +373,10 @@ async function completeAuthResponse(data: AuthResponse): Promise<AuthResponse> {
   const refreshed = await postAuthRefresh({});
   applyAuthResponse(refreshed);
   if (refreshed.token) emit(AUTH_REFRESHED_EVENT);
-  return { ...data, token: refreshed.token };
+  return {
+    ...data,
+    ...(refreshed.token !== undefined ? { token: refreshed.token } : {}),
+  };
 }
 
 async function postAuthRefresh(body: Record<string, unknown>): Promise<AuthResponse> {
@@ -395,7 +407,7 @@ async function refreshAccessToken(): Promise<string> {
   return access;
 }
 
-/** Deduplicated silent refresh — shared by ensureFreshSession and the 401 interceptor. */
+/** Deduplicated silent refresh - shared by ensureFreshSession and the 401 interceptor. */
 function getRefreshedAccessToken(): Promise<string> {
   if (!refreshPromise) {
     refreshPromise = refreshAccessToken()
@@ -424,7 +436,7 @@ export async function ensureFreshSession(): Promise<void> {
 }
 
 function redirectOnAuthFailure(): void {
-  if (typeof window === 'undefined') return;
+  if (DEV_BYPASS || typeof window === 'undefined') return;
   const here = window.location.pathname;
   if (!shouldRedirectOnAuthFailure(here, tokenStore.hasRefreshOrCookie())) return;
   redirectOnSessionExpired(here);
@@ -477,7 +489,7 @@ api.interceptors.response.use(
       const msg =
         err.response?.data?.error ||
         err.response?.data?.message ||
-        'Too many requests — please slow down.';
+        'Too many requests - please slow down.';
       const enriched429 = err as AxiosError & {
         normalizedMessage: string;
         status?: number;
@@ -524,7 +536,7 @@ api.interceptors.response.use(
         return Promise.reject(enriched);
       }
       retriedConfigs.add(originalRequest);
-      // Release the original request's loader before retry — otherwise the retry
+      // Release the original request's loader before retry - otherwise the retry
       // opens a second track and the first id never clears (infinite overlay).
       endApiLoading(originalRequest);
 
@@ -542,7 +554,7 @@ api.interceptors.response.use(
       }
     }
 
-    // 401 after refresh retry (or non-refreshable auth failure) — force re-login
+    // 401 after refresh retry (or non-refreshable auth failure) - force re-login
     if (
       err.response?.status === 401
       && originalRequest
@@ -584,7 +596,7 @@ api.interceptors.response.use(
 
 // ── Public API ─────────────────────────────────────────────────────────────
 export const publicApi = {
-  /** Pass 6 #6.016 — real social-proof numbers for the Login page. */
+  /** Pass 6 #6.016 - real social-proof numbers for the Login page. */
   stats: (): Promise<PublicStats> =>
     api.get<PublicStats>('/public/stats').then(r => r.data),
 };
@@ -770,11 +782,15 @@ export const profileApi = {
         ...(ifMatch != null ? { headers: { 'If-Match': String(ifMatch) } } : {}),
       })
       .then(r => r.data),
-  uploadCv: (file: File) => {
+  uploadCv: (file: File, applyProfile: boolean) => {
     const fd = new FormData();
     fd.append('file', file);
     return api
-      .post<{ id: string; fileName: string; uploadedAt?: string }>('/profile/cv', fd)
+      .post<CvImportResponse>('/profile/cv', fd, {
+        params: { applyProfile },
+        timeout: 180_000,
+        loaderMessage: applyProfile ? 'Reading your CV…' : 'Saving your CV…',
+      })
       .then(r => r.data);
   },
   cvDownload: () => api.get<{ url: string }>('/profile/cv/download').then(r => r.data),
@@ -877,7 +893,7 @@ function scheduleRevokeObjectUrl(objectUrl: string, popup: Window | null): void 
     try {
       popup.addEventListener('load', revoke, { once: true });
     } catch {
-      /* cross-origin popup — fall back to timeout only */
+      /* cross-origin popup - fall back to timeout only */
     }
     cvDownloadRevokeTimer = setTimeout(revoke, 5_000);
   } else {
@@ -996,7 +1012,7 @@ export const kanbanApi = {
   },
 };
 
-// Pass 6 #6.012 — canonical SkillStartRequest / SkillRunResponse and
+// Pass 6 #6.012 - canonical SkillStartRequest / SkillRunResponse and
 // the `skillsApi` client live in `services/skillsApi.ts`.
 
 if (typeof window !== 'undefined') {

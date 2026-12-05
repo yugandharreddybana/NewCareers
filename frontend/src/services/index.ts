@@ -1,7 +1,7 @@
 /**
- * services/index.ts — barrel export for the entire API layer.
+ * services/index.ts - barrel export for the entire API layer.
  *
- * Pass 6 #6.011 — `src/api/` has been deleted; every typed client now lives
+ * Pass 6 #6.011 - `src/api/` has been deleted; every typed client now lives
  * under `src/services/`. Import via either the barrel or the specific file:
  *
  *   import { jobsApi, authApi } from '@/services';

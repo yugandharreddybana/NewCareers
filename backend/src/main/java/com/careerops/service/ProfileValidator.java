@@ -16,7 +16,7 @@ import java.util.UUID;
  * Returns a human-readable list of missing fields.
  * An empty list = profile is complete enough to run the skill.
  *
- * Called by SkillService BEFORE invoking Claude —
+ * Called by SkillService BEFORE invoking Claude - 
  * prevents Claude from failing mid-run due to missing data.
  */
 @Service
@@ -29,7 +29,7 @@ public class ProfileValidator {
 
     // Skills that require an uploaded resume
     private static final Set<String> NEEDS_RESUME = Set.of(
-            "evaluate", "tailor-resume", "apply", "outreach",
+            "evaluate", "tailor-resume", "cover-letter", "apply", "outreach",
             "research", "prep-interview", "compare", "triage", "scan"
     );
 

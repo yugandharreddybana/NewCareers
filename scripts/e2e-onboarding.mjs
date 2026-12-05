@@ -1,12 +1,12 @@
 /**
- * E2E onboarding smoke test against local middleware (:4000).
+ * E2E onboarding smoke test against Java (:8100).
  * Run: node scripts/e2e-onboarding.mjs
  */
 import { writeFileSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const BASE = process.env.E2E_API_URL ?? 'http://localhost:4000/api/v1';
+const BASE = process.env.E2E_API_URL ?? 'http://localhost:8100/api/v1';
 const email = `e2e_${Date.now()}@careerops.test`;
 const password = `E2e!${Date.now()}Aa9`;
 
@@ -102,9 +102,6 @@ async function main() {
 
   await request('GET', '/public/stats');
 
-  let token;
-  let refreshToken;
-
   const signup = await request('POST', '/auth/signup', {
     body: {
       name: 'E2E Jane Doe',
@@ -115,8 +112,6 @@ async function main() {
   });
 
   if (signup.status === 200) {
-    token = signup.data?.token;
-    refreshToken = signup.data?.refreshToken;
     console.log('✓ signup', email);
   } else {
     console.log('signup:', signup.status, JSON.stringify(signup.data), '→ using dev seed user');
@@ -124,12 +119,13 @@ async function main() {
       body: { email: 'dev@careerops.ie', password: 'password' },
     });
     assert(login.status === 200, `login failed: ${login.status} ${JSON.stringify(login.data)}`);
-    token = login.data?.token;
-    refreshToken = login.data?.refreshToken;
     console.log('✓ login dev@careerops.ie');
   }
 
-  assert(refreshToken, 'missing refreshToken');
+  const session = await request('POST', '/auth/refresh', { body: {} });
+  assert(session.status === 200, `refresh failed: ${session.status}`);
+  const token = session.data?.token;
+  assert(token, 'refresh missing token in body');
 
   const put = await request('PUT', '/profile', { token, body: onboardingPayload });
   assert(put.status === 200, `PUT /profile failed: ${put.status} ${JSON.stringify(put.data)}`);
@@ -187,9 +183,9 @@ async function main() {
     }
   }
 
-  // Token refresh + retry profile read
+  // Token refresh + retry profile read. The refresh token stays in the HttpOnly cookie.
   const refreshed = await request('POST', '/auth/refresh', {
-    body: { refreshToken },
+    body: {},
   });
   assert(refreshed.status === 200, `refresh failed: ${refreshed.status}`);
   assert(refreshed.data?.token, 'refresh missing token in body');

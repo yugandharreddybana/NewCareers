@@ -11,12 +11,12 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Section 5 — Task 45
+ * Section 5 - Task 45
  * Repository for analytics_events.
  * Provides:
- *   - countByUserIdAndEventTypeAndCreatedAtAfter  — for per-event-type weekly counts
- *   - findEventCountsByType                       — grouped event counts for skill usage chart
- *   - findFunnelStages                            — kanban column counts for the funnel chart
+ * - countByUserIdAndEventTypeAndCreatedAtAfter - for per-event-type weekly counts
+ * - findEventCountsByType - grouped event counts for skill usage chart
+ * - findFunnelStages - kanban column counts for the funnel chart
  */
 @Repository
 public interface AnalyticsEventRepository extends JpaRepository<AnalyticsEvent, UUID> {
@@ -34,7 +34,7 @@ public interface AnalyticsEventRepository extends JpaRepository<AnalyticsEvent, 
      */
     @Query(value = """
             SELECT event_type, COUNT(*) AS cnt
-            FROM analytics_events
+            FROM careerops.analytics_events
             WHERE user_id = :userId
               AND created_at >= :after
             GROUP BY event_type
@@ -45,12 +45,12 @@ public interface AnalyticsEventRepository extends JpaRepository<AnalyticsEvent, 
             @Param("after")  Instant after);
 
     /**
-     * Count user_jobs per kanban column — used for the application funnel chart.
+     * Count user_jobs per kanban column - used for the application funnel chart.
      * Returns rows of [kanban_column (String), count (Long)].
      */
     @Query(value = """
             SELECT kanban_column, COUNT(*) AS cnt
-            FROM user_jobs
+            FROM careerops.user_jobs
             WHERE user_id = :userId
             GROUP BY kanban_column
             """, nativeQuery = true)

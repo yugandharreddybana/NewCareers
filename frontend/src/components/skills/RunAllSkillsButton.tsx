@@ -1,22 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Loader2, Zap } from 'lucide-react';
+import { Download, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { skillsApi } from '../../services/skillsApi';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
+import { queryClient } from '@/lib/queryClient';
+import { queryKeys } from '@/lib/queryKeys';
+import { SUBSCRIPTION_QUERY_KEY } from '@/lib/subscriptionUtils';
 import type { RunAllSkillsBatchStatus, RunAllSkillsResponse, SkillRunResponse } from '../../types/skills';
 
 const POLL_INTERVAL_MS = 3_000;
 
 interface Props {
   userJobId: string;
+  /** Entitled job-scoped skill count for this job (used before the first poll). */
+  expectedTotal?: number;
   onComplete?: (results: RunAllSkillsResponse) => void;
 }
 
 /**
- * Button that runs all 9 NewCareers skills for a job in one click.
+ * Button that runs all entitled job-scoped skills for a job in one click.
  * Shows live progress count and a Download All PDF button on completion.
  */
-export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
+export function RunAllSkillsButton({ userJobId, expectedTotal = 0, onComplete }: Props) {
   const [status, setStatus] = useState<'idle' | 'starting' | 'running' | 'done' | 'error'>('idle');
   const [batch, setBatch] = useState<RunAllSkillsBatchStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +61,8 @@ export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
       if (nextBatch.status === 'completed') {
         clearPollTimer();
         setStatus('done');
+        void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
+        void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
         onComplete?.(toLegacyRunAllResponse(nextBatch));
         return;
       }
@@ -87,6 +95,8 @@ export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
 
       if (nextBatch.status === 'completed') {
         setStatus('done');
+        void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
+        void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
         onComplete?.(toLegacyRunAllResponse(nextBatch));
         return;
       }
@@ -113,7 +123,7 @@ export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
   };
 
   const processedCount = batch?.completed ?? 0;
-  const totalCount = batch?.total ?? 14;
+  const totalCount = batch?.total ?? (expectedTotal > 0 ? expectedTotal : processedCount);
 
   return (
     <div className="flex items-center gap-3 flex-wrap">
@@ -126,10 +136,11 @@ export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
           className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-brand-500 hover:bg-brand-600 rounded-lg disabled:opacity-60 transition-colors shadow-sm"
         >
           {status === 'running' || status === 'starting' ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {status === 'starting' ? 'Starting batch...' : 'Running all skills...'}
-            </>
+            <AppLoader
+              layout="inline"
+              size="sm"
+              label={status === 'starting' ? 'Starting batch...' : 'Running all skills...'}
+            />
           ) : (
             <>
               <Zap className="h-4 w-4" />
@@ -141,7 +152,7 @@ export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
 
       {/* Progress indicator */}
       {(status === 'running' || status === 'starting') && (
-        <span className="text-sm text-gray-500 dark:text-gray-400 animate-pulse">
+        <span className="text-sm text-on-surface-variant dark:text-on-surface-variant animate-pulse">
           {status === 'starting'
             ? 'Preparing your skill batch...'
             : `Running skills in the background... ${processedCount}/${totalCount} finished`}
@@ -155,7 +166,7 @@ export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
             <span className="text-green-600 dark:text-green-400 font-medium">
               ✓ Background run finished. {batch.completed}/{batch.total} skills processed.
             </span>
-            <span className="text-gray-500 dark:text-gray-400">
+            <span className="text-on-surface-variant dark:text-on-surface-variant">
               Review the individual skill panels for detailed results and any follow-up questions.
             </span>
           </div>
@@ -169,7 +180,7 @@ export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
           >
             {downloading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <AppLoader layout="inline" size="sm" />
                 Generating PDF...
               </>
             ) : (
@@ -184,7 +195,7 @@ export function RunAllSkillsButton({ userJobId, onComplete }: Props) {
           <button
             type="button"
             onClick={handleRunAll}
-            className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 underline"
+            className="text-xs text-on-surface-variant hover:text-on-surface-variant dark:hover:text-gray-200 underline"
           >
             Re-run all
           </button>

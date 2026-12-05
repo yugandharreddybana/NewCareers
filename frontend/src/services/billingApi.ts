@@ -1,7 +1,7 @@
 /**
- * billingApi.ts — typed service layer for /api/billing
+ * billingApi.ts - typed service layer for /api/billing
  *
- * All calls proxy through Node middleware → Java backend → Stripe.
+ * Billing calls go to the Java API, which talks to Stripe.
  */
 import { api } from './api';
 
@@ -38,6 +38,8 @@ export interface SubscriptionResponse {
   };
   limits: PlanLimitsResponse;
   cvUploadsTotal: number;
+  /** Product skills entitled on the effective plan (from backend). */
+  allowedSkills?: string[];
 }
 
 export interface SessionUrlResponse {

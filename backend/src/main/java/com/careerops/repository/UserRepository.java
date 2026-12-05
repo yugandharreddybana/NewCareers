@@ -28,19 +28,19 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByGoogleSub(String googleSub);
     boolean existsByGoogleSub(String googleSub);
 
-    /** 3.002 — Atomic increment of failed attempts. Returns new count. */
+    /** 3.002 - Atomic increment of failed attempts. Returns new count. */
     @Modifying
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     @Query("UPDATE User u SET u.failedLoginAttempts = u.failedLoginAttempts + 1 WHERE u.email = :email")
     int incrementFailedAttempts(String email);
 
-    /** 3.002 — Set lockout time. */
+    /** 3.002 - Set lockout time. */
     @Modifying
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     @Query("UPDATE User u SET u.lockedUntil = :until WHERE u.email = :email")
     void lockAccount(String email, Instant until);
 
-    /** 3.002 — Reset failed attempts on success. */
+    /** 3.002 - Reset failed attempts on success. */
     @Modifying
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     @Query("UPDATE User u SET u.failedLoginAttempts = 0, u.lockedUntil = NULL WHERE u.email = :email")
@@ -48,7 +48,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
 
     /**
-     * Task 135 — AdminService.platformStats(): count only non-deleted users.
+     * Task 135 - AdminService.platformStats(): count only non-deleted users.
      * Spring Data derives the query from the field name deletedAt.
      */
     long countByDeletedAtIsNull();

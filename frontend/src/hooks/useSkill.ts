@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 
 import { skillsApi } from '../services/skillsApi';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
+import { sanitizeDashesDeep } from '@/lib/dashSanitize';
 import { queryClient } from '@/lib/queryClient';
 import { queryKeys } from '@/lib/queryKeys';
+import { SUBSCRIPTION_QUERY_KEY } from '@/lib/subscriptionUtils';
 
 import type {
   SkillName,
@@ -14,14 +17,13 @@ import type {
   SkillRunResponse,
 } from '../types/skills';
 
-/** Skills that must never pause for ask_user — auto-run only. */
+/** Skills that must never pause for ask_user - auto-run only. */
 const AUTO_RUN_SKILLS = new Set<SkillName>([
   'research',
   'evaluate',
   'tailor-resume',
   'cover-letter',
   'prep-interview',
-  'culture-fit',
   'salary-negotiation',
   'skills-gap-plan',
   'linkedin-optimize',
@@ -30,8 +32,43 @@ const AUTO_RUN_SKILLS = new Set<SkillName>([
   'scan',
 ]);
 
+const TECHNICAL_SKILL_ERROR_RE =
+  /exception|stack|nullpointer|\bat\s+[\w.$]+\(|timeout of \d+ms|com\.careerops|org\.springframework|java\./i;
+
+function sanitizeSkillBackendError(message?: string): string {
+  const trimmed = message?.trim();
+  if (!trimmed || TECHNICAL_SKILL_ERROR_RE.test(trimmed)) {
+    if (import.meta.env.DEV && trimmed) {
+      console.error('[dev] skill backend error:', trimmed);
+    }
+    return 'Skill execution failed. Please try again.';
+  }
+  return trimmed;
+}
+
+function extractTokensUsed(res: SkillRunResponse): number | null {
+  if (typeof res.tokensUsed === 'number' && Number.isFinite(res.tokensUsed)) {
+    return res.tokensUsed;
+  }
+  const dataTokens = res.data?.tokensUsed;
+  if (typeof dataTokens === 'number' && Number.isFinite(dataTokens)) {
+    return dataTokens;
+  }
+  return null;
+}
+
 function skillErrorMessage(err: unknown): string {
-  if (err instanceof Error && err.message && !/request failed|status code|network error/i.test(err.message)) {
+  if (isAxiosError(err)) {
+    const isTimeout =
+      err.code === 'ECONNABORTED' ||
+      err.code === 'ETIMEDOUT' ||
+      /\btimeout\b/i.test(err.message);
+    if (isTimeout) {
+      return 'Generation timed out while waiting for the AI service. No tokens were charged - please try again.';
+    }
+    return getUserFacingErrorMessage(err, 'Something went wrong. Please try again.');
+  }
+  if (err instanceof Error && err.message.startsWith('Unhandled skill response type:')) {
     return err.message;
   }
   return getUserFacingErrorMessage(err, 'Something went wrong. Please try again.');
@@ -41,14 +78,21 @@ function applySkillResponse(
   setSkillState: Dispatch<SetStateAction<UseSkillState>>,
   res: SkillRunResponse,
   activeSkillName: SkillName | null = null,
+  invalidateUsage = true,
 ) {
   switch (res.type) {
     case 'RESULT':
-      void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
+      if (invalidateUsage) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
+        void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
+      }
       setSkillState(prev => ({
         ...prev,
         state:    'done',
-        data:     (res.data as Record<string, unknown>) ?? null,
+        data:     res.data
+          ? sanitizeDashesDeep(res.data as Record<string, unknown>)
+          : null,
+        tokensUsed: extractTokensUsed(res),
         question: null,
         conversationId: null,
         missingFields: [],
@@ -63,6 +107,7 @@ function applySkillResponse(
           ...prev,
           state: 'error',
           data: null,
+          tokensUsed: null,
           question: null,
           conversationId: null,
           missingFields: [],
@@ -86,6 +131,7 @@ function applySkillResponse(
         ...prev,
         state:         'profile_incomplete',
         data:          null,
+        tokensUsed:    null,
         question:      null,
         conversationId: null,
         missingFields: res.missingFields ?? [],
@@ -99,9 +145,10 @@ function applySkillResponse(
         ...prev,
         state:    'error',
         data:     null,
+        tokensUsed: null,
         question: null,
         conversationId: null,
-        error:    res.errorMessage ?? 'An error occurred.',
+        error:    sanitizeSkillBackendError(res.errorMessage),
         skillName: activeSkillName ?? prev.skillName,
       }));
       break;
@@ -114,7 +161,7 @@ function applySkillResponse(
 }
 
 /**
- * useSkill — state machine hook for running NewCareers skills.
+ * useSkill - state machine hook for running NewCareers skills.
  *
  * State transitions:
  *   idle → loading → done           (happy path)
@@ -126,6 +173,7 @@ export function useSkill() {
   const [skillState, setSkillState] = useState<UseSkillState>({
     state:          'idle',
     data:           null,
+    tokensUsed:     null,
     question:       null,
     conversationId: null,
     missingFields:  [],
@@ -144,6 +192,7 @@ export function useSkill() {
       state:     'loading',
       skillName,
       data:      null,
+      tokensUsed: null,
       question:  null,
       conversationId: null,
       missingFields: [],
@@ -156,6 +205,7 @@ export function useSkill() {
       ...prev,
       state:     'loading',
       data:      null,
+      tokensUsed: null,
       question:  null,
       conversationId: null,
       missingFields: [],
@@ -167,7 +217,13 @@ export function useSkill() {
       const res = await skillsApi.start(req);
       applySkillResponse(setSkillState, res);
     } catch (err: unknown) {
-      setSkillState(prev => ({ ...prev, state: 'error', error: skillErrorMessage(err) }));
+      setSkillState(prev => ({
+        ...prev,
+        state: 'error',
+        data: null,
+        tokensUsed: null,
+        error: skillErrorMessage(err),
+      }));
     }
   }, []);
 
@@ -186,7 +242,13 @@ export function useSkill() {
       const res = await skillsApi.reply({ conversationId, answer });
       applySkillResponse(setSkillState, res, skillName);
     } catch (err: unknown) {
-      setSkillState(prev => ({ ...prev, state: 'error', error: skillErrorMessage(err) }));
+      setSkillState(prev => ({
+        ...prev,
+        state: 'error',
+        data: null,
+        tokensUsed: null,
+        error: skillErrorMessage(err),
+      }));
     }
   }, []);
 
@@ -195,10 +257,14 @@ export function useSkill() {
     skillName: string,
   ) => {
     try {
-      await skillsApi.downloadSkillPdf(userJobId, skillName);
+      if (skillName === 'tailor-resume') {
+        await skillsApi.downloadResumePdf(userJobId);
+      } else {
+        await skillsApi.downloadSkillPdf(userJobId, skillName);
+      }
       setSkillState(prev => ({ ...prev, error: null }));
-    } catch {
-      const message = 'PDF download failed. Please try again.';
+    } catch (err: unknown) {
+      const message = getUserFacingErrorMessage(err, 'PDF download failed. Please try again.');
       setSkillState(prev => ({ ...prev, error: message }));
       toast.error(message);
     }
@@ -208,6 +274,7 @@ export function useSkill() {
     setSkillState({
       state:          'idle',
       data:           null,
+      tokensUsed:     null,
       question:       null,
       conversationId: null,
       missingFields:  [],
@@ -223,14 +290,14 @@ export function useSkill() {
         return false;
       }
       if (res.type === 'RESULT' && res.data != null) {
-        applySkillResponse(setSkillState, res, skill);
+        applySkillResponse(setSkillState, res, skill, false);
         return true;
       }
       if (res.type === 'ERROR') {
         return false;
       }
     } catch {
-      // Any lookup failure means "no cached run" — never surface as a skill error.
+      // Any lookup failure means "no cached run" - never surface as a skill error.
     }
     return false;
   }, []);
@@ -238,6 +305,7 @@ export function useSkill() {
   return {
     state:          skillState.state,
     data:           skillState.data,
+    tokensUsed:     skillState.tokensUsed,
     question:       skillState.question,
     conversationId: skillState.conversationId,
     missingFields:  skillState.missingFields,

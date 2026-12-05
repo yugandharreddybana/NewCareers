@@ -50,13 +50,41 @@ class CvHeaderParserTest {
         String html = CvHeaderParser.buildPreambleHtml(data);
 
         assertThat(html).contains("contact-row");
-        assertThat(html).contains("<strong>T:</strong>");
+        assertThat(html).contains("+353 89 485 1413");
         assertThat(html).contains("mailto:banayugandhar8@outlook.com");
         assertThat(html).contains("Dublin, Ireland");
         assertThat(html).contains("links-row");
-        assertThat(html).contains(">LinkedIn</a>");
-        assertThat(html).contains(">GitHub</a>");
-        assertThat(html).contains(">Portfolio</a>");
+        assertThat(html).contains(">linkedin.com/in/yugandhar</a>");
+        assertThat(html).contains(">github.com/yugandhar</a>");
+        assertThat(html).contains(">portfolio.example.com</a>");
+    }
+
+    @Test
+    void parse_prefersUpdatedProfileOverStaleHeader() {
+        User user = User.builder()
+            .name("Sreekanth")
+            .email("new.email@gmail.com")
+            .build();
+        UserProfile profile = new UserProfile();
+        profile.setLocation("Hyderabad, India");
+        profile.setLinkedInUrl("https://linkedin.com/in/newprofile");
+        profile.setGithubUrl("https://github.com/newuser");
+        profile.setWebsiteUrl("https://newportfolio.com");
+
+        String header = """
+            Old Name
+            T: +91 99999 88888 | E: old.email@gmail.com | Dublin, Ireland
+            https://linkedin.com/in/old | https://github.com/old | https://old.example.com
+            """;
+
+        CvHeaderParser.HeaderData data = CvHeaderParser.parse(header, user, profile);
+
+        assertThat(data.email()).isEqualTo("new.email@gmail.com");
+        assertThat(data.location()).isEqualTo("Hyderabad, India");
+        assertThat(data.phone()).contains("+91");
+        assertThat(data.linkedInUrl()).contains("linkedin.com/in/newprofile");
+        assertThat(data.githubUrl()).contains("github.com/newuser");
+        assertThat(data.portfolioUrl()).contains("newportfolio.com");
     }
 
     @Test

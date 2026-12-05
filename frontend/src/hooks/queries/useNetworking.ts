@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/services/api';
+import { networkingApi } from '@/services/networkingApi';
 
 export const networkingQueryKeys = {
   all: ['networking'] as const,
@@ -9,7 +9,8 @@ export const networkingQueryKeys = {
 export function useNetworkingContactsQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: networkingQueryKeys.contacts(),
-    queryFn: () => api.get('/networking/contacts').then(r => r.data),
+    // Java returns { contacts, total }; the page expects an array.
+    queryFn: () => networkingApi.getContacts().then(r => r.contacts),
     enabled: options?.enabled ?? true,
     staleTime: 30_000,
   });

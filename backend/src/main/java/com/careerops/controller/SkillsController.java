@@ -99,7 +99,7 @@ public class SkillsController {
      * POST /api/skills/conversation/reply
      * Body: { conversationId, answer }
      *
-     * Returns a new SkillRunResponse — may be another QUESTION if Claude asks again.
+     * Returns a new SkillRunResponse - may be another QUESTION if Claude asks again.
      */
     /**
      * Answer a single application-form question (Apply Assistant modal).
@@ -150,13 +150,13 @@ public class SkillsController {
      */
     @PostMapping("/run-all/{userJobId}")
     @RateLimited(capacity = 2, requestsPerMinute = 2)
-    @PlanGated(value = "ai_skill_run", cost = 9)
     public RunAllSkillsResponse runAll(
             @PathVariable UUID userJobId) {
 
         UUID userId = AuthUtil.currentUserId();
         log.info("POST /api/skills/run-all userJobId={} userId={}", userJobId, userId);
 
+        // Quota + entitlement filtering happen inside SkillService.runAllSkills
         return skillService.runAllSkills(userId, userJobId);
     }
 
@@ -166,7 +166,6 @@ public class SkillsController {
      */
     @PostMapping("/run-all-async/{userJobId}")
     @RateLimited(capacity = 2, requestsPerMinute = 2)
-    @PlanGated(value = "ai_skill_run", cost = 9)
     public BatchRunStatusResponse runAllAsync(
             @PathVariable UUID userJobId) {
 
@@ -209,7 +208,7 @@ public class SkillsController {
     }
 
     /**
-     * Skills with a saved run for this job — used to restore checkmarks after login/reload.
+     * Skills with a saved run for this job - used to restore checkmarks after login/reload.
      * GET /api/skills/completed/{userJobId}
      */
     @GetMapping("/completed/{userJobId}")
@@ -219,7 +218,7 @@ public class SkillsController {
     }
 
     /**
-     * Recent runs for a skill on a job (newest first) — version stack for diff UI.
+     * Recent runs for a skill on a job (newest first) - version stack for diff UI.
      * GET /api/skills/run-history/{userJobId}/{skillName}
      */
     @GetMapping("/run-history/{userJobId}/{skillName}")
@@ -292,7 +291,7 @@ public class SkillsController {
 
         UUID userId = AuthUtil.currentUserId();
         byte[] pdf = pdfService.generateResumePdf(userId, userJobId);
-        pdfResponse(pdf, "tailored-resume.pdf", response);
+        pdfResponse(pdf, pdfService.resumeAttachmentName(userId, "pdf"), response);
         return pdf;
     }
 
@@ -320,7 +319,8 @@ public class SkillsController {
             jakarta.servlet.http.HttpServletResponse response) {
         UUID userId = AuthUtil.currentUserId();
         byte[] docx = pdfService.generateResumeDocx(userId, userJobId);
-        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"tailored-resume.docx\"");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"" + pdfService.resumeAttachmentName(userId, "docx") + "\"");
         response.setContentType(
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
         response.setHeader("X-Content-Type-Options", "nosniff");

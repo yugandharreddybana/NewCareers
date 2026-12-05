@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Section 9 — Task 97.
+ * Section 9 - Task 97.
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}
@@ -35,13 +35,13 @@ public class ReferralController {
         String email
     ) {}
 
-    /** POST /referrals  — body: { "email": "friend@example.com" } */
+    /** POST /referrals - body: { "email": "friend@example.com" } */
     @PostMapping
     public ReferralDto create(@jakarta.validation.Valid @RequestBody CreateReferralRequest req) {
         return referralService.createReferral(AuthUtil.currentUserId(), req.email().trim());
     }
 
-    /** GET /referrals/my  — returns { referrals: [...], stats: {...} } */
+    /** GET /referrals/my - returns { referrals: [...], stats: {...} } */
     @GetMapping("/my")
     public Map<String, Object> my() {
         UUID userId = AuthUtil.currentUserId();
@@ -52,7 +52,7 @@ public class ReferralController {
 
     /**
      * GET /referrals/validate/:token
-     * Public endpoint — called on the Signup page when ?ref=TOKEN is present.
+     * Public endpoint - called on the Signup page when ?ref=TOKEN is present.
      * Returns { valid, referrerName, status, tokenType }.
      */
     @GetMapping("/validate/{token}")

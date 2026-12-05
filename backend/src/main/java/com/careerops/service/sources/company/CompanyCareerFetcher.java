@@ -4,13 +4,12 @@ import com.careerops.model.Job;
 import com.careerops.service.sources.JsoupCompanySource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 /**
- * Tiered fetch for a single company: ATS API → Playwright → Jsoup.
+ * Tiered fetch for a single company: ATS API → Firecrawl → Jsoup.
  */
 @Component
 public class CompanyCareerFetcher {
@@ -18,18 +17,15 @@ public class CompanyCareerFetcher {
     private static final Logger log = LoggerFactory.getLogger(CompanyCareerFetcher.class);
 
     private final AtsApiCompanyAdapter ats;
-    private final PlaywrightCareerClient playwright;
+    private final FirecrawlCareerClient firecrawl;
     private final JsoupCompanySource jsoup;
-
-    @Value("${company.careers.playwright-timeout-seconds:45}")
-    private int playwrightTimeoutSeconds;
 
     public CompanyCareerFetcher(
             AtsApiCompanyAdapter ats,
-            PlaywrightCareerClient playwright,
+            FirecrawlCareerClient firecrawl,
             JsoupCompanySource jsoup) {
         this.ats = ats;
-        this.playwright = playwright;
+        this.firecrawl = firecrawl;
         this.jsoup = jsoup;
     }
 
@@ -49,13 +45,13 @@ public class CompanyCareerFetcher {
             }
         }
 
-        if (strategy == CompanyCareerRegistry.Strategy.PLAYWRIGHT
-            || strategy == CompanyCareerRegistry.Strategy.AUTO
-            || isAts(strategy)) {
-            if (playwright.isEnabled()) {
-                List<Job> jobs = playwright.fetch(entry.name(), entry.url(), playwrightTimeoutSeconds);
+        if (strategy == CompanyCareerRegistry.Strategy.FIRECRAWL
+                || strategy == CompanyCareerRegistry.Strategy.AUTO
+                || isAts(strategy)) {
+            if (firecrawl.isEnabled()) {
+                List<Job> jobs = firecrawl.fetch(entry.name(), entry.url());
                 if (!jobs.isEmpty()) {
-                    return result(entry.name(), "playwright", jobs, start);
+                    return result(entry.name(), "firecrawl", jobs, start);
                 }
             }
         }
@@ -67,7 +63,7 @@ public class CompanyCareerFetcher {
     private static FetchResult result(String company, String strategy, List<Job> jobs, long startMs) {
         long duration = System.currentTimeMillis() - startMs;
         log.info("company fetch company={} strategy={} jobsFound={} durationMs={}",
-            company, strategy, jobs.size(), duration);
+                company, strategy, jobs.size(), duration);
         return new FetchResult(company, strategy, jobs, duration);
     }
 
@@ -80,8 +76,8 @@ public class CompanyCareerFetcher {
 
     private static boolean isAts(CompanyCareerRegistry.Strategy strategy) {
         return strategy == CompanyCareerRegistry.Strategy.GREENHOUSE
-            || strategy == CompanyCareerRegistry.Strategy.LEVER
-            || strategy == CompanyCareerRegistry.Strategy.ASHBY;
+                || strategy == CompanyCareerRegistry.Strategy.LEVER
+                || strategy == CompanyCareerRegistry.Strategy.ASHBY;
     }
 
     public record FetchResult(String company, String strategy, List<Job> jobs, long durationMs) {}

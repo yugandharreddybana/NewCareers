@@ -18,7 +18,7 @@ export const GENERIC_ONBOARDING_SIGNUP_ERROR =
 export const GENERIC_ONBOARDING_PROFILE_ERROR =
   'Could not save your profile. Please try again.';
 export const GENERIC_ONBOARDING_MATCH_ERROR =
-  'Matching could not complete. Your profile is saved — try again or continue to the dashboard.';
+  'Matching could not complete. Your profile is saved - try again or continue to the dashboard.';
 export const GENERIC_CV_PARSE_ERROR =
   'Could not read your CV. Please try again or upload a different file.';
 export const GENERIC_WEAK_PASSWORD =

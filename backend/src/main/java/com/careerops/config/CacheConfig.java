@@ -21,21 +21,21 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Cache configuration – Batch 4.
+ * Cache configuration - Batch 4.
  *
  * Strategy:
- *   – When Redis is available (spring.data.redis.host is set) a
+ * - When Redis is available (spring.data.redis.host is set) a
  *     {@link RedisCacheManager} is used so the cache survives restarts
  *     and is shared across pods.
- *   – Otherwise a local {@link CaffeineCacheManager} is used
+ * - Otherwise a local {@link CaffeineCacheManager} is used
  *     (ideal for dev / single-instance deployments).
  *
  * Cache names and TTLs
  * ─────────────────────
- *  "userStats"      – per-user derived counts/charts          5 min  / 2 000 entries
- *  "sourceMetadata" – job-source labels / icons               60 min / 500 entries
- *  "companyInfo"    – company logos / descriptions            60 min / 1 000 entries
- *  "featureFlags"   – feature flag lookups                    60 min / 200 entries
+ *  "userStats" - per-user derived counts/charts          5 min  / 2 000 entries
+ *  "sourceMetadata" - job-source labels / icons               60 min / 500 entries
+ *  "companyInfo" - company logos / descriptions            60 min / 1 000 entries
+ *  "featureFlags" - feature flag lookups                    60 min / 200 entries
  *
  * Legacy aliases (kept for backward compat with Batch 1-3 callers)
  * ──────────────────────────────────────────────────────────────────

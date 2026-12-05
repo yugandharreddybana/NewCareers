@@ -148,7 +148,7 @@ public class UserConsentService {
     }
 
     /**
-     * GDPR Art. 7(3): dedicated AI withdrawal — append-only consent row, legacy column sync,
+     * GDPR Art. 7(3): dedicated AI withdrawal - append-only consent row, legacy column sync,
      * and purge of skill_runs older than {@link #SKILL_RUN_RETENTION_DAYS_ON_WITHDRAWAL} days.
      */
     @Transactional

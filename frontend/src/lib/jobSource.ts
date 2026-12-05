@@ -12,7 +12,7 @@ const SOURCE_STYLES: Record<string, string> = {
   TheMuse: 'bg-pink-50 text-pink-700 border-pink-200',
   Jobicy: 'bg-yellow-50 text-yellow-800 border-yellow-200',
   WeWorkRemotely: 'bg-violet-50 text-violet-700 border-violet-200',
-  EuroJobs: 'bg-slate-50 text-slate-700 border-slate-200',
+  EuroJobs: 'bg-surface-container-low text-on-surface border-outline-variant',
   SerpAPI: 'bg-amber-50 text-amber-800 border-amber-200',
   remotive: 'bg-purple-50 text-purple-700 border-purple-200',
   jobsie: 'bg-teal-50 text-teal-700 border-teal-200',
@@ -42,10 +42,10 @@ export function sourceLabel(name?: string | null): string {
 }
 
 export function getSourceStyle(name?: string | null): string {
-  if (!name) return 'bg-slate-50 text-slate-600 border-slate-200';
+  if (!name) return 'bg-surface-container-low text-on-surface-variant border-outline-variant';
   const label = sourceLabel(name);
   const key = Object.keys(SOURCE_STYLES).find(
     k => label.toLowerCase().includes(k.toLowerCase()) || name.toLowerCase().includes(k.toLowerCase()),
   );
-  return key ? SOURCE_STYLES[key]! : 'bg-slate-50 text-slate-600 border-slate-200';
+  return key ? SOURCE_STYLES[key]! : 'bg-surface-container-low text-on-surface-variant border-outline-variant';
 }

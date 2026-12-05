@@ -1,4 +1,4 @@
-/** Canonical onboarding role chips — keep in sync with backend OnboardingRoleCatalog. */
+/** Canonical onboarding role chips - keep in sync with backend OnboardingRoleCatalog. */
 export const SUGGESTED_ROLES = [
   'Senior Product Designer',
   'UX Lead',

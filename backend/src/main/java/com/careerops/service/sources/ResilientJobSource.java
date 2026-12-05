@@ -10,14 +10,14 @@ import java.util.List;
 /**
  * Decorator that wraps any {@link JobSource} with:
  *
- *  1. Circuit breaker  — trips after N consecutive failures, recovers after openDuration.
- *  2. Rate limiter     — per-domain semaphore preventing concurrent request floods.
- *  3. Health tracking  — every call outcome is recorded in {@link SourceHealthRegistry}.
+ *  1. Circuit breaker - trips after N consecutive failures, recovers after openDuration.
+ *  2. Rate limiter - per-domain semaphore preventing concurrent request floods.
+ *  3. Health tracking - every call outcome is recorded in {@link SourceHealthRegistry}.
  *
  * Timeout enforcement is intentionally NOT done here.  JobScrapeService wraps
  * every source call in a CompletableFuture with its own SOURCE_TIMEOUT_SECONDS
  * deadline.  A second nested timeout would cause double-blocking on two different
- * thread pools and waste threads — Bug 2 from the post-push audit.
+ * thread pools and waste threads - Bug 2 from the post-push audit.
  *
  * When the circuit is OPEN the decorator returns an empty list immediately
  * so the scraping orchestrator continues running all other sources unaffected.
@@ -53,7 +53,7 @@ public class ResilientJobSource implements JobSource {
 
         // ── 1. Circuit breaker check ──────────────────────────────────────────────
         if (!circuitBreaker.allowCall()) {
-            log.warn("[{}] Circuit OPEN — skipping fetch", source);
+            log.warn("[{}] Circuit OPEN - skipping fetch", source);
             healthRegistry.updateCircuitState(source, circuitBreaker.getState().name());
             return Collections.emptyList();
         }
@@ -61,8 +61,8 @@ public class ResilientJobSource implements JobSource {
         // ── 2. Rate limiter (per-domain semaphore) ────────────────────────────────
         String domain = extractDomain(source);
         if (!rateLimiter.tryAcquire(domain)) {
-            log.warn("[{}] Rate limit exceeded for domain '{}' — skipping", source, domain);
-            // Do NOT record as circuit-breaker failure — this is a local concurrency
+            log.warn("[{}] Rate limit exceeded for domain '{}' - skipping", source, domain);
+            // Do NOT record as circuit-breaker failure - this is a local concurrency
             // limit, not a remote service failure.
             return Collections.emptyList();
         }

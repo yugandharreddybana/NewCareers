@@ -23,18 +23,18 @@ export default function OutreachPanel({ data, open, onClose }: Props) {
         <div className="flex gap-2 items-center">
           <span className="chip-slate capitalize">{data.channel || 'linkedin'}</span>
           <span className="chip-slate capitalize">{data.tone || 'professional'}</span>
-          {data.wordCount && data.wordCount > 0 && <span className="text-xs text-slate-400">{data.wordCount} words</span>}
+          {data.wordCount && data.wordCount > 0 && <span className="text-xs text-on-surface-variant">{data.wordCount} words</span>}
         </div>
 
         {data.subject && (
           <div>
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Subject</div>
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm">{data.subject}</div>
+            <div className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">Subject</div>
+            <div className="bg-surface-container-low border border-outline-variant rounded-lg p-3 text-sm">{data.subject}</div>
           </div>
         )}
 
         <div>
-          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Message (editable)</div>
+          <div className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Message (editable)</div>
           <textarea
             className="input min-h-[180px] resize-y text-sm leading-relaxed"
             value={text}
@@ -50,10 +50,10 @@ export default function OutreachPanel({ data, open, onClose }: Props) {
 
         {data.alternatives && data.alternatives.length > 0 && (
           <div>
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Alternatives</div>
+            <div className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Alternatives</div>
             <div className="space-y-2">
               {data.alternatives.map((a, i) => (
-                <div key={i} className="bg-slate-50 border border-slate-100 rounded-lg p-3 text-xs text-slate-700">
+                <div key={i} className="bg-surface-container-low border border-outline-variant rounded-lg p-3 text-xs text-on-surface">
                   {a}
                   <button className="ml-2 text-accent-500 hover:underline" onClick={() => setMsg(a)}>Use this</button>
                 </div>

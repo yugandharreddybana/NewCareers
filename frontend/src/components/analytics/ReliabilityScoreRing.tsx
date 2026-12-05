@@ -38,8 +38,8 @@ export function ReliabilityScoreRing({ score, size = 32, showLabel = true }: Pro
         cy={center}
         r={radius}
         fill="none"
-        stroke="#e5e7eb"
         strokeWidth={stroke}
+        className="stroke-outline-variant"
       />
       <circle
         cx={center}
@@ -60,7 +60,7 @@ export function ReliabilityScoreRing({ score, size = 32, showLabel = true }: Pro
           y={center}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-slate-700 font-semibold"
+          className="fill-on-surface font-semibold"
           style={{ fontSize: size <= 36 ? 9 : 12 }}
         >
           {label}

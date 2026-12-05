@@ -84,7 +84,7 @@ public class JobEvaluationProgressStore {
      */
     public void markComplete(UUID userId, int totalEvaluated) {
         pushEvent(userId, String.format(
-                "{\"status\":\"COMPLETE\",\"evaluated\":%d,\"total\":%d,\"message\":\"All jobs evaluated — loading your dashboard\"}",
+                "{\"status\":\"COMPLETE\",\"evaluated\":%d,\"total\":%d,\"message\":\"All jobs evaluated - loading your dashboard\"}",
                 totalEvaluated, totalEvaluated));
         SseEmitter emitter = emitters.get(userId);
         if (emitter != null) {

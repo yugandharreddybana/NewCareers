@@ -1,6 +1,7 @@
 package com.careerops.controller;
 
 import com.careerops.dto.ConsentDtos.WithdrawAiConsentResult;
+import com.careerops.security.JwtService;
 import com.careerops.model.UserConsent;
 import com.careerops.model.UserConsent.ConsentType;
 import com.careerops.service.UserConsentService;
@@ -32,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserConsentControllerTest {
 
     @Autowired MockMvc mockMvc;
+    @Autowired JwtService jwt;
 
     @MockBean UserConsentService consentService;
 
@@ -55,9 +57,7 @@ class UserConsentControllerTest {
                         3));
 
         mockMvc.perform(delete("/user/consent/ai")
-                .with(com.careerops.security.InternalRequestHeaders.hmac(
-                        "DELETE", "/user/consent/ai", new byte[0]))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID))
+                .header("Authorization", "Bearer " + jwt.issue(INTERNAL_USER_ID, "consent@careerops.test")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(consentId.toString()))
                 .andExpect(jsonPath("$.consentType").value("AI_PROCESSING"))

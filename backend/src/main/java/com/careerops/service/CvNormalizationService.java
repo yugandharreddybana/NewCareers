@@ -116,7 +116,7 @@ public class CvNormalizationService {
                 sb.append("- ").append(nullSafe(w.getJobTitle())).append(" @ ")
                     .append(nullSafe(w.getCompanyName()));
                 if (w.getStartDate() != null || w.getEndDate() != null) {
-                    sb.append(" (").append(nullSafe(w.getStartDate())).append(" – ")
+                    sb.append(" (").append(nullSafe(w.getStartDate())).append(" - ")
                         .append(w.isCurrent() ? "Present" : nullSafe(w.getEndDate())).append(")");
                 }
                 sb.append("\n");
@@ -154,10 +154,10 @@ public class CvNormalizationService {
         if (profile != null && profile.getWorkExperience() != null && !profile.getWorkExperience().isEmpty()) {
             md.append("## Experience\n\n");
             profile.getWorkExperience().forEach(w -> {
-                md.append("### ").append(nullSafe(w.getJobTitle())).append(" — ")
+                md.append("### ").append(nullSafe(w.getJobTitle())).append(" - ")
                     .append(nullSafe(w.getCompanyName())).append("\n");
                 if (w.getStartDate() != null || w.getEndDate() != null) {
-                    md.append("*").append(nullSafe(w.getStartDate())).append(" – ")
+                    md.append("*").append(nullSafe(w.getStartDate())).append(" - ")
                         .append(w.isCurrent() ? "Present" : nullSafe(w.getEndDate())).append("*\n\n");
                 }
                 if (w.getDescription() != null && !w.getDescription().isBlank()) {

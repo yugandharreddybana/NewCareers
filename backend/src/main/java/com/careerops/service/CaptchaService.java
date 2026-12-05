@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import java.util.Map;
 
 /**
- * 3.002 — Captcha Service for brute-force protection.
+ * 3.002 - Captcha Service for brute-force protection.
  * Verifies tokens against Google reCAPTCHA.
  */
 @Service
@@ -50,7 +50,7 @@ public class CaptchaService {
             return false;
         }
         if (devMode && !isFailClosedProfile()) {
-            log.debug("captcha.dev-mode=true — skipping reCAPTCHA enforcement in dev");
+            log.debug("captcha.dev-mode=true - skipping reCAPTCHA enforcement in dev");
             return false;
         }
         return true;
@@ -59,7 +59,7 @@ public class CaptchaService {
     public boolean verify(String token) {
         if (!isConfigured()) {
             if (isFailClosedProfile()) {
-                log.error("Captcha secret not configured in prod/staging — failing closed");
+                log.error("Captcha secret not configured in prod/staging - failing closed");
                 return false;
             }
             log.warn("Captcha secret not configured. Allowing all requests in dev mode.");

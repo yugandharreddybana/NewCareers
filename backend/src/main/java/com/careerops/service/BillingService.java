@@ -22,6 +22,7 @@ import com.careerops.exception.ApiException;
 import com.careerops.exception.WebhookProcessingException;
 import com.careerops.model.OrgMember;
 import com.careerops.model.PlanLimit;
+import com.careerops.model.PlanSkillEntitlements;
 import com.careerops.model.Subscription;
 import com.careerops.model.SubscriptionPlan;
 import com.careerops.model.SubscriptionStatus;
@@ -43,6 +44,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -117,6 +119,10 @@ public class BillingService {
                 ? new PlanLimitsResponse(-1, -1, -1, -1)
                 : PlanLimitsResponse.from(limits);
 
+        List<String> allowedSkills = quotaGrantService.unlimitedAccess(userId)
+                ? new ArrayList<>(PlanSkillEntitlements.allowedSkills(SubscriptionPlan.ENTERPRISE))
+                : new ArrayList<>(PlanSkillEntitlements.allowedSkills(effectivePlan));
+
         return new SubscriptionResponse(
                 ctx.orgId(),
                 ctx.plan(),
@@ -133,7 +139,8 @@ public class BillingService {
                                 ctx.orgId(), billingPeriodService.resolvePeriodStart(subscription)),
                         orgUsageCounter.jobApplicationsThisMonth(ctx.orgId())),
                 limitsResponse,
-                orgUsageCounter.cvUploadsTotal(ctx.orgId()));
+                orgUsageCounter.cvUploadsTotal(ctx.orgId()),
+                allowedSkills);
     }
 
     @Transactional(readOnly = true)
@@ -183,16 +190,26 @@ public class BillingService {
             case FREE -> List.of(
                     limits.aiSkillRunsPerMonth() + " AI runs per month",
                     limits.jobApplicationsPerMonth() + " auto-apply runs per month",
-                    limits.cvUploads() + " CV profile(s)");
+                    "Job Evaluation",
+                    "Tailor My CV",
+                    "Cover Letter");
             case PRO -> List.of(
                     "200 AI runs per month",
                     "Unlimited job tracking",
                     "10 CV profiles",
-                    "Interview Prep Suite");
+                    "Everything in Free",
+                    "Interview Prep",
+                    "Salary Negotiation",
+                    "Apply + Outreach + Research",
+                    "Skills Gap Plan",
+                    "Compare & Triage");
             case ENTERPRISE -> List.of(
                     "Unlimited AI runs",
                     "Unlimited job tracking",
                     "Unlimited CV profiles",
+                    "Everything in Pro",
+                    "LinkedIn Optimize",
+                    "Profile Scan",
                     "Priority support");
         };
     }
@@ -615,7 +632,7 @@ public class BillingService {
                 customerId,
                 "invoice.payment_failed");
         if (subscription.getStatus() != SubscriptionStatus.ACTIVE) {
-            log.info("Skipping PAST_DUE for subscription {} — status is {}",
+            log.info("Skipping PAST_DUE for subscription {} - status is {}",
                     stripeSubscriptionId, subscription.getStatus());
             return;
         }

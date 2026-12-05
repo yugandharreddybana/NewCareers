@@ -3,7 +3,7 @@ import type { SkillName } from '@/types/skills';
 
 /**
  * Kanban: Discovered (includes bookmarked "Saved" jobs), Applied → Interview → Offer, Archived (Rejected).
- * "Saved" is a bookmark flag only — not a separate pipeline column on the board.
+ * "Saved" is a bookmark flag only - not a separate pipeline column on the board.
  */
 const DISCOVERY_SKILLS: SkillName[] = [
   'evaluate',
@@ -12,8 +12,9 @@ const DISCOVERY_SKILLS: SkillName[] = [
   'research',
   'outreach',
   'apply',
-  'culture-fit',
   'skills-gap-plan',
+  'linkedin-optimize',
+  'scan',
 ];
 
 const SKILLS_BY_COLUMN: Record<KanbanColumn, SkillName[]> = {

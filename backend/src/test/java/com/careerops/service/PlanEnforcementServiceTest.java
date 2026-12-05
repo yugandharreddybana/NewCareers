@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -48,6 +49,8 @@ class PlanEnforcementServiceTest {
     private OrganizationPlanSyncService organizationPlanSyncService;
     @Mock
     private UserQuotaGrantService quotaGrantService;
+    @Mock
+    private com.careerops.repository.UserCvRepository userCvRepository;
 
     private PlanEnforcementService service;
     private final UUID userId = UUID.randomUUID();
@@ -65,8 +68,10 @@ class PlanEnforcementServiceTest {
                 billingPeriodService,
                 lifecycleTelemetry,
                 organizationPlanSyncService,
-                quotaGrantService);
+                quotaGrantService,
+                userCvRepository);
         lenient().when(saasBillingProperties.isEnforcementEnabled()).thenReturn(true);
+        lenient().when(userCvRepository.countByUserId(any())).thenReturn(0L);
         lenient().when(quotaGrantService.unlimitedAccess(any())).thenReturn(false);
         lenient().when(quotaGrantService.unlimitedSkills(any())).thenReturn(false);
         lenient().when(subscriptionRepository.findByOrganizationIdForUpdate(any()))
@@ -91,6 +96,41 @@ class PlanEnforcementServiceTest {
 
         service.checkAiRunAllowed(userId, 9);
 
+        verify(resolver, never()).resolveForUser(any());
+    }
+
+    @Test
+    void freePlanBlocksPrepInterviewEntitlement() {
+        when(resolver.resolveForUser(userId)).thenReturn(activeContext(SubscriptionPlan.FREE));
+
+        PlanLimitExceededException ex = assertThrows(
+                PlanLimitExceededException.class,
+                () -> service.checkSkillAllowed(userId, "prep-interview"));
+
+        assertEquals("skill_entitlement", ex.getFeature());
+        assertEquals("prep-interview", ex.getSkillName());
+        assertEquals(SubscriptionPlan.PRO, ex.getRequiredPlan());
+    }
+
+    @Test
+    void proPlanAllowsPrepInterview() {
+        when(resolver.resolveForUser(userId)).thenReturn(activeContext(SubscriptionPlan.PRO));
+
+        assertDoesNotThrow(() -> service.checkSkillAllowed(userId, "prep-interview"));
+    }
+
+    @Test
+    void enterprisePlanAllowsScan() {
+        when(resolver.resolveForUser(userId)).thenReturn(activeContext(SubscriptionPlan.ENTERPRISE));
+
+        assertDoesNotThrow(() -> service.checkSkillAllowed(userId, "scan"));
+    }
+
+    @Test
+    void unlimitedAccessBypassesSkillEntitlement() {
+        when(quotaGrantService.unlimitedAccess(userId)).thenReturn(true);
+
+        assertDoesNotThrow(() -> service.checkSkillAllowed(userId, "scan"));
         verify(resolver, never()).resolveForUser(any());
     }
 
@@ -171,6 +211,33 @@ class PlanEnforcementServiceTest {
 
         verify(resolver, never()).resolveForUser(any());
         verify(usageCounter, never()).cvUploadsTotal(any());
+    }
+
+    @Test
+    void freePlanAllowsUnlimitedCvUploads() {
+        when(resolver.resolveForUser(userId)).thenReturn(activeContext(SubscriptionPlan.FREE));
+        when(usageCounter.cvUploadsTotal(orgId)).thenReturn(100L);
+
+        assertDoesNotThrow(() -> service.checkCvUploadAllowed(userId));
+        verify(usageCounter, never()).cvUploadsTotal(any());
+    }
+
+    @Test
+    void replacingExistingProfileCvDoesNotConsumeSecondProSlot() {
+        when(resolver.resolveForUser(userId)).thenReturn(activeContext(SubscriptionPlan.PRO));
+        when(usageCounter.cvUploadsTotal(orgId)).thenReturn(10L);
+        when(userCvRepository.countByUserId(userId)).thenReturn(1L);
+
+        assertDoesNotThrow(() -> service.checkCvUploadAllowed(userId));
+    }
+
+    @Test
+    void firstCvUploadBlockedWhenOrgAlreadyAtProCap() {
+        when(resolver.resolveForUser(userId)).thenReturn(activeContext(SubscriptionPlan.PRO));
+        when(usageCounter.cvUploadsTotal(orgId)).thenReturn(10L);
+        when(userCvRepository.countByUserId(userId)).thenReturn(0L);
+
+        assertThrows(PlanLimitExceededException.class, () -> service.checkCvUploadAllowed(userId));
     }
 
     @Test

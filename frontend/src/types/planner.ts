@@ -1,5 +1,5 @@
 /**
- * planner.ts — shared planner domain types
+ * planner.ts - shared planner domain types
  *
  * D4 fix: planner had no shared type contracts.
  * Any page importing planner data now gets full TS coverage.

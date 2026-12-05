@@ -19,8 +19,8 @@
 }
 
 .job-detail-page .job-detail-skill-panel .rounded-xl {
-  border-color: var(--color-outline-variant, #e5e7eb);
-  background: var(--color-surface-container-lowest, #fff);
+  border-color: rgb(var(--nc-outline-variant));
+  background: rgb(var(--nc-surface-container-lowest));
 }
 
 .job-detail-page .job-detail-skill-panel button.bg-indigo-600 {
@@ -35,8 +35,8 @@
 .job-posting-meta-row {
   padding: 1rem 1.125rem;
   border-radius: 0.75rem;
-  border: 1px solid var(--color-outline-variant, #e5e7eb);
-  background: var(--color-surface-container-low, #f8fafc);
+  border: 1px solid rgb(var(--nc-outline-variant));
+  background: rgb(var(--nc-surface-container-low));
 }
 
 .job-posting-meta-row__grid {
@@ -132,8 +132,9 @@
 .job-desc-ats-legend {
   padding: 1rem 1.125rem;
   border-radius: 0.75rem;
-  border: 1px solid var(--color-outline-variant, #e5e7eb);
-  background: var(--color-surface-container-low, #f8fafc);
+  border: 1px solid rgb(var(--nc-outline-variant));
+  background: rgb(var(--nc-surface-container-lowest));
+  color: rgb(var(--nc-on-surface));
 }
 
 .job-desc-ats-legend__chips {
@@ -159,18 +160,22 @@
   border: 1px solid #6ee7b7;
 }
 
+.dark .ats-chip--match {
+  background: rgb(2 44 34);
+  color: rgb(110 231 183);
+  border-color: rgb(6 95 70);
+}
+
 .ats-chip--gap {
   background: #fee2e2;
   color: #991b1b;
   border: 1px solid #fca5a5;
 }
 
-.ats-keyword--match {
-  background: #d1fae5;
-  color: #065f46;
-  padding: 0 0.12em;
-  border-radius: 0.2em;
-  font-weight: 600;
+.dark .ats-chip--gap {
+  background: rgb(69 10 10);
+  color: rgb(252 165 165);
+  border-color: rgb(153 27 27);
 }
 
 .job-desc-body {

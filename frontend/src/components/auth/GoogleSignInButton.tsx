@@ -2,7 +2,7 @@
  * Google Sign-In via Google Identity Services (ID token → backend /auth/google).
  */
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
-import { Loader2 } from 'lucide-react';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { GOOGLE_AUTH_ENABLED } from '@/lib/env';
 
 export type GoogleButtonMode = 'signin' | 'signup';
@@ -62,7 +62,7 @@ export function GoogleSignInButton({ mode, disabled, loading, onCredential, onEr
         disabled
         className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md opacity-60"
       >
-        <Loader2 size={18} className="animate-spin" />
+        <AppLoader layout="inline" size="sm" />
         Connecting…
       </button>
     );

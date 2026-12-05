@@ -84,7 +84,7 @@ export function ExperienceStep({
       p => p.projectLink.trim() && !isLikelyValidUrl(p.projectLink),
     );
     if (badLink) {
-      toast.error('One project link looks invalid — please check the URL or leave it blank.');
+      toast.error('One project link looks invalid - please check the URL or leave it blank.');
     }
     onContinue();
   }

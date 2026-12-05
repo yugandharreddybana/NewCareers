@@ -5,11 +5,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class IpRateLimitFilterTest {
 
@@ -17,13 +22,15 @@ class IpRateLimitFilterTest {
 
     @BeforeEach
     void setUp() {
-        filter = new IpRateLimitFilter(new ObjectMapper().findAndRegisterModules());
+        Environment environment = mock(Environment.class);
+        when(environment.acceptsProfiles(any(Profiles.class))).thenReturn(false);
+        filter = new IpRateLimitFilter(new ObjectMapper().findAndRegisterModules(), environment);
     }
 
     @Test
-    @DisplayName("allows 20 login requests per IP then returns 429 with Retry-After 60")
+    @DisplayName("allows 5 login requests per IP per 15 minutes then returns 429")
     void loginRateLimit() throws Exception {
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 5; i++) {
             MockHttpServletRequest request = loginRequest("192.0.2.1");
             MockHttpServletResponse response = new MockHttpServletResponse();
             MockFilterChain chain = new MockFilterChain();
@@ -39,7 +46,7 @@ class IpRateLimitFilterTest {
 
         assertThat(blockedChain.getRequest()).isNull();
         assertThat(blockedResponse.getStatus()).isEqualTo(429);
-        assertThat(blockedResponse.getHeader("Retry-After")).isEqualTo("60");
+        assertThat(blockedResponse.getHeader("Retry-After")).isEqualTo("900");
         assertThat(blockedResponse.getContentAsString()).contains("Too many requests");
     }
 
@@ -66,9 +73,9 @@ class IpRateLimitFilterTest {
     @Test
     @DisplayName("2FA and Google link confirmation callbacks use auth per-IP limits")
     void stepUpCallbackRateLimits() throws Exception {
-        assertAuthPathLimited("/auth/two-factor/verify", "192.0.2.20");
+        assertLoginPathLimited("/auth/two-factor/verify", "192.0.2.20");
         assertAuthPathLimited("/auth/google/link/confirm", "192.0.2.21");
-        assertAuthPathLimited("/v1/auth/two-factor/verify", "192.0.2.22");
+        assertLoginPathLimited("/v1/auth/two-factor/verify", "192.0.2.22");
         assertAuthPathLimited("/v1/auth/google/link/confirm", "192.0.2.23");
     }
 
@@ -77,7 +84,7 @@ class IpRateLimitFilterTest {
     void forwardedForRequiresTrustedProxy() throws Exception {
         String previous = System.getenv("TRUSTED_PROXY");
         try {
-            for (int i = 0; i < 20; i++) {
+            for (int i = 0; i < 5; i++) {
                 MockHttpServletRequest request = loginRequest("10.0.0.99");
                 request.addHeader("X-Forwarded-For", "203.0.113.1, 10.0.0.1");
                 MockHttpServletResponse response = new MockHttpServletResponse();
@@ -152,7 +159,7 @@ class IpRateLimitFilterTest {
         request.setServletPath("/v1/auth/login");
         request.setRemoteAddr("192.0.2.4");
 
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 5; i++) {
             MockHttpServletResponse response = new MockHttpServletResponse();
             MockFilterChain chain = new MockFilterChain();
             filter.doFilter(request, response, chain);
@@ -198,8 +205,16 @@ class IpRateLimitFilterTest {
         return request;
     }
 
+    private void assertLoginPathLimited(String path, String remoteAddr) throws Exception {
+        assertPathLimited(path, remoteAddr, 5);
+    }
+
     private void assertAuthPathLimited(String path, String remoteAddr) throws Exception {
-        for (int i = 0; i < 20; i++) {
+        assertPathLimited(path, remoteAddr, 20);
+    }
+
+    private void assertPathLimited(String path, String remoteAddr, int allowed) throws Exception {
+        for (int i = 0; i < allowed; i++) {
             MockHttpServletRequest request = authPathRequest(path, remoteAddr);
             MockHttpServletResponse response = new MockHttpServletResponse();
             MockFilterChain chain = new MockFilterChain();

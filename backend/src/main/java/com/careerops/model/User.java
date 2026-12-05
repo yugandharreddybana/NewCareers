@@ -57,11 +57,11 @@ public class User {
     @Builder.Default
     private Role role = Role.USER;
 
-    // Task 136 — soft-delete: set by AdminService.softDeleteUser(), never hard-deleted
+    // Task 136 - soft-delete: set by AdminService.softDeleteUser(), never hard-deleted
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
-    // 3.002 — Brute-force protection
+    // 3.002 - Brute-force protection
     @Column(name = "failed_login_attempts", nullable = false)
     @Builder.Default
     private int failedLoginAttempts = 0;

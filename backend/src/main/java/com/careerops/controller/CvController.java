@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Batch 3 — CV REST endpoints
+ * Batch 3 - CV REST endpoints
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}
@@ -43,7 +43,7 @@ public class CvController {
     public com.careerops.dto.UserCvDTO upload(
             @RequestPart("file") MultipartFile file
     ) throws IOException {
-        // 3.026 — Virus scanning now happens inside cvService.upload() using the optimized single-byte-read flow.
+        // 3.026 - Virus scanning now happens inside cvService.upload() using the optimized single-byte-read flow.
         // Redundant call removed to prevent multiple stream reads.
         UUID userId = AuthUtil.currentUserId();
         return cvService.toDTO(cvService.upload(userId, file));
@@ -55,7 +55,7 @@ public class CvController {
     ) {
         UUID userId = AuthUtil.currentUserId();
 
-        // 3.030 — Apply rate limit to prevent S3-egress / wallet-drain attacks
+        // 3.030 - Apply rate limit to prevent S3-egress / wallet-drain attacks
         if (!rateLimitService.tryConsumeCvDownload(userId)) {
             throw new com.careerops.exception.ApiException(HttpStatus.TOO_MANY_REQUESTS, 
                 "Too many download requests. Please wait a minute.");

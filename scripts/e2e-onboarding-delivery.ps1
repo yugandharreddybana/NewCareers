@@ -1,7 +1,7 @@
-# Track A onboarding delivery E2E (middleware :4000 → Java :8100)
+# Track A onboarding delivery E2E against Java on :8100.
 # Usage: powershell -File scripts/e2e-onboarding-delivery.ps1
 $ErrorActionPreference = "Stop"
-$Base = "http://localhost:4000/api/v1"
+$Base = "http://localhost:8100/api/v1"
 $ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 $Email = "e2e_$ts@careerops.test"
 $Password = "E2eTest!$ts"
@@ -28,7 +28,9 @@ $signupBody = @{
 } | ConvertTo-Json
 $signup = Invoke-RestMethod -Uri "$Base/auth/signup" -Method POST -WebSession $session `
   -Headers $headers -ContentType "application/json" -Body $signupBody
-$token = $signup.token
+$refresh = Invoke-RestMethod -Uri "$Base/auth/refresh" -Method POST -WebSession $session `
+  -Headers $headers -ContentType "application/json" -Body "{}"
+$token = $refresh.token
 $headers["Authorization"] = "Bearer $token"
 Write-Host "User id: $($signup.user.id)"
 

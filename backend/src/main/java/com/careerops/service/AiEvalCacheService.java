@@ -17,7 +17,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /**
- * DB-backed AI Evaluation Cache — stores LIGHT_SCORE and DEEP_EVAL results
+ * DB-backed AI Evaluation Cache - stores LIGHT_SCORE and DEEP_EVAL results
  * in the skill_runs table via SkillRunRepository.
  *
  * Cache keys use {@code user_jobs.id} (not {@code jobs.id}) so rows satisfy the
@@ -49,7 +49,7 @@ public class AiEvalCacheService {
     }
 
     /**
-     * @param jobId {@code jobs.id} — resolved to {@code user_jobs.id} for storage.
+     * @param jobId {@code jobs.id} - resolved to {@code user_jobs.id} for storage.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public String get(UUID userId, UUID jobId, String evalType) {
@@ -79,13 +79,13 @@ public class AiEvalCacheService {
     }
 
     /**
-     * @param jobId {@code jobs.id} — resolved to {@code user_jobs.id} for storage.
+     * @param jobId {@code jobs.id} - resolved to {@code user_jobs.id} for storage.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void put(UUID userId, UUID jobId, String evalType, String json) {
         UUID userJobId = resolveUserJobId(userId, jobId);
         if (userJobId == null) {
-            log.debug("[EvalCache] put skipped — no user_jobs row userId={} jobId={}", userId, jobId);
+            log.debug("[EvalCache] put skipped - no user_jobs row userId={} jobId={}", userId, jobId);
             return;
         }
         try {

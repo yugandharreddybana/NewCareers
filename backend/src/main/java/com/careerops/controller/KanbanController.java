@@ -45,7 +45,7 @@ public class KanbanController {
     @PostMapping(value = "/{userJobId}/cv", consumes = "multipart/form-data")
     @PlanGated("cv_upload")
     public KanbanCvResponse attachCv(@PathVariable UUID userJobId, @RequestPart("file") MultipartFile file) {
-        scanner.scan(file); // 2.050 — Security: Scan for viruses before processing
+        scanner.scan(file); // 2.050 - Security: Scan for viruses before processing
         String contentType = file.getContentType();
         if (contentType == null || (!contentType.equals("application/pdf") &&
             !contentType.equals("application/vnd.openxmlformats-officedocument.wordprocessingml.document"))) {

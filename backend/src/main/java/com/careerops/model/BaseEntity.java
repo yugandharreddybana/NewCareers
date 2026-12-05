@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * 4.035 — Shared @MappedSuperclass for entities requiring unified ID and timestamps.
+ * 4.035 - Shared @MappedSuperclass for entities requiring unified ID and timestamps.
  * 
  * Note on Lombok Builders:
  * Project entities using standard Lombok @Builder can extend BaseEntity,

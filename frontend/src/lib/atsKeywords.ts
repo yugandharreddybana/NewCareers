@@ -45,34 +45,3 @@ export function partitionAtsKeywords(
   }
   return { matched, unmatched };
 }
-
-export type AtsHighlightSpan = {
-  text: string;
-  tone: 'match' | 'gap' | 'plain';
-};
-
-/**
- * Split description into spans; only ATS keywords from the user profile are highlighted.
- * Green = keyword appears in posting; plain text otherwise.
- */
-export function highlightAtsInText(text: string, keywords: string[]): AtsHighlightSpan[] {
-  if (!text || keywords.length === 0) return [{ text, tone: 'plain' }];
-
-  const sorted = [...keywords].sort((a, b) => b.length - a.length);
-  const pattern = sorted
-    .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('|');
-  if (!pattern) return [{ text, tone: 'plain' }];
-
-  const re = new RegExp(`(${pattern})`, 'gi');
-  const parts = text.split(re);
-  const spans: AtsHighlightSpan[] = [];
-
-  for (const part of parts) {
-    if (!part) continue;
-    const isKeyword = sorted.some(k => k.toLowerCase() === part.toLowerCase());
-    spans.push({ text: part, tone: isKeyword ? 'match' : 'plain' });
-  }
-
-  return spans.length ? spans : [{ text, tone: 'plain' }];
-}

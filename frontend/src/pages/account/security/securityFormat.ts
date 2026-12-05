@@ -1,6 +1,6 @@
 export function formatSecurityDate(iso: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '-';
   const now = new Date();
   const sameDay =
     d.getFullYear() === now.getFullYear()
@@ -20,7 +20,7 @@ export function formatSecurityDate(iso: string): string {
 export function formatRelativeActive(iso: string, current: boolean): string {
   if (current) return 'Active now';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '-';
   const diffMs = Date.now() - d.getTime();
   const diffMin = Math.round(diffMs / 60_000);
   if (diffMin < 1) return 'Active now';

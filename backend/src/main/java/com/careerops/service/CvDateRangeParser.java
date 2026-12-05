@@ -6,7 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Converts CV date range strings (e.g. "Sept 2024 – Present") into YYYY-MM fields
+ * Converts CV date range strings (e.g. "Sept 2024 - Present") into YYYY-MM fields
  * used by onboarding MonthYearField.
  */
 final class CvDateRangeParser {
@@ -46,8 +46,8 @@ final class CvDateRangeParser {
             return new ParsedDateRange("", "", false);
         }
         String normalized = raw.strip()
-            .replace('—', '-')
-            .replace('–', '-')
+            .replace('\u2013', '-')
+            .replace('\u2014', '-')
             .replaceAll("\\s*-\\s*", " - ")
             .trim();
 

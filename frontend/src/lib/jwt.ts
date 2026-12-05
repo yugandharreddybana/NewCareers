@@ -1,4 +1,4 @@
-/** Best-effort JWT expiry check (no signature verification — client clock only). */
+/** Best-effort JWT expiry check (no signature verification - client clock only). */
 export function isJwtExpired(token: string, skewSeconds = 30): boolean {
   const exp = decodeJwtExp(token);
   if (exp == null) return true;

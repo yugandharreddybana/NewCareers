@@ -29,20 +29,20 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Task 21 — ApplicationPlannerService
+ * Task 21 - ApplicationPlannerService
  *
  * Batch 3 update:
- *  - generatePlanAsync() runs the heavy Gemini call in a background thread (@Async).
+ * - generatePlanAsync() runs the heavy Gemini call in a background thread (@Async).
  *    The controller returns 202 Accepted immediately; the client polls or receives
  *    a WebSocket/SSE notification when the plan is ready.
- *  - generatePlan() is kept as a synchronous convenience for internal callers
+ * - generatePlan() is kept as a synchronous convenience for internal callers
  *    (cron jobs, tests, etc.).
- *  - On completion, a PLANNER_READY notification is pushed to NotificationRepository
+ * - On completion, a PLANNER_READY notification is pushed to NotificationRepository
  *    (picked up by the SSE notification stream).
  *
  * B2-G3 / B3 controller wiring fix:
- *  - Added DTO-based overloads consumed by ApplicationPlannerController.
- *  - Added in-memory job result cache for async polling.
+ * - Added DTO-based overloads consumed by ApplicationPlannerController.
+ * - Added in-memory job result cache for async polling.
  */
 @Service
 @RequiredArgsConstructor
@@ -61,7 +61,7 @@ public class ApplicationPlannerService {
      * In-memory store for async job results.
      * Key: jobId (String UUID), Value: completed PlanResponse or null (still running).
      * A missing key means the job was never started; null value means running.
-     * Eviction is handled opportunistically — entries are small and short-lived.
+     * Eviction is handled opportunistically - entries are small and short-lived.
      */
     private final ConcurrentHashMap<String, PlanResponse> asyncResultCache = new ConcurrentHashMap<>();
     /** Tracks jobs that failed so getPlanResult can distinguish "still running" from "failed". */
@@ -83,7 +83,7 @@ public class ApplicationPlannerService {
     /**
      * B2-G3 / B3: Async plan generation via DTO (controller-facing).
      * Stores the result in asyncResultCache when complete.
-     * Returns immediately — the controller should respond with 202 Accepted.
+     * Returns immediately - the controller should respond with 202 Accepted.
      */
     @Async("skillExecutor")
     public CompletableFuture<PlanResponse> generatePlanAsync(
@@ -100,7 +100,7 @@ public class ApplicationPlannerService {
             pushNotification(userId, request.getUserJobId(), "PLANNER_READY",
                     "Your application plan is ready!",
                     "AI has generated " + tasks.size() + " action items for your application.");
-            log.info("[PlannerAsync] Complete jobId={} — {} tasks", jobId, tasks.size());
+            log.info("[PlannerAsync] Complete jobId={} - {} tasks", jobId, tasks.size());
             return CompletableFuture.completedFuture(response);
         } catch (Exception e) {
             asyncStatusCache.put(jobId, JobStatus.FAILED);
@@ -126,12 +126,12 @@ public class ApplicationPlannerService {
             throw ApiException.internalError("Plan generation failed for jobId=" + jobId
                     + ". Please submit a new request.");
         }
-        // PENDING or result not yet stored — return null → controller sends 202
+        // PENDING or result not yet stored - return null → controller sends 202
         return asyncResultCache.get(jobId);
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // Legacy async entry point (kept for backward compat — e.g. direct callers)
+    // Legacy async entry point (kept for backward compat - e.g. direct callers)
     // ════════════════════════════════════════════════════════════════════════
 
     /**
@@ -147,7 +147,7 @@ public class ApplicationPlannerService {
             pushNotification(userId, userJobId, "PLANNER_READY",
                     "Your application plan is ready!",
                     "AI has generated " + tasks.size() + " action items for your application.");
-            log.info("[PlannerAsync] Complete for userJobId={} — {} tasks", userJobId, tasks.size());
+            log.info("[PlannerAsync] Complete for userJobId={} - {} tasks", userJobId, tasks.size());
             return CompletableFuture.completedFuture(tasks);
         } catch (Exception e) {
             log.error("[PlannerAsync] Failed for userJobId={}: {}", userJobId, e.getMessage());
@@ -163,9 +163,9 @@ public class ApplicationPlannerService {
     // ════════════════════════════════════════════════════════════════════════
 
     /**
-     * Task 22 — Auto-generates a set of next-action tasks for the given job.
+     * Task 22 - Auto-generates a set of next-action tasks for the given job.
      * Clears auto-generated tasks and replaces them with fresh AI-derived plan.
-     * Synchronous version — used internally and by tests.
+     * Synchronous version - used internally and by tests.
      */
     public List<ApplicationTask> generatePlan(UUID userJobId, UUID userId) {
         UserJob userJob = userJobRepo.findById(userJobId)
@@ -191,11 +191,11 @@ public class ApplicationPlannerService {
             You are a career planning assistant. Generate a list of next actions for a job application.
             Role: %s at %s. Current stage: %s.
             Produce 5 to 7 prioritised action items. For each item provide:
-            - title (max 80 chars)
-            - description (1-2 sentences)
-            - taskType (one of: ACTION, FOLLOW_UP, PREP, REVIEW, SUBMIT)
-            - priority (one of: LOW, MEDIUM, HIGH, URGENT)
-            - daysFromNow (integer, how many days from today the task should be due)
+ - title (max 80 chars)
+ - description (1-2 sentences)
+ - taskType (one of: ACTION, FOLLOW_UP, PREP, REVIEW, SUBMIT)
+ - priority (one of: LOW, MEDIUM, HIGH, URGENT)
+ - daysFromNow (integer, how many days from today the task should be due)
             Return as JSON array: [{"title":"","description":"","taskType":"","priority":"","daysFromNow":0}]""",
             jobTitle, company, stage
         );
@@ -240,7 +240,7 @@ public class ApplicationPlannerService {
         return created;
     }
 
-    /** Task 23 — Mark a task complete */
+    /** Task 23 - Mark a task complete */
     public ApplicationTask markComplete(UUID taskId, UUID userId) {
         ApplicationTask task = taskRepo.findById(taskId)
                 .orElseThrow(() -> ApiException.notFound("Task not found: " + taskId));
@@ -252,7 +252,7 @@ public class ApplicationPlannerService {
         return taskRepo.save(task);
     }
 
-    /** Task 24 — Get upcoming tasks within 14 days for the user */
+    /** Task 24 - Get upcoming tasks within 14 days for the user */
     public List<ApplicationTask> getUpcoming(UUID userId) {
         return taskRepo.findUpcomingByUser(
                 userId,
@@ -302,7 +302,7 @@ public class ApplicationPlannerService {
         return deadlineRepo.save(event);
     }
 
-    /** Task 30 — Create overdue notification for a task */
+    /** Task 30 - Create overdue notification for a task */
     public void notifyOverdue(ApplicationTask task) {
         Notification n = new Notification();
         n.setId(UUID.randomUUID());

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AppLoader } from '@/components/ui/AppLoader';
 
 interface Props {
   isOpen?: boolean;
@@ -20,10 +21,10 @@ interface Props {
  * Displays Claude's question and collects the user's answer.
  *
  * Accessibility:
- *  - role="dialog" with aria-modal
- *  - focus trapped inside while open
- *  - ESC to skip (same as clicking Skip)
- *  - auto-focuses the textarea on open
+ * - role="dialog" with aria-modal
+ * - focus trapped inside while open
+ * - ESC to skip (same as clicking Skip)
+ * - auto-focuses the textarea on open
  */
 export function SkillQuestionModal({
   isOpen = false,
@@ -84,7 +85,7 @@ export function SkillQuestionModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="skill-question-title"
-        className="relative w-full max-w-lg mx-4 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl p-6"
+        className="relative w-full max-w-lg mx-4 bg-surface-container-lowest dark:bg-gray-900 rounded-2xl shadow-2xl p-6"
       >
         {/* Header */}
         <div className="flex items-center gap-2 mb-4">
@@ -93,14 +94,14 @@ export function SkillQuestionModal({
           </span>
           <h2
             id="skill-question-title"
-            className="text-sm font-semibold text-gray-500 dark:text-gray-400"
+            className="text-sm font-semibold text-on-surface-variant dark:text-on-surface-variant"
           >
             Needs your input
           </h2>
         </div>
 
         {/* Question */}
-        <p className="text-base font-medium text-gray-900 dark:text-white mb-4 leading-relaxed">
+        <p className="text-base font-medium text-on-surface dark:text-white mb-4 leading-relaxed">
           {question}
         </p>
 
@@ -115,7 +116,7 @@ export function SkillQuestionModal({
           disabled={isLoading}
           rows={4}
           placeholder="Type your answer here... (Ctrl+Enter to submit)"
-          className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+          className="w-full rounded-lg border border-outline-variant dark:border-gray-600 bg-surface-container-lowest dark:bg-gray-800 text-on-surface dark:text-white p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
         />
 
         {/* Actions */}
@@ -123,7 +124,7 @@ export function SkillQuestionModal({
           <button
             onClick={handleSkip}
             disabled={isLoading}
-            className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white disabled:opacity-50 transition-colors"
+            className="px-4 py-2 text-sm font-medium text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-white disabled:opacity-50 transition-colors"
           >
             Skip
           </button>
@@ -135,10 +136,7 @@ export function SkillQuestionModal({
           >
             {isLoading ? (
               <>
-                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25" />
-                  <path fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" className="opacity-75" />
-                </svg>
+                <AppLoader layout="inline" size="sm" />
                 Processing...
               </>
             ) : 'Continue'}
@@ -146,8 +144,8 @@ export function SkillQuestionModal({
         </div>
 
         {/* Hint */}
-        <p className="mt-3 text-xs text-gray-400 text-center">
-          You can skip this question — NewCareers will continue with available information.
+        <p className="mt-3 text-xs text-on-surface-variant text-center">
+          You can skip this question - NewCareers will continue with available information.
         </p>
       </div>
     </div>

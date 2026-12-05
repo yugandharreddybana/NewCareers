@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 /**
- * Task 29 — Email reminder service.
+ * Task 29 - Email reminder service.
  * Sends HTML email reminders for deadlines and follow-ups.
  * Reads templates from the templates/ resources directory.
  */
@@ -29,13 +29,13 @@ public class EmailService {
     @Value("${app.base-url:https://app.newcareers.io}")
     private String baseUrl;
 
-    /** Task 29 — Deadline reminder email */
+    /** Task 29 - Deadline reminder email */
     public void sendDeadlineReminder(UUID userId, String eventTitle,
                                       String eventType, java.time.Instant eventDate) {
         try {
             String formatted = java.time.ZonedDateTime.ofInstant(eventDate, java.time.ZoneId.of("Europe/Dublin"))
                     .format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy 'at' HH:mm"));
-            String subject = "Reminder: " + eventTitle + " — " + formatted;
+            String subject = "Reminder: " + eventTitle + " - " + formatted;
 
             String html = buildDeadlineEmailHtml(eventTitle, eventType, formatted);
 
@@ -48,7 +48,7 @@ public class EmailService {
         }
     }
 
-    /** Task 29 — Follow-up reminder email */
+    /** Task 29 - Follow-up reminder email */
     public void sendFollowUpReminder(UUID userId, String jobTitle, String company, int daysSinceApply) {
         try {
             String subject = "Time to follow up on " + jobTitle + " at " + company;

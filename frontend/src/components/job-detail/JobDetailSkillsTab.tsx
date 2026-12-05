@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useSkill } from '@/hooks/useSkill';
+import { useSubscription } from '@/hooks/useSubscription';
 import { useJobsList, useProfileQuery } from '@/hooks/queries';
 import type { JobCard } from '@/types';
 import {
-  SKILL_COUNT,
   getSkillCatalogItem,
-  jobDetailSkills,
+  isSkillEntitled,
+  jobDetailSkillsForPlan,
+  planDisplayName,
+  SKILL_CATALOG,
+  type JobDetailSkillCard,
   type SkillCatalogItem,
 } from '@/lib/skillCatalog';
 import { pipelineStageForSkills } from '@/lib/skillVisibility';
@@ -18,6 +23,7 @@ import type { SkillName, SkillState } from '@/types/skills';
 import { JobEvaluationModal } from '@/components/job-detail/JobEvaluationModal';
 import { CompareJobsModal } from '@/components/kanban/CompareJobsModal';
 import { SkillHelpTooltip } from '@/components/job-detail/SkillHelpTooltip';
+import { AppLoader } from '@/components/ui/AppLoader';
 import {
   buildJobEvaluationView,
   evaluationFromSkillPayload,
@@ -68,8 +74,10 @@ export function JobDetailSkillsTab({
   onJobRefresh,
 }: Props) {
   const userJobId = job.userJobId;
+  const navigate = useNavigate();
   const { data: jobsList } = useJobsList();
   const { data: profile } = useProfileQuery();
+  const { effectivePlan, subscription } = useSubscription();
 
   const [activeSkill, setActiveSkill] = useState<SkillName | null>(null);
   const [completedSkills, setCompletedSkills] = useState<Set<SkillName>>(() => {
@@ -93,6 +101,7 @@ export function JobDetailSkillsTab({
   const {
     state,
     data,
+    tokensUsed,
     question,
     skillName,
     missingFields,
@@ -107,8 +116,13 @@ export function JobDetailSkillsTab({
   } = useSkill();
 
   const visibleSkills = useMemo(
-    () => jobDetailSkills(pipelineStageForSkills(job.kanbanColumn)),
-    [job.kanbanColumn],
+    () =>
+      jobDetailSkillsForPlan(
+        pipelineStageForSkills(job.kanbanColumn),
+        effectivePlan ?? 'FREE',
+        subscription?.allowedSkills,
+      ),
+    [effectivePlan, job.kanbanColumn, subscription?.allowedSkills],
   );
 
   const openJobEvaluation = useCallback(() => {
@@ -149,7 +163,7 @@ export function JobDetailSkillsTab({
           return next;
         });
       } catch {
-        // Non-fatal — ticks appear again after the user opens a skill.
+        // Non-fatal - ticks appear again after the user opens a skill.
       }
     })();
     return () => {
@@ -175,7 +189,7 @@ export function JobDetailSkillsTab({
   );
 
   useEffect(() => {
-    if (panelOpen && activeSkill) {
+    if (panelOpen && activeSkill && state !== 'loading') {
       void refreshRunHistory(activeSkill);
     }
   }, [panelOpen, activeSkill, state, refreshRunHistory]);
@@ -254,7 +268,7 @@ export function JobDetailSkillsTab({
         return;
       }
 
-      if (forceRefresh && entry.id !== 'cover-letter') {
+      if (forceRefresh) {
         setHistoryIndex(0);
         setRunHistory([]);
       }
@@ -279,8 +293,21 @@ export function JobDetailSkillsTab({
     [prepareSkill, reset, startSkill],
   );
 
+  const goUpgrade = useCallback(
+    (entry: SkillCatalogItem) => {
+      const plan = entry.minPlan === 'ENTERPRISE' ? 'ENTERPRISE' : 'PRO';
+      void navigate(`/billing?upgrade=${plan}`);
+    },
+    [navigate],
+  );
+
   const handleSelectSkill = useCallback(
-    async (entry: SkillCatalogItem) => {
+    async (entry: JobDetailSkillCard) => {
+      if (!entry.entitled) {
+        goUpgrade(entry);
+        return;
+      }
+
       if (entry.id === 'evaluate') {
         openJobEvaluation();
         return;
@@ -346,17 +373,16 @@ export function JobDetailSkillsTab({
       activeSkill,
       completedSkills,
       data,
+      goUpgrade,
       isLoading,
       loadLastRun,
       prepareSkill,
       needsAnswer,
-      handleDeepEvaluation,
       openJobEvaluation,
       reset,
       runSkill,
       state,
       userJobId,
-      job,
       jobsList?.items,
     ],
   );
@@ -366,7 +392,12 @@ export function JobDetailSkillsTab({
     void runSkill(activeEntry, { forceRefresh: true });
   }, [activeEntry, runSkill]);
 
-  const jobScopedCount = visibleSkills.length;
+  const entitledCount = visibleSkills.filter(s => s.entitled).length;
+  const lockedCount = visibleSkills.length - entitledCount;
+  // Run All executes every entitled job-scoped skill (not only the stage-visible set).
+  const runAllExpected = SKILL_CATALOG.filter(
+    s => s.scope === 'job' && isSkillEntitled(s.id, effectivePlan ?? 'FREE', subscription?.allowedSkills),
+  ).length;
 
   return (
     <div className="job-detail-skills flex flex-col gap-6">
@@ -380,9 +411,10 @@ export function JobDetailSkillsTab({
               >
                 auto_awesome
               </span>
-              <h2 className="font-headline-sm text-headline-sm text-on-surface">AI Career Coach</h2>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface whitespace-nowrap">AI Career Coach</h2>
               <span className="bg-primary/10 text-primary px-2 py-0.5 rounded text-[10px] font-bold uppercase">
-                {SKILL_COUNT} skills
+                {entitledCount} available
+                {lockedCount > 0 ? ` · ${lockedCount} locked` : ''}
               </span>
             </div>
             <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
@@ -394,13 +426,16 @@ export function JobDetailSkillsTab({
             </p>
           </div>
           <div className="shrink-0">
-            <RunAllSkillsButton
+            {entitledCount > 0 ? (
+              <RunAllSkillsButton
                 userJobId={userJobId}
+                expectedTotal={runAllExpected}
                 onComplete={() => {
-                  setCompletedSkills(new Set(visibleSkills.map(s => s.id)));
+                  setCompletedSkills(new Set(visibleSkills.filter(s => s.entitled).map(s => s.id)));
                   toast.success('Background run finished. Open each skill to review results.');
                 }}
               />
+            ) : null}
             </div>
         </div>
       </div>
@@ -418,6 +453,7 @@ export function JobDetailSkillsTab({
               ? ('done' as SkillState)
               : mapHookStateToButtonState(entry.id, activeSkill, state, completedSkills);
           const isActive = activeSkill === entry.id;
+          const locked = !entry.entitled;
 
           return (
             <div
@@ -432,25 +468,33 @@ export function JobDetailSkillsTab({
                 }
               }}
               className={[
-                'job-detail-skill-card text-left rounded-xl border p-4 transition-all cursor-pointer',
-                'hover:border-primary/40 hover:shadow-md active:scale-[0.99]',
+                'job-detail-skill-card text-left rounded-xl border p-4 transition-all cursor-pointer overflow-hidden',
                 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
-                isActive
+                locked
+                  ? 'border-outline-variant bg-surface-container-low opacity-80 hover:border-primary/30'
+                  : 'hover:border-primary/40 hover:shadow-md active:scale-[0.99]',
+                !locked && isActive
                   ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20'
-                  : 'border-outline-variant bg-surface-container-lowest',
-                buttonState === 'done' && !isActive ? 'border-emerald-200/80' : '',
+                  : !locked
+                    ? 'border-outline-variant bg-surface-container-lowest'
+                    : '',
+                !locked && buttonState === 'done' && !isActive ? 'border-emerald-200/80' : '',
               ].join(' ')}
             >
               <div className="flex items-start gap-3">
                 <span
                   className={[
-                    'material-symbols-outlined text-[22px] shrink-0',
-                    isActive || buttonState === 'loading' ? 'text-primary' : 'text-secondary',
+                    'material-symbols-outlined text-[22px] shrink-0 mt-0.5',
+                    locked
+                      ? 'text-on-surface-variant'
+                      : isActive || buttonState === 'loading'
+                        ? 'text-primary'
+                        : 'text-secondary',
                   ].join(' ')}
                 >
-                  {entry.icon}
+                  {locked ? 'lock' : entry.icon}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 min-w-0">
                       <span className="font-label-md text-label-md text-on-surface truncate">
@@ -461,25 +505,30 @@ export function JobDetailSkillsTab({
                         label={`What ${entry.label} does`}
                       />
                     </span>
-                    {buttonState === 'loading' && (
-                      <span className="material-symbols-outlined text-primary text-[18px] animate-spin">
-                        progress_activity
+                    {locked ? (
+                      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-primary bg-primary/10 px-2 py-0.5 rounded">
+                        {planDisplayName(entry.minPlan)}
                       </span>
+                    ) : null}
+                    {!locked && buttonState === 'loading' && (
+                      <AppLoader layout="inline" size="sm" />
                     )}
-                    {buttonState === 'done' && (
+                    {!locked && buttonState === 'done' && (
                       <span className="material-symbols-outlined text-emerald-600 text-[18px]">
                         check_circle
                       </span>
                     )}
                   </div>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-2">
-                    {entry.description}
+                  <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug">
+                    {locked
+                      ? `Available on ${planDisplayName(entry.minPlan)}. Upgrade to unlock.`
+                      : entry.description}
                   </p>
-                  {entry.scope !== 'job' && (
-                    <span className="inline-block mt-2 text-[10px] font-bold uppercase tracking-wide text-secondary bg-surface-container-high px-2 py-0.5 rounded">
-                      {entry.scope === 'pipeline' ? 'Pipeline' : 'Profile'}
+                  {locked ? (
+                    <span className="inline-block mt-2 text-[10px] font-bold uppercase tracking-wide text-primary">
+                      Upgrade to unlock
                     </span>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -487,10 +536,19 @@ export function JobDetailSkillsTab({
         })}
       </div>
 
-      {jobScopedCount > 0 && (
+      {visibleSkills.length > 0 && (
         <p className="font-body-sm text-body-sm text-secondary -mt-2">
-          {jobScopedCount} skill{jobScopedCount === 1 ? '' : 's'} available for the{' '}
+          {entitledCount} skill{entitledCount === 1 ? '' : 's'} on your plan for the{' '}
           <strong>{stageLabel(job.kanbanColumn)}</strong> stage
+          {lockedCount > 0 ? (
+            <>
+              {' '}
+              ·{' '}
+              <Link to="/billing" className="text-primary underline underline-offset-2">
+                {lockedCount} locked
+              </Link>
+            </>
+          ) : null}
         </p>
       )}
 
@@ -517,6 +575,7 @@ export function JobDetailSkillsTab({
               userJobId={userJobId}
               state={activeSkill === (skillName ?? activeSkill) ? state : 'idle'}
               data={activeSkill === (skillName ?? activeSkill) ? data : null}
+              tokensUsed={activeSkill === (skillName ?? activeSkill) ? tokensUsed : null}
               error={activeSkill === (skillName ?? activeSkill) ? error : null}
               missingFields={activeSkill === (skillName ?? activeSkill) ? missingFields : []}
               isActive

@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.filter.ShallowEtagHeaderFilter;
 
 /**
- * Task 2.062 — Support for ETag on read endpoints.
+ * Task 2.062 - Support for ETag on read endpoints.
  * ShallowEtagHeaderFilter buffers the response and calculates a MD5 hash.
  * This hash is sent as the ETag header. Subsequent requests with If-None-Match
  * will return 304 Not Modified if the hash matches.

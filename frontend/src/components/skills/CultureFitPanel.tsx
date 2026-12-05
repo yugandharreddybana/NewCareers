@@ -26,39 +26,39 @@ export function CultureFitPanel({ data }: Props) {
   return (
     <div className="space-y-5">
       {/* Overall score hero */}
-      <div className="flex items-center gap-5 bg-slate-50 border border-slate-200 rounded-xl p-4">
+      <div className="flex items-center gap-5 bg-surface-container-low border border-outline-variant rounded-xl p-4">
         <div className="text-center shrink-0">
           <div className={`text-4xl font-black ${cls}`}>{data.overallScore}</div>
-          <div className="text-xs text-slate-400 font-semibold">/100</div>
+          <div className="text-xs text-on-surface-variant font-semibold">/100</div>
           <div className={`text-xs font-bold mt-0.5 ${cls}`}>{text}</div>
         </div>
         {data.compatibilityParagraph && (
-          <p className="text-sm text-slate-600 leading-relaxed flex-1">{data.compatibilityParagraph}</p>
+          <p className="text-sm text-on-surface-variant leading-relaxed flex-1">{data.compatibilityParagraph}</p>
         )}
       </div>
 
       {/* Dimension bars */}
       {(data.dimensions?.length ?? 0) > 0 && (
         <div className="space-y-3">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Dimension Breakdown</p>
+          <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Dimension Breakdown</p>
           {data.dimensions!.map(d => (
             <div key={d.name}>
               <div className="flex justify-between items-center mb-1">
-                <span className="text-xs font-semibold text-slate-600 capitalize">
+                <span className="text-xs font-semibold text-on-surface-variant capitalize">
                   {d.name.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()}
                 </span>
                 <span className={`text-xs font-bold ${barColor(d.score).replace('bg-', 'text-').replace('-500', '-600').replace('-400', '-600')}`}>
                   {d.score}/100
                 </span>
               </div>
-              <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-2 bg-surface-container rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all ${barColor(d.score)}`}
                   style={{ width: `${d.score}%` }}
                 />
               </div>
               {d.insight && (
-                <p className="text-[11px] text-slate-400 mt-0.5 italic leading-snug">{d.insight}</p>
+                <p className="text-[11px] text-on-surface-variant mt-0.5 italic leading-snug">{d.insight}</p>
               )}
             </div>
           ))}

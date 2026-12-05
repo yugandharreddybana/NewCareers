@@ -43,6 +43,7 @@ public class PdfExportService {
     private final UserProfileRepository profiles;
     private final UserRepository users;
     private final CoverLetterNormalizer coverLetterNormalizer;
+    private final TailorResumeBuilderService tailorResumeBuilder;
 
     public PdfExportService(
             InterviewSessionRepository sessionRepo,
@@ -52,7 +53,8 @@ public class PdfExportService {
             TailorResumeDocxExporter docxExporter,
             UserProfileRepository profiles,
             UserRepository users,
-            CoverLetterNormalizer coverLetterNormalizer) {
+            CoverLetterNormalizer coverLetterNormalizer,
+            TailorResumeBuilderService tailorResumeBuilder) {
         this.sessionRepo = sessionRepo;
         this.userJobRepo = userJobRepo;
         this.jobRepo = jobRepo;
@@ -61,6 +63,7 @@ public class PdfExportService {
         this.profiles = profiles;
         this.users = users;
         this.coverLetterNormalizer = coverLetterNormalizer;
+        this.tailorResumeBuilder = tailorResumeBuilder;
     }
 
     public byte[] generateInterviewKitPdf(List<InterviewQuestionBank> questions, String userJobId) {
@@ -76,7 +79,7 @@ public class PdfExportService {
             html.append("<p>No questions generated yet. Run the kit generator first.</p>");
         } else {
             for (InterviewQuestionBank bank : questions) {
-                html.append("<h2>").append(esc(bank.getCompanyName())).append(" — ").append(esc(bank.getRoleTitle())).append("</h2>");
+                html.append("<h2>").append(esc(bank.getCompanyName())).append(" - ").append(esc(bank.getRoleTitle())).append("</h2>");
                 html.append("<pre style='white-space:pre-wrap;font-size:13px;'>").append(esc(bank.getQuestion())).append("</pre>");
             }
         }
@@ -137,7 +140,10 @@ public class PdfExportService {
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "No tailored resume found. Run Tailor my CV for this job first."));
-        String html = run.getResumeHtml();
+        String html = renderCurrentResumeHtml(userId, userJobId, run);
+        if (html == null || html.isBlank()) {
+            html = run.getResumeHtml();
+        }
         if (html == null || html.isBlank()) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -149,6 +155,39 @@ public class PdfExportService {
                 : "<!DOCTYPE html><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><meta charset=\"UTF-8\"/></head><body>"
                     + html + "</body></html>";
         return renderPdfFromHtml(document);
+    }
+
+    /**
+     * Attachment name from the current account name, safe for Content-Disposition.
+     */
+    public String resumeAttachmentName(UUID userId, String extension) {
+        String ext = "docx".equalsIgnoreCase(extension) ? "docx" : "pdf";
+        String raw = users.findById(userId).map(User::getName).orElse("");
+        String slug = raw == null ? "" : raw.trim().replaceAll("[^A-Za-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+        if (slug.isBlank()) {
+            return "CV." + ext;
+        }
+        if (slug.length() > 60) {
+            slug = slug.substring(0, 60).replaceAll("-+$", "");
+        }
+        return slug + "-CV." + ext;
+    }
+
+    private String renderCurrentResumeHtml(UUID userId, UUID userJobId, SkillRun run) {
+        if (tailorResumeBuilder == null || run.getOutput() == null) {
+            return "";
+        }
+        try {
+            UserProfile profile = profiles.findByUserId(userId).orElse(null);
+            User user = users.findById(userId).orElse(null);
+            Job job = userJobRepo.findByIdAndUserId(userJobId, userId)
+                    .flatMap(uj -> jobRepo.findById(uj.getJobId()))
+                    .orElse(null);
+            return tailorResumeBuilder.renderPreviewFromOutput(profile, user, job, run.getOutput());
+        } catch (RuntimeException e) {
+            log.warn("Could not re-render CV for userJobId={}, using saved HTML", userJobId, e);
+            return "";
+        }
     }
 
     public byte[] generateResumeDocx(UUID userId, UUID userJobId) {

@@ -2,6 +2,7 @@ package com.careerops.ratelimit;
 
 import com.careerops.exception.ErrorResponse;
 import com.careerops.security.ServletPathNormalizer;
+import com.careerops.security.TrustedProxyIpResolver;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
@@ -24,18 +25,20 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import java.io.IOException;
 import java.time.Duration;
 /**
- * Task 131 — per-userId in-memory rate limiter using Bucket4j.
+ * Task 131 - per-userId in-memory rate limiter using Bucket4j.
  *
  * Rules:
- *  - 60 requests / minute per authenticated userId (extracted from the
- *    request attribute populated by InternalTrustFilter, with configured
- *    trust-header fallback for direct internal calls.
- *  - Public endpoints (register, login, forgot-password, reset-password,
- *    refresh, health) are excluded from per-user limiting.
- *  - Auth login/register IP brute-force limits live in {@link IpRateLimitFilter}.
- *  - When the bucket is empty the filter returns HTTP 429 with:
- *      - Header  Retry-After: <seconds until next token>
- *      - Body    { "error": "Too many requests …", "status": 429, "timestamp": "..." }
+ * - 60 requests / minute per authenticated userId (request attribute set by
+ *    JwtSessionFilter, or the security-context principal).
+ * - 30 requests / minute per client IP for unauthenticated calls on protected
+ *    paths (prevents 401 flooding / brute-force on auth-required endpoints).
+ * - Public endpoints (register, login, forgot-password, reset-password,
+ *    refresh, health) are excluded from per-user limiting here; they are
+ *    covered by {@link IpRateLimitFilter} instead.
+ * - Auth login/register IP brute-force limits live in {@link IpRateLimitFilter}.
+ * - When the bucket is empty the filter returns HTTP 429 with:
+ * - Header  Retry-After: <seconds until next token>
+ * - Body    { "error": "Too many requests …", "status": 429, "timestamp": "..." }
  *
  * Storage:
  *  Redis is the primary shared store when available.
@@ -46,8 +49,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
-    private static final String LEGACY_USER_ID_HEADER = "X-User-Id";
-
     private final com.github.benmanes.caffeine.cache.Cache<String, Bucket> buckets =
         com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
             .maximumSize(100_000)
@@ -55,6 +56,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             .build();
 
     private final Bandwidth bandwidth;
+    /** Stricter limit for unauthenticated callers on protected paths (IP-based). */
+    private static final Bandwidth UNAUTHENTICATED_BANDWIDTH = Bandwidth.builder()
+            .capacity(30)
+            .refillGreedy(30, Duration.ofMinutes(1))
+            .initialTokens(30)
+            .build();
     private final ObjectMapper mapper;
     private final com.careerops.security.PublicPathPolicy publicPathPolicy;
 
@@ -64,9 +71,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
-
-    @Value("${internal.trust.header:X-Internal-User-Id}")
-    private String trustHeader;
 
     @Value("${ratelimit.require-shared-store:false}")
     private boolean requireSharedStore;
@@ -121,15 +125,21 @@ public class RateLimitFilter extends OncePerRequestFilter {
         // Identify caller
 
         String userId = resolveUserId(req);
-        if (userId == null || userId.isBlank()) {
-            // Unauthenticated call — let downstream security handle 401; skip limiting
-            chain.doFilter(req, res);
-            return;
+        boolean isAuthenticated = userId != null && !userId.isBlank();
+
+        Bandwidth limitToUse;
+        String bucketKey;
+        if (isAuthenticated) {
+            limitToUse = this.bandwidth;
+            bucketKey = userId;
+        } else {
+            // Unauthenticated call on a protected path - rate limit by client IP
+            // to prevent 401 flooding / brute-force on endpoints that require auth.
+            limitToUse = UNAUTHENTICATED_BANDWIDTH;
+            bucketKey = "ip:" + TrustedProxyIpResolver.resolveClientIp(req);
         }
 
-        // 2.080 — Check for @RateLimited override
-        Bandwidth limitToUse = this.bandwidth;
-        String bucketKey = userId;
+        // 2.080 - Check for @RateLimited override
         int redisMax = capacityTokens(limitToUse);
 
         if (handlerMapping != null) {
@@ -140,7 +150,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     if (ann == null) {
                         ann = hm.getBeanType().getAnnotation(RateLimited.class);
                     }
-                    if (ann != null) {
+                    if (ann != null && isAuthenticated) {
                         limitToUse = Bandwidth.builder()
                                 .capacity(ann.capacity())
                                 .refillGreedy(ann.requestsPerMinute(), Duration.ofMinutes(1))
@@ -191,7 +201,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 res.setHeader("X-RateLimit-Reset", String.valueOf(nowSeconds + 60));
                 chain.doFilter(req, res);
             } else {
-                sendTooManyRequestsResponse(res, userId, path, 1);
+                sendTooManyRequestsResponse(res, bucketKey, path, 1);
             }
             return;
         }
@@ -205,20 +215,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
         // Try to consume one token locally
         var probe = bucket.tryConsumeAndReturnRemaining(1);
         if (probe.isConsumed()) {
-            // Pass remaining count as header — useful for frontend throttle UX
+            // Pass remaining count as header - useful for frontend throttle UX
             res.setHeader("X-RateLimit-Limit", String.valueOf(finalLimit.getCapacity()));
             res.setHeader("X-RateLimit-Remaining", String.valueOf(probe.getRemainingTokens()));
             res.setHeader("X-RateLimit-Reset", String.valueOf(nowSeconds + 60));
             chain.doFilter(req, res);
         } else {
             long waitSeconds = Duration.ofNanos(probe.getNanosToWaitForRefill()).toSeconds() + 1;
-            sendTooManyRequestsResponse(res, userId, path, waitSeconds);
+            sendTooManyRequestsResponse(res, bucketKey, path, waitSeconds);
         }
     }
 
 
-    private void sendTooManyRequestsResponse(HttpServletResponse res, String userId, String path, long waitSeconds) {
-        log.warn("Rate limit breached for userId={} on path={}", userId, path);
+    private void sendTooManyRequestsResponse(HttpServletResponse res, String identifier, String path, long waitSeconds) {
+        log.warn("Rate limit breached for identifier={} on path={}", identifier, path);
 
         try {
             res.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
@@ -262,16 +272,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
         Object requestUserId = req.getAttribute("userId");
         if (requestUserId instanceof String userId && !userId.isBlank()) {
             return userId;
-        }
-
-        String configuredHeaderUserId = req.getHeader(trustHeader);
-        if (configuredHeaderUserId != null && !configuredHeaderUserId.isBlank()) {
-            return configuredHeaderUserId;
-        }
-
-        String legacyHeaderUserId = req.getHeader(LEGACY_USER_ID_HEADER);
-        if (legacyHeaderUserId != null && !legacyHeaderUserId.isBlank()) {
-            return legacyHeaderUserId;
         }
 
         var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();

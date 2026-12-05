@@ -1,7 +1,7 @@
 /**
- * outreachApi.ts — typed client for /outreach.
+ * outreachApi.ts - typed client for /outreach.
  *
- * Pass 6 #6.011 — consolidated from src/api/outreachApi.ts. The shape
+ * Pass 6 #6.011 - consolidated from src/api/outreachApi.ts. The shape
  * preserved here is the one consumed by OutreachPage.tsx (OutreachSequence,
  * OutreachCampaign with sequences/messages). The earlier services/ duplicate
  * was a scaffolded stub; replaced by this canonical impl.

@@ -10,9 +10,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Lightweight per-source sliding-window circuit breaker.
  *
  * States:
- *   CLOSED     — normal operation, calls pass through.
- *   OPEN       — circuit tripped; calls are blocked immediately (returns empty).
- *   HALF_OPEN  — probe mode; one call is allowed through to test recovery.
+ *   CLOSED - normal operation, calls pass through.
+ *   OPEN - circuit tripped; calls are blocked immediately (returns empty).
+ *   HALF_OPEN - probe mode; one call is allowed through to test recovery.
  *
  * Transitions:
  *   CLOSED  → OPEN      : consecutiveFailures >= failureThreshold
@@ -57,7 +57,7 @@ public class ScraperCircuitBreaker {
                     transitionTo(State.HALF_OPEN);
                     return true; // allow one probe
                 }
-                log.debug("[{}] Circuit OPEN — blocking call", sourceName);
+                log.debug("[{}] Circuit OPEN - blocking call", sourceName);
                 return false;
             case HALF_OPEN:
                 return true; // probe is in flight

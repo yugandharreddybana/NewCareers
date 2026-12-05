@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Task 19 — ApplicationTask entity.
+ * Task 19 - ApplicationTask entity.
  * Represents a per-job to-do item with priority and status tracking.
  */
 @Entity

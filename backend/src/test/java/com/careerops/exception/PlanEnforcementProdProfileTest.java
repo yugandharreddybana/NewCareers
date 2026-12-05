@@ -34,5 +34,22 @@ class PlanEnforcementProdProfileTest {
         assertEquals("ai_skill_run", body.feature());
         assertEquals("FREE", body.currentPlan());
         assertEquals("/pricing", body.upgradeUrl());
+        assertEquals(null, body.requiredPlan());
+        assertEquals(null, body.skillName());
+    }
+
+    @Test
+    void skillEntitlementReturnsRequiredPlanAndSkillName() {
+        PlanLimitExceededException ex = PlanLimitExceededException.skillEntitlement(
+                "prep-interview", SubscriptionPlan.FREE, SubscriptionPlan.PRO);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/skills/start");
+        ServletWebRequest webRequest = new ServletWebRequest(request);
+
+        ResponseEntity<PlanLimitErrorResponse> response = handler.handlePlanLimitExceeded(ex, webRequest);
+        PlanLimitErrorResponse body = response.getBody();
+
+        assertEquals("skill_entitlement", body.feature());
+        assertEquals("PRO", body.requiredPlan());
+        assertEquals("prep-interview", body.skillName());
     }
 }

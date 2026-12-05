@@ -16,6 +16,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- JDK 25 runs the compiler. 1.18.34 (Boot 3.3.4) does not process annotations on it. -->
+        <lombok.version>1.18.42</lombok.version>
         <openhtmltopdf.version>1.1.24</openhtmltopdf.version>
 
         <bucket4j.version>8.10.1</bucket4j.version>
@@ -250,9 +252,25 @@
                 <configuration>
                     <release>21</release>
                     <enablePreview>false</enablePreview>
+                    <!-- JDK 23+ does not discover processors on the classpath. Lombok must be named. -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
                     <compilerArgs>
                         <arg>-Xlint:all</arg>
                     </compilerArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- Byte Buddy bundled with Boot 3.3 stops at Java 23. JDK 25 needs this to mock. -->
+                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
                 </configuration>
             </plugin>
             <plugin>

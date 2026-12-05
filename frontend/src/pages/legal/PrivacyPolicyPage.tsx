@@ -19,15 +19,15 @@ export default function PrivacyPolicyPage() {
       <h2 className="text-on-surface font-semibold text-lg mt-6">Processors</h2>
       <p>We use third-party processors only with appropriate safeguards:</p>
       <ul className="list-disc pl-5 space-y-1">
-        <li><strong>Anthropic, Google (Gemini), NVIDIA</strong> — AI inference when you opt in to AI processing</li>
-        <li><strong>Resend</strong> — transactional and marketing email (marketing only with your consent)</li>
-        <li><strong>Supabase</strong> — secure file storage for CVs</li>
+        <li><strong>Anthropic, Google (Gemini), NVIDIA</strong> - AI inference when you opt in to AI processing</li>
+        <li><strong>Resend</strong> - transactional and marketing email (marketing only with your consent)</li>
+        <li><strong>Supabase</strong> - secure file storage for CVs</li>
       </ul>
       <h2 className="text-on-surface font-semibold text-lg mt-6">Your rights</h2>
       <ul className="list-disc pl-5 space-y-1">
         <li>Access and export your data from Account settings</li>
         <li>Withdraw marketing, analytics, or AI processing consent at any time</li>
-        <li>Request erasure — we anonymize your account immediately on delete</li>
+        <li>Request erasure - we anonymize your account immediately on delete</li>
       </ul>
       <p>Contact: <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline">{SUPPORT_EMAIL}</a></p>
     </LegalPageShell>

@@ -28,7 +28,9 @@ public class CorsConfig {
         cfg.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
         cfg.setAllowedHeaders(List.of("Content-Type", "Authorization", "X-Requested-With", "X-CSRF-Token",
                 "X-Internal-User-Id", "X-Timestamp", "X-Signature"));
-        cfg.setExposedHeaders(List.of("X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After"));
+        cfg.setExposedHeaders(List.of(
+                "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "X-CSRF-Token",
+                "Content-Disposition"));
         cfg.setMaxAge(3600L);
 
 

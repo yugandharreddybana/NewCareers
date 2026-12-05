@@ -73,7 +73,7 @@ public class SkillRun {
 
     /**
      * ATS-formatted HTML resume from tailor-resume skill.
-     * Served ONLY via the PDF download endpoint — never exposed directly in API responses.
+     * Served ONLY via the PDF download endpoint - never exposed directly in API responses.
      * Stored here AND in Supabase for redundancy.
      */
     @Basic(fetch = FetchType.LAZY)

@@ -53,10 +53,13 @@ typings/
 # Yarn Integrity file
 .yarn-integrity
 
-# dotenv environment variables file
+# dotenv environment variables file (per-service; never commit filled values)
 .env
 .env.test
 .env.local
+backend/.env
+frontend/.env
+frontend/.env.local
 
 # next.js build output
 .next
@@ -85,9 +88,7 @@ bin/
 *.swn
 .DS_Store
 
-# Python scraper local venv / caches
-scraper/.venv/
-scraper/__pycache__/
+# Python local caches (permit ingest scripts, etc.)
 **/__pycache__/
 *.pyc
 
@@ -100,11 +101,20 @@ test-results/
 debug-*.log
 *.pdf
 HomePage/
+CAREEROPS_ISSUES_FOUND.md
+backend/cookies.txt
+backend/login.txt
+backend/*_log.txt
+frontend/*_log.txt
 
 # Editor / agent local state
 .cursor/
 .serena/
 .kilo/
+.superpowers/
+frontend/.agent/
+# Vendor agent skill dumps — keep out of this product repo
+/skills/
 
 # Vite
 dist/
@@ -121,7 +131,6 @@ backend/tmp-*.json
 backend/tmp-*.html
 # backend/src/main/resources/application.properties
 middleware/.env
-frontend/.env
 
 # Personal scratch
 /HomePage

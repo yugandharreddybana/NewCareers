@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { SkillResultModal } from '@/components/ui/SkillResultModal';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
 import { skillsApi } from '@/services/skillsApi';
@@ -50,7 +51,7 @@ export function ApplyAssistModal({ open, onClose, job }: Props) {
         setHistory(prev => [entry, ...prev]);
         setActiveId(entry.id);
         setQuestion('');
-        toast.success(rerun ? 'New answer ready.' : 'Answer ready — copy and paste into the form.');
+        toast.success(rerun ? 'New answer ready.' : 'Answer ready - copy and paste into the form.');
       } catch (e) {
         toast.error(getUserFacingErrorMessage(e, 'Could not generate an answer. Please try again.'));
       } finally {
@@ -76,7 +77,7 @@ export function ApplyAssistModal({ open, onClose, job }: Props) {
       }
     >
       <p className="font-body-md text-body-md text-on-surface-variant mb-4">
-        Paste each question from the employer&apos;s application form. Answers are grounded in your CV and profile —
+        Paste each question from the employer&apos;s application form. Answers are grounded in your CV and profile - 
         not generic templates.
       </p>
 
@@ -101,7 +102,7 @@ export function ApplyAssistModal({ open, onClose, job }: Props) {
           onClick={() => void runAnswer(question, false)}
         >
           {loading ? (
-            <span className="material-symbols-outlined text-[20px] animate-spin">progress_activity</span>
+            <AppLoader layout="inline" size="sm" />
           ) : (
             <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
           )}
@@ -133,14 +134,12 @@ export function ApplyAssistModal({ open, onClose, job }: Props) {
       </div>
 
       {loading && (
-        <div
-          className="rounded-xl border border-primary/20 bg-primary/5 p-6 flex items-center gap-3 mb-4"
-          role="status"
+        <AppLoader
+          layout="block"
+          label="Writing your answer…"
+          className="rounded-xl border border-primary/20 bg-primary/5 mb-4"
           data-testid="apply-assist-loading"
-        >
-          <span className="material-symbols-outlined text-primary animate-spin">progress_activity</span>
-          <span className="font-body-md text-body-md text-on-surface">Writing your answer…</span>
-        </div>
+        />
       )}
 
       {active && !loading && (

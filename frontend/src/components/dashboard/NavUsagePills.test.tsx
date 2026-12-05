@@ -63,7 +63,7 @@ describe('NavUsagePills', () => {
       isLoading: false,
       refetch: vi.fn(),
       isFetching: false,
-    } as ReturnType<typeof useUsageLimits>);
+    } as unknown as ReturnType<typeof useUsageLimits>);
 
     renderPills();
 
@@ -82,7 +82,7 @@ describe('NavUsagePills', () => {
       isLoading: false,
       refetch: vi.fn(),
       isFetching: false,
-    } as ReturnType<typeof useUsageLimits>);
+    } as unknown as ReturnType<typeof useUsageLimits>);
 
     renderPills();
 
@@ -96,7 +96,7 @@ describe('NavUsagePills', () => {
       isLoading: false,
       refetch: vi.fn(),
       isFetching: false,
-    } as ReturnType<typeof useUsageLimits>);
+    } as unknown as ReturnType<typeof useUsageLimits>);
 
     renderPills();
 

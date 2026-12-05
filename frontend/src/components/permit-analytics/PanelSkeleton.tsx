@@ -5,5 +5,5 @@ export function PanelSkeleton({ className = 'h-48' }: { className?: string }) {
 }
 
 export function CardSkeleton() {
-  return <div className="animate-pulse h-28 rounded-xl bg-slate-100" />;
+  return <div className="animate-pulse h-28 rounded-xl bg-surface-container" />;
 }

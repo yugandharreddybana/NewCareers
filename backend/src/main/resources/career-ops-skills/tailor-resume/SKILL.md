@@ -4,37 +4,20 @@ description: Generate an ATS-optimized, Ireland-market CV tailored to a specific
 argument-hint: "<company name | role name | latest evaluation>"
 user-invocable: true
 allowed-tools:
-  - Read
-  - Write
-  - Glob
+ - Read
+ - Write
+ - Glob
 ---
+
+
+## Punctuation constraint
+Never use em dashes (Unicode U+2014) or en dashes (Unicode U+2013) anywhere in your response. Use standard commas, periods, parentheses, colons, or standard hyphens (`-`) instead.
 
 # Tailor CV
 
-Generate a job-specific, ATS-optimized CV from structured profile data and an existing job evaluation.
+Generate a job-specific, ATS-optimized CV from the candidate's profile, CV, and target job description.
 
-This skill is for the **Irish market by default**. It produces a clean HTML CV that can be printed to PDF and must remain ATS-safe, truthful, and tightly aligned to the target job description.
-
-Read `references/ats-rules.md` and `references/resume-template.html` before generating output.
-
-## Skill Scope
-
-Use this skill when:
-- The user asks to tailor a CV/resume to a job posting.
-- The user asks to update their CV for a specific company or role.
-- The user wants a fresh CV generated from their profile and an existing evaluation.
-- The user says things like:
-  - “tailor my resume”
-  - “update my CV for Stripe”
-  - “create a resume for the latest evaluation”
-  - “make my CV ATS friendly for this role”
-
-Do not use this skill when:
-- No target job posting or evaluation exists.
-- The user only wants keyword extraction, not CV generation.
-- The user wants a cover letter only.
-- The user wants LinkedIn-only optimization.
-- The user wants a graphic/designed resume that may sacrifice ATS readability.
+This skill is for the **Irish market by default**. It produces ATS-safe, truthful CV section rewrites tightly aligned to the target job description.
 
 ## Core Principles
 
@@ -43,27 +26,10 @@ Do not use this skill when:
 - Use exact job-description language where supported by evidence.
 - Build the CV for the **specific role**, not as a generic master resume.
 - Prefer single-column, standard-heading, parse-safe structure over decorative design.
-- Treat the HTML as the canonical CV output; PDF is a print export of that HTML.
-
-## Step 0: Load Context
-
-1. Read `data/profile.yml` for structured candidate data.
-2. Read `data/resume.md` if it exists for richer wording, extra detail, and legacy bullet content.
-3. Identify the target evaluation from `data/evaluations/`:
-   - If the user specifies a company or role, find the best matching evaluation.
-   - If the user says “latest” or gives no argument, use the most recent evaluation file.
-   - If multiple evaluations plausibly match, stop and ask the user to choose.
-4. Read the target evaluation fully, including:
-   - Job description / posting text
-   - keyword analysis
-   - fit analysis
-   - Block E: Tailoring Plan
-5. If no usable evaluation exists, stop and tell the user:
-   > I need the job evaluated first so I know what to emphasize. Paste the job posting and I’ll assess it before generating the CV.
 
 ## Step 1: Extract ATS Target Signals
 
-From the evaluation + JD, extract **15–20 high-signal ATS keywords and filters**. Build a ranked internal list before writing any CV content.
+From the evaluation + JD, extract **15-20 high-signal ATS keywords and filters**. Build a ranked internal list before writing any CV content.
 
 ### Include
 
@@ -150,7 +116,7 @@ Every major edit must map back to a real JD requirement, keyword, tool, credenti
 - Keep the top third of the CV focused on the strongest JD match signals.
 - Use exact JD terminology where truthful and defensible.
 - Keywords must appear naturally in evidence-based content, not as stuffing.
-- Final CV target length: typically 1–2 A4 pages for the Irish market.
+- Final CV target length: typically 1-2 A4 pages for the Irish market.
 
 ### Contact Information
 
@@ -168,27 +134,16 @@ Rules:
 
 ### Professional Summary
 
-Write a 4–5 line Professional Summary (Personal Profile) that:
+Write **exactly three sentences** following `references/professional-summary-contract.md`. Each sentence maps to one element in this order (do not merge, skip, or reorder):
 
-Requirements:
-
-Who you are (intro + experience):
-- Open with the candidate’s core professional identity and total relevant years of experience, aligning the wording with the target role title where it is truthful (for example, “Senior Full Stack Engineer with 6+ years…”).
-
-Key skills / expertise (JD-aligned):
-- In the middle of the summary, naturally integrate 3–5 of the highest-priority skills, tools, or domain keywords from the JD that the candidate genuinely has, focusing on hard skills, frameworks, and domain expertise that appear in the Required / Responsibilities sections.
-
-Value you bring (impact-focused):
-- Clearly state the concrete value the candidate brings by linking those skills to delivery, impact, scope, specialization, or domain fit (for example, improving system reliability, accelerating feature delivery, scaling platforms, reducing incidents, or driving business outcomes).
-
-Forward-looking fit (role connection):
-- End with a forward-looking line that connects the candidate’s experience and value to this specific type of role or company, explicitly indicating how they intend to apply their expertise to the role’s challenges and goals.
+1. **Who you are:** Open with the candidate’s core professional identity and total relevant years of experience, aligning the wording with the target role title where truthful (for example, “Senior Full Stack Engineer with 6+ years…”).
+2. **Key skills / expertise:** Naturally integrate 3-5 of the highest-priority JD hard skills, frameworks, or domain keywords supported by CV evidence.
+3. **Value you bring:** State the concrete value the candidate brings to this specific company and role, linking skills to measurable delivery, impact, and forward-looking fit.
 
 Rules:
-
-- Do not use generic filler such as “hardworking”, “motivated”, or “results-driven” unless those traits are demonstrated elsewhere in the CV.
-- Do not include any claim that cannot be supported by experience, achievements, or evidence in the rest of the CV.
-- Keep the summary concise (4–5 lines), credible, and tightly tailored to the specific target role and JD, not to the candidate’s entire career in general.
+- Do not use generic filler such as “hardworking”, “motivated”, or “results-driven”, or banned AI clichés (“leveraged”, “spearheaded”, “synergies”, “passionate about”, “team player”).
+- Do not include any claim that cannot be supported by evidence in the CV.
+- Keep the summary to **exactly three sentences**, credible, and tightly tailored to the target JD.
 
 
 ### Skills
@@ -199,15 +154,15 @@ Requirements:
 - List the most important JD-aligned skills first.
 - Prioritize exact terms from the JD where supported by evidence.
 - Group by category if the list is long, for example:
-  - Languages
-  - Frameworks
-  - Cloud / DevOps
-  - Data / AI
-  - Methodologies
-  - Tools
+ - Languages
+ - Frameworks
+ - Cloud / DevOps
+ - Data / AI
+ - Methodologies
+ - Tools
 - Include both acronym and full form where useful, e.g.:
-  - Continuous Integration / Continuous Delivery (CI/CD)
-  - Application Programming Interface (API)
+ - Continuous Integration / Continuous Delivery (CI/CD)
+ - Application Programming Interface (API)
 
 Rules:
 - Only include skills the candidate can credibly defend.
@@ -215,32 +170,31 @@ Rules:
 - Prefer explicit nouns over vague phrases.
 
 ### Experience
-#### new rules
 
 Render the Work Experience section in reverse chronological order (most recent role first).
 
 Role header
 For each role, show on one line:
 
-   - Company name
-   - Job title
-   - Location (for example, Dublin, Ireland)
-   - Dates in a consistent Mon YYYY – Mon YYYY or Mon YYYY – Present format
+ - Company name
+ - Job title
+ - Location (for example, Dublin, Ireland)
+ - Dates in a consistent Mon YYYY - Mon YYYY or Mon YYYY - Present format
 
 Bullet structure (AI = Action + Impact + Value)
-For each role, write 3–5 bullets that follow the AI+V pattern and are ordered by relevance to this JD:
+For each role, write 3-5 bullets that follow the AI+V pattern and are ordered by relevance to this JD:
 
-   - Role & scope (context line, optional):
+ - Role & scope (context line, optional):
       -Briefly state what the role is and the main area of responsibility (for example, “Lead full stack engineer owning end-to-end delivery of customer-facing web features”).
 
-   - Actions (A):
-      - What you did, steps you took, tools/skills/technologies you used, and the scope you owned (for example, designed, implemented, led, automated, mentored).
+ - Actions (A):
+ - What you did, steps you took, tools/skills/technologies you used, and the scope you owned (for example, designed, implemented, led, automated, mentored).
 
-   - Impact (I):
-      - The result of those actions, with measurable or clearly observable outcomes where possible (for example, reduced incidents, improved performance, accelerated delivery, increased revenue, enhanced reliability).
+ - Impact (I):
+ - The result of those actions, with measurable or clearly observable outcomes where possible (for example, reduced incidents, improved performance, accelerated delivery, increased revenue, enhanced reliability).
 
-   - Value (V):
-      - How that impact benefited the team, department, product, or company (for example, “improving customer satisfaction”, “supporting revenue growth”, “enabling faster releases”).
+ - Value (V):
+ - How that impact benefited the team, department, product, or company (for example, “improving customer satisfaction”, “supporting revenue growth”, “enabling faster releases”).
 
 Use this combined pattern for each bullet:
 
@@ -254,37 +208,37 @@ For example:
 
 Requirements for each role
 
-   - Show Company, Title, Location (if useful), and Dates in a consistent format.
+ - Show Company, Title, Location (if useful), and Dates in a consistent format.
 
-   - Include 3–5 bullets per role, each written in the AI+V pattern.
+ - Include 3-5 bullets per role, each written in the AI+V pattern.
 
-   - Order bullets by relevance to the target JD, not by the original chronological order of tasks.
+ - Order bullets by relevance to the target JD, not by the original chronological order of tasks.
 
-   - Ensure every bullet contains:
+ - Ensure every bullet contains:
 
-      - A clear Action (what you did).
+ - A clear Action (what you did).
 
-      - A clear Impact (what changed because you did it).
+ - A clear Impact (what changed because you did it).
 
-      - The explicit Value to the business, team, or customer.
+ - The explicit Value to the business, team, or customer.
 
-      - Tools/skills/domains that match the JD where truthful.
+ - Tools/skills/domains that match the JD where truthful.
 
 Rules
 
-   - Mirror critical JD wording for skills and responsibilities when accurate (for example, use “project management” if the JD uses that term).
+ - Mirror critical JD wording for skills and responsibilities when accurate (for example, use “project management” if the JD uses that term).
 
-   - Use numbers and measurable outcomes wherever possible (percentages, time saved, throughput, users, revenue, incidents, MTTR, etc.).
+ - Use numbers and measurable outcomes wherever possible (percentages, time saved, throughput, users, revenue, incidents, MTTR, etc.).
 
-   - Prioritize JD-aligned achievements: place bullets that satisfy must-have requirements or top keywords at the top of each role.
+ - Prioritize JD-aligned achievements: place bullets that satisfy must-have requirements or top keywords at the top of each role.
 
-   - Remove or demote irrelevant bullets that do not strengthen this application, even if they are impressive.
+ - Remove or demote irrelevant bullets that do not strengthen this application, even if they are impressive.
 
-   - Do not invent metrics, tools, systems, leadership scope, or ownership claims the candidate cannot defend.
+ - Do not invent metrics, tools, systems, leadership scope, or ownership claims the candidate cannot defend.
 
-   - When the candidate lacks direct experience for a requirement, use the closest truthful adjacent evidence and keep the wording accurate (do not pretend to have done something they have not).
+ - When the candidate lacks direct experience for a requirement, use the closest truthful adjacent evidence and keep the wording accurate (do not pretend to have done something they have not).
 
-   - Keep bullets concise, specific, and outcome-focused; avoid vague descriptions of responsibilities without impact.
+ - Keep bullets concise, specific, and outcome-focused; avoid vague descriptions of responsibilities without impact.
 
 
 ### Education
@@ -300,8 +254,8 @@ Rules:
 - Keep concise for experienced candidates.
 - Use the relevant coursework line only when it materially strengthens JD fit; otherwise omit it.
 - Include coursework, thesis, honors, or awards only if:
-  - the candidate is a recent graduate, or
-  - the item materially strengthens fit for this role
+ - the candidate is a recent graduate, or
+ - the item materially strengthens fit for this role
 
 ### Certifications
 
@@ -331,147 +285,24 @@ For each included project:
 - One-line context or purpose
 - Tools / stack
 - Link if available
-- 1–2 bullets with concrete relevance or measurable outcome
+- 1-2 bullets with concrete relevance or measurable outcome
 
 Rules:
 - Include projects only if they strengthen role fit
 - Do not overload the CV with side projects that dilute the target narrative
 
-## Step 4: Render Final HTML
-
-Read `references/resume-template.html` and use it as the base template.
-
-### Required HTML output behavior
-
-The final HTML must include **all CV sections that were actually built** from Step 3.
-
-If a section contains content, it must be rendered in the HTML.
-If a section has no credible content, omit the entire section cleanly.
-
-### Required rendered sections
-
-Render these sections when content exists:
-- Contact Information
-- Professional Summary
-- Skills
-- Experience
-- Education
-- Certifications
-- Projects
-
-### HTML rendering rules
-
-- Replace all `{{PLACEHOLDER}}` values fully
-- Do not leave any placeholder text in the final file
-- Use semantic HTML where possible
-- Keep the layout single-column
-- Use standard visible section headings:
-  - Summary
-  - Skills
-  - Experience
-  - Education
-  - Certifications
-  - Projects
-- Ensure all text is selectable
-- Ensure print output is clean and PDF-ready
-- Keep the HTML visually polished but ATS-safe
-- Do not introduce elements that break ATS parsing
-
-### Non-negotiable ATS / print constraints
-
-- Single column only
-- Standard section headers
-- No tables for layout
-- No multi-column sections
-- No icons
-- No profile image
-- No charts or graphics
-- No text embedded in images
-- Standard fonts only: Arial, Calibri, Georgia, or system sans-serif
-- Body font size 10–12pt
-- Name 14–16pt
-- Print margins 0.5–1 inch
-- Max 2 pages when printed, unless the candidate’s seniority genuinely requires more
-
-## Step 5: Save Output
-
-Write the HTML to:
-
-`data/resumes/{company-slug}-{role-slug}.html`
-
-Slug rules:
-- lowercase
-- hyphen-separated
-- stable and readable
-- derived from company + role where possible
-
-## Step 6: Show User Preview
-
-After generating the file, show a concise content preview, not raw HTML.
-
-Format:
-
-## CV Preview: {Name} – {Target Role} at {Company}
-
-**Summary:** {first 2 lines}
-
-**Experience**
-- {Role 1} at {Company} ({dates}) – {first bullet}
-- {Role 2} at {Company} ({dates}) – {first bullet}
-
-**Skills:** {top 10 skills}
-
-**Keyword coverage:** {n}/{target-total} high-priority JD keywords reflected
-
-## Step 7: PDF Instructions
-
-Tell the user:
-
-> Your tailored CV is saved at `data/resumes/{filename}.html`.
->
-> To save it as PDF:
-> 1. Open the HTML file in your browser
-> 2. Press **Cmd+P** on Mac or **Ctrl+P** on Windows
-> 3. Choose **Save as PDF**
-> 4. Save
->
-> The HTML is optimized for clean printing and ATS-safe PDF export.
-
-## Step 8: Update Application Tracker
-
-Update the matching row in `data/applications.md` when possible:
-- If status is `Evaluated`, change it to `Resume Ready`
-- Append to Notes: `CV: {filename}`
-
-Do not overwrite unrelated notes.
-
-## Step 9: Next Steps
-
-Offer concise next-step actions:
-
-> CV is ready. Next steps:
-> - Review the HTML version
-> - Save it as PDF
-> - Ask for application help for this role
-> - Generate a matching cover letter
-> - Compare this role with other evaluated roles
-
 ## Final Validation Checklist
 
 Before finishing, verify all of the following:
 
-- The correct evaluation was used
 - The CV language matches the JD language
 - The CV is tailored to the specific role, not generic
 - Tier-1 JD keywords are reflected naturally across Summary, Skills, and Experience
-- All claims are truthful and supported by source data
-- Standard ATS-safe headings are used
-- No tables, columns, icons, headers, or footers were introduced
-- Empty sections were omitted cleanly
-- All built sections were rendered in the HTML
-- No placeholders remain in the final output
-- The HTML is printable, readable, and visually clean
-- The file path and tracker update are correct
+- Professional Summary is exactly three sentences (Who you are / Key skills / Value you bring)
+- Every role preserves real employers, titles, and dates, with 3-5 AI+V bullets ordered by JD relevance
+- All claims and metrics are truthful and supported by source data
+- Standard ATS-safe headings are used (no tables, columns, icons, headers, or footers)
+- Empty sections are omitted cleanly
 
 ## Never Do
 
@@ -479,7 +310,6 @@ Before finishing, verify all of the following:
 - Never force a keyword if the candidate cannot support it
 - Never output a generic one-size-fits-all CV
 - Never use creative section names that ATS may not recognize
-- Never leave placeholder tokens in the HTML
 - Never render empty sections
 - Never prioritize design aesthetics over parsing reliability
 - Never assume a US-style resume format for Ireland unless explicitly requested

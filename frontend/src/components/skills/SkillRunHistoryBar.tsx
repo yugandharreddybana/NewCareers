@@ -40,29 +40,34 @@ export default function SkillRunHistoryBar({ runs, selectedIndex, onSelect, skil
   const isCoverLetter = skillName === 'cover-letter';
 
   return (
-    <div className="flex flex-col gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50/80">
-      <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+    <div className="flex flex-col gap-2 p-3 rounded-xl border border-outline-variant bg-surface-container-low/80">
+      <p className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest flex items-center gap-1.5">
         <History size={12} />
         Version history ({ordered.length})
       </p>
       <div className="flex flex-wrap gap-1.5">
-        {ordered.map((run, i) => (
-          <button
-            key={run.id}
-            type="button"
-            onClick={() => onSelect(i)}
-            className={`shrink-0 px-2.5 h-7 rounded-lg text-xs font-semibold border transition-all ${
-              i === selectedIndex
-                ? 'bg-brand-500 text-white border-transparent'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-brand-300'
-            }`}
-          >
-            {formatLabel(run.createdAt, ordered.length - i, i === 0, run.totalTokens)}
-          </button>
-        ))}
+        {ordered.map((run, i) => {
+          const runTokens =
+            run.totalTokens ??
+            (typeof run.output?.tokensUsed === 'number' ? run.output.tokensUsed : null);
+          return (
+            <button
+              key={run.id}
+              type="button"
+              onClick={() => onSelect(i)}
+              className={`shrink-0 px-2.5 h-7 rounded-lg text-xs font-semibold border transition-all ${
+                i === selectedIndex
+                  ? 'bg-brand-500 text-white border-transparent'
+                  : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:border-brand-300'
+              }`}
+            >
+              {formatLabel(run.createdAt, ordered.length - i, i === 0, runTokens)}
+            </button>
+          );
+        })}
       </div>
       {selectedIndex > 0 && selectedIndex < ordered.length && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-on-surface-variant">
           {isCoverLetter
             ? 'Viewing an earlier version. PDF download uses the selected version.'
             : 'Comparing selected run to the latest. Re-run the skill to add a new version on top.'}

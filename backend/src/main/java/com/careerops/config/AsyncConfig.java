@@ -14,10 +14,10 @@ import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * Dedicated thread pools for different async workloads:
- *  - scraperExecutor  : parallel job scraping (IO-bound, larger pool)
- *  - aiExecutor       : AI scoring / evaluation (CPU+network bound)
- *  - emailExecutor    : email dispatch (low-priority, small pool)
- *  - skillExecutor    : Batch 3 — heavy background skills (MockInterview kit,
+ * - scraperExecutor  : parallel job scraping (IO-bound, larger pool)
+ * - aiExecutor       : AI scoring / evaluation (CPU+network bound)
+ * - emailExecutor    : email dispatch (low-priority, small pool)
+ * - skillExecutor    : Batch 3 - heavy background skills (MockInterview kit,
  *                        ApplicationPlanner plan generation). Separate from aiExecutor
  *                        so a queue of planner tasks can't starve feed-scoring.
  */
@@ -81,7 +81,7 @@ public class AsyncConfig {
     }
 
     /**
-     * Batch 3 — Background executor for heavy skill operations.
+     * Batch 3 - Background executor for heavy skill operations.
      * ApplicationPlannerService.generatePlanAsync() and
      * MockInterviewService.generateInterviewKitAsync() both use this pool.
      */
@@ -110,14 +110,14 @@ public class AsyncConfig {
 
     private RejectedExecutionHandler callerRunsPolicy(String name) {
         return (r, executor) -> {
-            log.warn("[{}] thread pool saturated — running in caller thread", name);
+            log.warn("[{}] thread pool saturated - running in caller thread", name);
             new ThreadPoolExecutor.CallerRunsPolicy().rejectedExecution(r, executor);
         };
     }
 
     private RejectedExecutionHandler discardOldestPolicy(String name) {
         return (r, executor) -> {
-            log.warn("[{}] thread pool saturated — discarding oldest task", name);
+            log.warn("[{}] thread pool saturated - discarding oldest task", name);
             new ThreadPoolExecutor.DiscardOldestPolicy().rejectedExecution(r, executor);
         };
     }

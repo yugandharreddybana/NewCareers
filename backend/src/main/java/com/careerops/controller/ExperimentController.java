@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Section 3.6 Tasks 76+77+79 — experiment variant resolution endpoints.
+ * Section 3.6 Tasks 76+77+79 - experiment variant resolution endpoints.
  * Admin config-flag management is handled via the admin console (Phase 5).
  *
  * CORS Policy:
@@ -26,7 +26,7 @@ public class ExperimentController {
 
     private final ExperimentAssignmentService experimentService;
 
-    // GET /experiments/variants — returns all active experiment variants for the user
+    // GET /experiments/variants - returns all active experiment variants for the user
     // Used by frontend ExperimentContext to load assignments on app boot
     @GetMapping("/variants")
     public Map<String, String> getVariants() {
@@ -34,7 +34,7 @@ public class ExperimentController {
         return experimentService.getAllVariants(userId);
     }
 
-    // GET /experiments/variant/{key} — single variant lookup
+    // GET /experiments/variant/{key} - single variant lookup
     @GetMapping("/variant/{key}")
     public Map<String, String> getVariant(
             @PathVariable String key) {

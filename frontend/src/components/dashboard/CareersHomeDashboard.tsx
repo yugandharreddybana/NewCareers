@@ -4,8 +4,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '@/context/authCtx';
 import { PageMeta } from '@/components/PageMeta';
 import { TopMatchCard } from '@/components/dashboard/TopMatchCard';
-import { SKILL_COUNT } from '@/lib/skillCatalog';
-import { useFetchLiveJobMutation, useJobsList, useProfileQuery } from '@/hooks/queries';
+import { useFetchLiveJobMutation, useJobsList, useJobsStats, useProfileQuery } from '@/hooks/queries';
 import { onboardingApi, type OnboardingDeliveryStatus } from '@/services/api';
 import { queryKeys } from '@/lib/queryKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,7 +14,13 @@ import { getUserFacingErrorMessage } from '@/lib/userFacingError';
 import { normalizeJobCard } from '@/lib/normalizeJobCard';
 import { fetchJobsOrchestrated, pollPipelineJobSearch } from '@/lib/pipelineJobSearch';
 import { DashboardUserAnalytics } from '@/components/dashboard/DashboardUserAnalytics';
-import '@/styles/welcome-dashboard.css';
+import { AppLoader } from '@/components/ui/AppLoader';
+import {
+  HOME_APP_TOUR_STEPS,
+  HOME_TOUR_STORAGE_KEY,
+  ProductTour,
+} from '@/components/onboarding/ProductTour';
+import { readLocalStorage, writeLocalStorage } from '@/lib/utils';
 
 export const WELCOME_PENDING_KEY = 'nc_welcome_pending';
 
@@ -35,44 +40,12 @@ export function clearWelcomePendingFlag(): void {
   }
 }
 
-/** Auto-scrolling infinite loop of top match cards (marquee). Pauses on hover. */
-function TopMatchesMarquee({ jobs }: { jobs: JobCard[] }) {
-  const loopJobs = jobs.length === 1 ? [jobs[0]!, jobs[0]!] : [...jobs, ...jobs];
-  const durationSec = Math.max(32, jobs.length * 7);
-
-  return (
-    <div
-      className="marquee-container marquee-container--cards py-1 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]"
-      aria-label="Top job matches carousel"
-    >
-      <div
-        className="marquee-content inline-flex items-stretch gap-gutter"
-        style={{ animationDuration: `${durationSec}s` }}
-      >
-        {loopJobs.map((job, i) => (
-          <div
-            key={`${job.userJobId}-${i}`}
-            className="shrink-0 w-[min(88vw,320px)] sm:w-[340px] min-w-0 overflow-hidden"
-          >
-            <TopMatchCard job={job} animationDelay="0s" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function setWelcomePendingFlag(): void {
   try {
     sessionStorage.setItem(WELCOME_PENDING_KEY, '1');
   } catch {
     // ignore
   }
-}
-
-function firstName(full?: string | null): string {
-  if (!full?.trim()) return 'there';
-  return full.trim().split(/\s+/)[0] ?? 'there';
 }
 
 const ACTIVE_DELIVERY_STAGES = new Set([
@@ -86,7 +59,7 @@ const ACTIVE_DELIVERY_STAGES = new Set([
 function sanitizeDeliveryError(raw?: string | null): string | null {
   if (!raw?.trim()) return null;
   if (/duplicate key|constraint|jdbc|hibernate|insert into|org\.|sql\b/i.test(raw) || raw.length > 240) {
-    return 'Job matching hit a snag — try again in a moment.';
+    return 'Job matching hit a snag - try again in a moment.';
   }
   return raw;
 }
@@ -98,7 +71,7 @@ function emptyMatchesMessage(
   minMatchHint?: number,
 ): string {
   if (visibleMatches > 0) {
-    return `You have ${visibleMatches} role${visibleMatches === 1 ? '' : 's'} matching your filters — open the job board to view them.`;
+    return `You have ${visibleMatches} role${visibleMatches === 1 ? '' : 's'} matching your filters - open the job board to view them.`;
   }
   if (pipelineTotal > 0 && minMatchHint != null) {
     return `${pipelineTotal} role${pipelineTotal === 1 ? '' : 's'} in your tracker are below your ${minMatchHint}% match threshold. Lower the minimum on Account settings or use Find Jobs Now.`;
@@ -120,6 +93,61 @@ function emptyMatchesMessage(
     return 'Matching finished, but no roles matched your target roles and location yet. Try Fetch jobs on the tracker or run job matching again.';
   }
   return 'No pipeline matches yet. Your onboarding job matching may still be processing, or live sources returned no roles that passed your filters.';
+}
+
+function nextStepCopy(args: {
+  celebrate: boolean;
+  matchesLoading: boolean;
+  matchCount: number;
+  interviews: number;
+  offers: number;
+  pipelineTotal: number;
+}): { title: string; detail: string; actionLabel?: string; actionTo?: string } {
+  const { celebrate, matchesLoading, matchCount, interviews, offers, pipelineTotal } = args;
+  if (celebrate) {
+    return {
+      title: 'Profile ready',
+      detail: 'Matching is live. Review your top roles and move the ones that fit into your pipeline.',
+      actionLabel: 'View matches',
+      actionTo: '#top-matches',
+    };
+  }
+  if (offers > 0) {
+    return {
+      title: 'Offers need a decision',
+      detail: `${offers} offer${offers === 1 ? '' : 's'} in your pipeline - review next steps on the job board.`,
+      actionLabel: 'Open jobs',
+      actionTo: '/jobs',
+    };
+  }
+  if (interviews > 0) {
+    return {
+      title: 'Interviews in progress',
+      detail: `${interviews} interview${interviews === 1 ? '' : 's'} tracked. Prep or update status on Jobs.`,
+      actionLabel: 'Open jobs',
+      actionTo: '/jobs',
+    };
+  }
+  if (!matchesLoading && matchCount > 0) {
+    return {
+      title: 'Matches ready',
+      detail: `${matchCount} role${matchCount === 1 ? '' : 's'} above your match threshold. Pick one and apply or save it.`,
+      actionLabel: 'View all matches',
+      actionTo: '/jobs',
+    };
+  }
+  if (!matchesLoading && pipelineTotal === 0) {
+    return {
+      title: 'No roles tracked yet',
+      detail: 'Run matching or find jobs to fill your pipeline.',
+      actionLabel: 'Find jobs',
+      actionTo: '#top-matches',
+    };
+  }
+  return {
+    title: 'Dashboard',
+    detail: 'Track matches, applications, and permit signals from one place.',
+  };
 }
 
 type Props = {
@@ -150,17 +178,38 @@ export function CareersHomeDashboard({ celebrate = false, beforeFastTrack, profi
     enabled: Boolean(user) && profileProp === undefined,
   });
   const profile = profileProp !== undefined ? profileProp : profileFromQuery;
-  const { data: jobsList, isLoading: matchesLoading, isError: matchesQueryError, refetch: refetchJobs } =
-    useJobsList({ enabled: Boolean(user) });
+  const {
+    data: jobsList,
+    isLoading: matchesLoading,
+    isFetching: matchesFetching,
+    isError: matchesQueryError,
+    refetch: refetchJobs,
+  } = useJobsList({ enabled: Boolean(user) });
+  const { data: kanbanStats } = useJobsStats({ enabled: Boolean(user) });
   const fetchLive = useFetchLiveJobMutation();
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [prependedJob, setPrependedJob] = useState<JobCard | null>(null);
   const [matchingInFlight, setMatchingInFlight] = useState(false);
+  const [celebrateDismissed, setCelebrateDismissed] = useState(false);
+  const [tourActive, setTourActive] = useState(false);
+  const [tourDone, setTourDone] = useState(() => Boolean(readLocalStorage(HOME_TOUR_STORAGE_KEY)));
+
+  useEffect(() => {
+    if (!celebrate || tourDone) return;
+    const t = window.setTimeout(() => setTourActive(true), 700);
+    return () => window.clearTimeout(t);
+  }, [celebrate, tourDone]);
+
+  const finishTour = useCallback(() => {
+    writeLocalStorage(HOME_TOUR_STORAGE_KEY, '1');
+    setTourDone(true);
+    setTourActive(false);
+  }, []);
 
   /** Same filtered pipeline as /jobs (server applies profile minMatchPercent). */
-  const jobsFromPipeline = (jobsList?.items ?? []).slice(0, 12);
+  const jobsFromPipeline = (jobsList?.items ?? []).slice(0, 6);
   const jobs = prependedJob
-    ? [prependedJob, ...jobsFromPipeline.filter(j => j.userJobId !== prependedJob.userJobId)].slice(0, 12)
+    ? [prependedJob, ...jobsFromPipeline.filter(j => j.userJobId !== prependedJob.userJobId)].slice(0, 6)
     : jobsFromPipeline;
   const visibleMatches = jobsList?.totalCount ?? jobsFromPipeline.length;
   const pipelineTotal = jobsList?.pipelineTotal ?? visibleMatches;
@@ -178,7 +227,7 @@ export function CareersHomeDashboard({ celebrate = false, beforeFastTrack, profi
       );
       toast.success(
         active
-          ? 'Job matching started — this can take a few minutes.'
+          ? 'Job matching started - this can take a few minutes.'
           : (data.message || 'Job matching is already up to date.'),
       );
       void queryClient.invalidateQueries({ queryKey: queryKeys.onboarding.delivery() });
@@ -233,7 +282,7 @@ export function CareersHomeDashboard({ celebrate = false, beforeFastTrack, profi
       try {
         await fetchJobsOrchestrated(5, undefined, controller.signal);
         await refetchJobs();
-        toast.success('Job search complete — your matches are on the tracker.');
+        toast.success('Job search complete - your matches are on the tracker.');
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         const msg = getUserFacingErrorMessage(err, 'Could not run job search right now.');
@@ -247,7 +296,7 @@ export function CareersHomeDashboard({ celebrate = false, beforeFastTrack, profi
     try {
       const job = await fetchLive.mutateAsync();
       if (job?.userJobId) {
-        toast.success('New job found and added to your pipeline!');
+        toast.success('New job found and added to your pipeline');
         setPrependedJob(normalizeJobCard(job));
         await refetchJobs();
       }
@@ -260,7 +309,7 @@ export function CareersHomeDashboard({ celebrate = false, beforeFastTrack, profi
         try {
           await pollPipelineJobSearch(undefined, controller.signal);
           await refetchJobs();
-          toast.success('Job search started — your matches are loading.');
+          toast.success('Job search started - your matches are loading.');
         } catch (pollErr: unknown) {
           if (pollErr instanceof DOMException && pollErr.name === 'AbortError') return;
           const msg = getUserFacingErrorMessage(pollErr, 'Could not run job search right now.');
@@ -277,10 +326,9 @@ export function CareersHomeDashboard({ celebrate = false, beforeFastTrack, profi
     }
   };
 
-  const displayName = firstName(user?.name);
-
   const clearWelcomeState = useCallback(() => {
     clearWelcomePendingFlag();
+    setCelebrateDismissed(true);
     if (window.location.search.includes('welcome')) {
       navigate('/dashboard', { replace: true });
     }
@@ -291,222 +339,234 @@ export function CareersHomeDashboard({ celebrate = false, beforeFastTrack, profi
     matchesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [clearWelcomeState]);
 
-  const primaryLiveJob = jobs[0] ?? null;
+  const interviews = kanbanStats?.interviews ?? 0;
+  const offers = kanbanStats?.offers ?? 0;
+  const step = nextStepCopy({
+    celebrate: celebrate && !celebrateDismissed,
+    matchesLoading,
+    matchCount: visibleMatches,
+    interviews,
+    offers,
+    pipelineTotal,
+  });
+
+  const showCelebrate = celebrate && !celebrateDismissed;
+  /** One in-page Please wait for first load or active matching - GETs no longer drive the global overlay. */
+  const showPleaseWait =
+    (matchesLoading && jobs.length === 0 && !matchesError)
+    || (isMatchingActive && jobs.length === 0 && !matchesLoading);
+  const showEmptyMatches = !showPleaseWait && jobs.length === 0 && !matchesError;
 
   return (
     <div className="bg-background font-body-md text-on-background min-h-screen flex flex-col overflow-x-hidden">
-      <PageMeta title={celebrate ? "You're all set | NewCareers" : 'Dashboard | NewCareers'} />
+      <PageMeta title={showCelebrate ? "You're all set | NewCareers" : 'Dashboard | NewCareers'} />
+
+      {tourActive && (
+        <ProductTour
+          steps={HOME_APP_TOUR_STEPS}
+          onComplete={finishTour}
+          onSkip={finishTour}
+        />
+      )}
 
       <main className="flex-grow">
-        <section className="welcome-bg-radial-premium py-16 md:py-24 text-white relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10 pointer-events-none welcome-dot-grid" />
-          <div className="max-w-4xl mx-auto px-margin-mobile text-center relative z-10">
-            {celebrate && (
-              <div className="mb-6 inline-flex items-center justify-center h-24 w-24 rounded-full bg-primary-container/20 border-2 border-primary-fixed-dim/30 animate-pulse">
-                <span className="material-symbols-outlined text-6xl text-primary-fixed-dim" style={{ fontVariationSettings: "'FILL' 1" }}>
-                  check_circle
-                </span>
-              </div>
-            )}
-            <h1 className="font-display-lg text-display-lg-mobile md:text-display-lg mb-4 tracking-tight">
-              {celebrate ? `You're all set, ${displayName}!` : `Welcome back, ${displayName}`}
-            </h1>
-            <p className="font-body-lg text-body-lg text-secondary-fixed opacity-90 max-w-2xl mx-auto mb-10">
-              {celebrate
-                ? 'Your profile is live and the algorithm has already identified high-potential opportunities for your career path.'
-                : 'Your top matches are ready - pick a role and move your pipeline forward.'}
-            </p>
-            <button
-              type="button"
-              onClick={scrollToMatches}
-              className="relative overflow-hidden group px-8 py-4 bg-primary text-on-primary font-headline-sm text-headline-sm rounded-lg transition-all hover:scale-105 active:scale-95 shadow-lg"
+        <div className="app-shell w-full py-8 md:py-10">
+          {showCelebrate && (
+            <div
+              id="dashboard-welcome-banner"
+              className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-low px-5 py-4"
+              role="status"
             >
-              <span className="relative z-10">{celebrate ? 'Go to Dashboard' : 'View top matches'}</span>
-              <div className="absolute inset-0 welcome-shimmer" aria-hidden />
-            </button>
-          </div>
-        </section>
-
-        <div className="app-shell -mt-10 mb-20 w-full">
-          <div ref={matchesRef} id="top-matches" className="mb-12 scroll-mt-24">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-headline-md text-headline-md text-on-surface">Your Top Matches</h2>
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => void refetchJobs()}
-                  disabled={matchesLoading}
-                  className="text-primary font-label-md text-label-md hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Refresh matches"
-                >
-                  {matchesLoading ? 'Loading…' : 'Refresh'}
-                </button>
-                <Link to="/jobs" className="text-primary font-label-md text-label-md hover:underline">
-                  View all matches
-                </Link>
-              </div>
-            </div>
-
-            {matchesLoading && (
-              <p className="text-body-sm text-secondary mb-4" role="status">
-                Loading your latest matches...
-              </p>
-            )}
-            {matchesError && (
-              <p className="text-body-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4" role="alert">
-                {matchesError}
-              </p>
-            )}
-            {isMatchingActive && jobs.length === 0 && (
-              <div
-                className="flex items-center justify-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-4 mb-4"
-                role="status"
-                aria-live="polite"
-              >
-                <span className="inline-block h-5 w-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin shrink-0" />
-                <p className="font-body-sm text-on-surface">
-                  {deliveryStatus?.message || 'Matching jobs to your profile…'}
+              <div>
+                <p className="font-headline-sm text-headline-sm text-on-surface font-medium">Profile ready</p>
+                <p className="text-body-sm text-on-surface-variant mt-1">
+                  Your profile is live. Take a quick tour to see where matches, Jobs, and settings live — top matches appear below as matching finishes.
                 </p>
               </div>
-            )}
-            {!matchesLoading && jobs.length === 0 && (
-              <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-6 mb-4 text-center">
-                <p className="font-body-md text-on-surface-variant mb-3">
-                  {isMatchingActive
-                    ? (deliveryStatus?.message || 'Matching jobs to your profile…')
-                    : emptyMatchesMessage(
-                    deliveryStatus,
-                    visibleMatches,
-                    pipelineTotal,
-                    profile?.minMatchPercent ?? 70,
-                  )}
-                </p>
-                {pipelineTotal > 0 && visibleMatches === 0 && (
-                  <Link
-                    to="/account"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-outline-variant text-on-surface font-label-md hover:bg-surface-container-high mb-3 mr-2"
-                  >
-                    Adjust match threshold
-                  </Link>
-                )}
-                {visibleMatches > 0 && (
-                  <Link
-                    to="/jobs"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-primary text-primary font-label-md hover:bg-primary/5 mb-3"
-                  >
-                    Open job tracker
-                  </Link>
-                )}
-                {pipelineTotal === 0 && (
+              <div className="flex items-center gap-3 shrink-0 flex-wrap">
+                {!tourDone && (
                   <button
                     type="button"
-                    onClick={() => void runMatching.mutate()}
-                    disabled={isMatchingActive}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-primary text-primary font-label-md hover:bg-primary/5 mb-3 mr-2 disabled:opacity-50"
+                    onClick={() => setTourActive(true)}
+                    className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-primary text-on-primary font-label-md text-label-md transition-colors hover:opacity-90"
                   >
-                    {isMatchingActive ? (
-                      <>
-                        <span className="inline-block h-4 w-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                        Matching…
-                      </>
-                    ) : (
-                      'Run job matching'
-                    )}
+                    Take a quick tour
                   </button>
                 )}
                 <button
                   type="button"
-                  onClick={handleFetchJobs}
-                  disabled={fetchLive.isPending}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-on-primary font-label-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                  onClick={scrollToMatches}
+                  className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md transition-colors hover:bg-surface-container-high"
                 >
-                  {fetchLive.isPending ? (
-                    <>
-                      <span className="inline-block h-4 w-4 border-2 border-on-primary/30 border-t-on-primary rounded-full animate-spin" />
-                      Fetching jobs…
-                    </>
-                  ) : (
-                    <>
-                      <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                        search
-                      </span>
-                      Find Jobs Now
-                    </>
-                  )}
+                  View matches
+                </button>
+                <button
+                  type="button"
+                  onClick={clearWelcomeState}
+                  className="inline-flex items-center justify-center h-9 px-3 rounded-lg text-on-surface-variant font-label-md text-label-md transition-colors hover:bg-surface-container-high"
+                >
+                  Dismiss
                 </button>
               </div>
-            )}
-
-            {jobs.length > 0 && (
-              <TopMatchesMarquee jobs={jobs} />
-            )}
-
-            {primaryLiveJob && (
-              <div className="mt-6 rounded-xl border border-primary/25 bg-primary/5 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <p className="font-label-md text-primary font-semibold uppercase tracking-wide text-xs mb-1">
-                    Try AI skills on a real job
-                  </p>
-                  <p className="font-body-sm text-on-surface-variant">
-                    Open <strong className="text-on-surface">{primaryLiveJob.title}</strong> and use Tailor My CV, Evaluate, and {SKILL_COUNT} other skills on live data.
-                  </p>
-                </div>
-                <Link
-                  to={`/jobs/${primaryLiveJob.userJobId}?tab=skills`}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-on-primary font-label-md hover:opacity-90 shrink-0"
-                >
-                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                    auto_awesome
-                  </span>
-                  Open skills coach
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {beforeFastTrack}
-
-          <DashboardUserAnalytics />
-
-          {/*
-          ── Fast-Track to Success (disabled — replaced by DashboardUserAnalytics) ──
-          <div
-            className="bg-surface-container rounded-2xl p-8 md:p-12 welcome-stagger-in"
-            style={{ animationDelay: '0.4s' }}
-          >
-            <h2 className="font-headline-md text-headline-md text-on-surface mb-8 text-center">
-              Your Fast-Track to Success
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-base md:gap-gutter">
-              ... Apply to First Job / Refine CV / Complete Bio cards ...
             </div>
+          )}
+
+          <header className="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div>
+              <h1 className="font-headline-md text-headline-md text-on-surface font-medium tracking-tight">
+                Dashboard
+              </h1>
+              <p className="text-body-sm text-on-surface-variant mt-2 max-w-xl">
+                {step.title !== 'Dashboard' ? `${step.title}. ${step.detail}` : step.detail}
+              </p>
+            </div>
+            {step.actionLabel && step.actionTo && (
+              step.actionTo.startsWith('#') ? (
+                <button
+                  type="button"
+                  onClick={scrollToMatches}
+                  className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md transition-colors hover:bg-surface-container-low shrink-0"
+                >
+                  {step.actionLabel}
+                </button>
+              ) : (
+                <Link
+                  to={step.actionTo}
+                  className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md transition-colors hover:bg-surface-container-low shrink-0"
+                >
+                  {step.actionLabel}
+                </Link>
+              )
+            )}
+          </header>
+
+          {(interviews > 0 || offers > 0) && !showPleaseWait && (
+            <div className="mb-8 rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <p className="text-body-sm text-on-surface">
+                {offers > 0 && (
+                  <span className="tabular-nums">
+                    <span className="text-primary font-medium">{offers}</span>
+                    {' '}offer{offers === 1 ? '' : 's'}
+                  </span>
+                )}
+                {offers > 0 && interviews > 0 && <span className="text-on-surface-variant"> · </span>}
+                {interviews > 0 && (
+                  <span className="tabular-nums">
+                    <span className="text-primary font-medium">{interviews}</span>
+                    {' '}interview{interviews === 1 ? '' : 's'}
+                  </span>
+                )}
+                <span className="text-on-surface-variant"> needing attention</span>
+              </p>
+              <Link
+                to="/jobs"
+                className="text-primary font-label-md text-label-md hover:underline shrink-0"
+              >
+                Review on Jobs
+              </Link>
+            </div>
+          )}
+
+          {/* Keep #top-matches mounted so the post-signup tour can spotlight it while matching loads. */}
+          <div ref={matchesRef} id="top-matches" className="mb-12 scroll-mt-24">
+            {showPleaseWait ? (
+              <AppLoader layout="block" />
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-4 mb-6">
+                  <h2 className="font-headline-sm text-headline-sm text-on-surface font-medium">Top matches</h2>
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => void refetchJobs()}
+                      disabled={matchesLoading || matchesFetching || isMatchingActive}
+                      className="inline-flex items-center gap-2 text-on-surface-variant font-label-md text-label-md hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      title="Refresh matches"
+                    >
+                      {matchesFetching && !matchesLoading ? <AppLoader layout="inline" size="sm" /> : null}
+                      Refresh
+                    </button>
+                    <Link to="/jobs" className="text-primary font-label-md text-label-md hover:underline">
+                      View all
+                    </Link>
+                  </div>
+                </div>
+
+                {matchesError && (
+                  <p
+                    className="text-body-sm text-on-error-container bg-error-container border border-outline-variant rounded-lg px-3 py-2 mb-4"
+                    role="alert"
+                  >
+                    {matchesError}
+                  </p>
+                )}
+
+                {showEmptyMatches && (
+                  <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-6 mb-4 text-center">
+                    <p className="font-body-md text-on-surface-variant mb-4">
+                      {emptyMatchesMessage(
+                        deliveryStatus,
+                        visibleMatches,
+                        pipelineTotal,
+                        profile?.minMatchPercent ?? 70,
+                      )}
+                    </p>
+                    {pipelineTotal > 0 && visibleMatches === 0 && (
+                      <Link
+                        to="/account"
+                        className="inline-flex items-center gap-2 h-9 px-4 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-high mb-3 me-2"
+                      >
+                        Adjust match threshold
+                      </Link>
+                    )}
+                    {visibleMatches > 0 && (
+                      <Link
+                        to="/jobs"
+                        className="inline-flex items-center gap-2 h-9 px-4 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-high mb-3"
+                      >
+                        Open job tracker
+                      </Link>
+                    )}
+                    {pipelineTotal === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void runMatching.mutate()}
+                        disabled={isMatchingActive}
+                        className="inline-flex items-center gap-2 h-9 px-4 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-high mb-3 me-2 disabled:opacity-50"
+                      >
+                        Run job matching
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleFetchJobs}
+                      disabled={fetchLive.isPending || isMatchingActive}
+                      className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                    >
+                      {fetchLive.isPending ? 'Finding jobs…' : 'Find jobs now'}
+                    </button>
+                  </div>
+                )}
+
+                {jobs.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {jobs.map((job) => (
+                      <TopMatchCard key={job.userJobId} job={job} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </div>
-          */}
+
+          {!showPleaseWait && beforeFastTrack}
+
+          {/* Tour target: empty shell while loading so the step still has a rect. */}
+          <div id="dashboard-analytics" className={showPleaseWait ? 'min-h-[120px]' : undefined}>
+            {!showPleaseWait && <DashboardUserAnalytics />}
+          </div>
         </div>
       </main>
-
-      <footer className="w-full py-8 mt-auto bg-surface-container-lowest border-t border-outline-variant">
-        <div className="flex flex-col md:flex-row justify-between items-center app-shell gap-base w-full">
-          <div className="font-headline-sm text-headline-sm font-black text-on-surface">NewCareers</div>
-          <div className="flex flex-wrap justify-center gap-6">
-            <a href="#" className="font-label-sm text-label-sm text-on-secondary-container hover:text-primary underline opacity-80 hover:opacity-100 transition-opacity">
-              Privacy Policy
-            </a>
-            <a href="#" className="font-label-sm text-label-sm text-on-secondary-container hover:text-primary underline opacity-80 hover:opacity-100 transition-opacity">
-              Terms of Service
-            </a>
-            <a href="#" className="font-label-sm text-label-sm text-on-secondary-container hover:text-primary underline opacity-80 hover:opacity-100 transition-opacity">
-              Help Center
-            </a>
-            <a href="#" className="font-label-sm text-label-sm text-on-secondary-container hover:text-primary underline opacity-80 hover:opacity-100 transition-opacity">
-              Contact Support
-            </a>
-          </div>
-          <div className="font-label-md text-label-md text-secondary opacity-60">
-            © {new Date().getFullYear()} NewCareers SaaS. All rights reserved.
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

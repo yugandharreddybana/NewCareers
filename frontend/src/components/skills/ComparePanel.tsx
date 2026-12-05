@@ -17,16 +17,16 @@ export default function ComparePanel({ data, open, onClose, jobIds }: Props) {
     <SkillPanel title="Job Comparison" open={open} onClose={onClose}>
       <div className="space-y-4">
         {data.rationale && (
-          <p className="text-slate-700 border-l-4 border-accent-500 pl-3 leading-relaxed">{data.rationale}</p>
+          <p className="text-on-surface border-l-4 border-accent-500 pl-3 leading-relaxed">{data.rationale}</p>
         )}
 
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm border-collapse">
             <thead>
               <tr>
-                <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider pb-2 pr-4 w-32">Criteria</th>
+                <th className="text-left text-xs font-semibold text-on-surface-variant uppercase tracking-wider pb-2 pr-4 w-32">Criteria</th>
                 {Array.from({ length: colCount }).map((_, i) => (
-                  <th key={i} className={`text-center text-xs font-semibold pb-2 px-3 ${i === data.winnerIndex ? 'text-accent-500' : 'text-slate-400'} uppercase tracking-wider`}>
+                  <th key={i} className={`text-center text-xs font-semibold pb-2 px-3 ${i === data.winnerIndex ? 'text-accent-500' : 'text-on-surface-variant'} uppercase tracking-wider`}>
                     {i === data.winnerIndex ? '⭐ Job ' : 'Job '}{i + 1}
                   </th>
                 ))}
@@ -34,10 +34,10 @@ export default function ComparePanel({ data, open, onClose, jobIds }: Props) {
             </thead>
             <tbody>
               {rows.map((row, ri) => (
-                <tr key={ri} className="border-t border-slate-100">
+                <tr key={ri} className="border-t border-outline-variant">
                   <td className="py-2.5 pr-4 font-medium text-ink-900">{row.label}</td>
                   {(row.values || []).map((val, ci) => (
-                    <td key={ci} className={`py-2.5 px-3 text-center align-top text-slate-700
+                    <td key={ci} className={`py-2.5 px-3 text-center align-top text-on-surface
                       ${ci === data.winnerIndex ? 'bg-emerald-50 font-medium text-emerald-800' : ''}`}>
                       {val}
                     </td>

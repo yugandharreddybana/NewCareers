@@ -1,7 +1,7 @@
 /**
- * workspaceApi.ts — typed client for /workspaces.
+ * workspaceApi.ts - typed client for /workspaces.
  *
- * Pass 6 #6.011 — moved from src/api/. No previous services/ counterpart;
+ * Pass 6 #6.011 - moved from src/api/. No previous services/ counterpart;
  * this is the single source of truth.
  */
 import { api } from './api';

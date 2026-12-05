@@ -1,5 +1,5 @@
 /**
- * notification.ts — shared notification domain types
+ * notification.ts - shared notification domain types
  *
  * D4 fix: these types were defined locally inside notificationsApi.ts.
  * Moving them here makes them importable by any page or component

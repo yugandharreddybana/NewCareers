@@ -43,7 +43,7 @@ public class PermitIngestionScheduler {
             log.debug("Permit snapshots present (count={}); skipping seed ingest", count);
             return;
         }
-        log.info("permit_snapshots is empty — scheduling initial --all ingest on bootstrap");
+        log.info("permit_snapshots is empty - scheduling initial --all ingest on bootstrap");
         bootstrapExecutor.execute(() -> {
             int exit = ingestionService.run(ingestionService.buildSeedAllArgs());
             if (exit != 0) {

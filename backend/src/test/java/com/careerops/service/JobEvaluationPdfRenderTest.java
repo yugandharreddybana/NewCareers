@@ -22,6 +22,12 @@ class JobEvaluationPdfRenderTest {
     @Mock private InterviewSessionRepository sessionRepo;
     @Mock private UserJobRepository userJobRepo;
     @Mock private JobRepository jobRepo;
+    @Mock private com.careerops.repository.SkillRunRepository skillRunRepo;
+    @Mock private TailorResumeDocxExporter docxExporter;
+    @Mock private com.careerops.repository.UserProfileRepository profiles;
+    @Mock private com.careerops.repository.UserRepository users;
+    @Mock private CoverLetterNormalizer coverLetterNormalizer;
+    @Mock private TailorResumeBuilderService tailorResumeBuilder;
 
     @InjectMocks private PdfExportService pdfExportService;
 

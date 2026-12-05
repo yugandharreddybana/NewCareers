@@ -2,7 +2,7 @@ package com.careerops.service;
 
 /**
  * Everything the tip engine knows about a single skill gap.
- * Built from the JD text so any skill — whether or not it is in KNOWN_SKILLS —
+ * Built from the JD text so any skill - whether or not it is in KNOWN_SKILLS - 
  * can receive a meaningful, non-generic coaching tip.
  */
 public record CvSkillContext(

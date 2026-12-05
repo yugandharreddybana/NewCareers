@@ -11,7 +11,7 @@ public class PermitIngestionFailureListener {
     @EventListener
     public void onPermitIngestionFailed(PermitIngestionFailedEvent event) {
         log.error(
-                "Permit ingestion failure recorded — exitCode={} args={} at={} stderrTail={}",
+                "Permit ingestion failure recorded - exitCode={} args={} at={} stderrTail={}",
                 event.exitCode(),
                 event.args(),
                 event.failedAt(),

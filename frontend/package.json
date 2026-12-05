@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:stack": "concurrently -k -n vite,mw -c blue,green \"vite\" \"npm run dev --prefix ../middleware\"",
+    "dev:stack": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "generate:api-types": "node ./scripts/generate-api-types.mjs",

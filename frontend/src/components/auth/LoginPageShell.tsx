@@ -1,5 +1,5 @@
 /**
- * Split-panel layout for the login page (form left, intelligence visualizer right).
+ * Split layout for login - form on warm desk surface, pipeline preview aside.
  */
 import { useEffect, type ReactNode } from 'react';
 import { AuthIntelligencePanel } from '@/components/auth/AuthIntelligencePanel';
@@ -18,11 +18,10 @@ export function LoginPageShell({ children }: Props) {
   }, []);
 
   return (
-    <div className="min-h-screen w-full flex font-sans text-gray-900 antialiased">
-      <div className="w-full lg:w-1/2 bg-[#f3f4f6] flex items-center justify-center p-8 sm:p-12 lg:p-16 xl:p-20">
-        <div className="w-full max-w-[420px]">{children}</div>
+    <div className="login-page min-h-screen w-full flex font-sans antialiased">
+      <div className="w-full lg:w-1/2 flex items-center justify-center px-6 py-12 sm:px-10 lg:px-16">
+        <div className="w-full max-w-[400px]">{children}</div>
       </div>
-
       <AuthIntelligencePanel />
     </div>
   );

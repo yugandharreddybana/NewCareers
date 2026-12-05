@@ -1,7 +1,7 @@
 /**
- * watchlistsApi.ts — typed client for /watchlists.
+ * watchlistsApi.ts - typed client for /watchlists.
  *
- * Pass 6 #6.011 — consolidated from src/api/watchlistApi.ts (singular).
+ * Pass 6 #6.011 - consolidated from src/api/watchlistApi.ts (singular).
  * The canonical filename (plural) matches the backend route. A singular
  * alias is kept below for any legacy import.
  */

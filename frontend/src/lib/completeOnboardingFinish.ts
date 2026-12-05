@@ -16,6 +16,7 @@ import {
   GENERIC_ONBOARDING_SIGNUP_ERROR,
 } from '@/lib/authErrors';
 import { emitPlanLimitExceeded, parsePlanLimitResponse } from '@/lib/planLimitEvents';
+import { reportError } from '@/lib/telemetry';
 import { isApiError } from '@/types';
 
 export const ONBOARDING_OVERLAY_CREATING_ACCOUNT =
@@ -162,7 +163,13 @@ export async function completeOnboardingFinish(
         emailVerificationId: verification.verificationId,
       });
       evaluationUserId = created.id;
-    } catch {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      reportError({
+        message: `[onboarding] signup failed: ${errMsg}`,
+        source: 'manual',
+        context: { email: pending.email },
+      });
       return { ok: false, reason: 'signup_failed', message: GENERIC_ONBOARDING_SIGNUP_ERROR };
     }
   } else {

@@ -8,7 +8,7 @@ import jakarta.annotation.PostConstruct;
 
 /**
  * Fail-fast validation for required secrets on runtime profiles.
- * Secrets must come from gitignored {@code .env}, platform env injection, or AWS Secrets Manager — never from committed properties.
+ * Secrets must come from gitignored {@code .env}, platform env injection, or AWS Secrets Manager - never from committed properties.
  */
 @Configuration
 @Profile("!test & !openapi")

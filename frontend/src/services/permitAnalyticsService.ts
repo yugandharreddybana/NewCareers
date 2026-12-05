@@ -1,5 +1,5 @@
 /**
- * Permit analytics API — enterprise.gov.ie employment permit statistics (2009–2026).
+ * Permit analytics API - enterprise.gov.ie employment permit statistics (2009-2026).
  */
 
 import { api } from './api';

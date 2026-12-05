@@ -1,19 +1,19 @@
 /**
- * App.tsx — single BrowserRouter; AuthProvider lives inside so it can use
+ * App.tsx - single BrowserRouter; AuthProvider lives inside so it can use
  * useNavigate.
  *
  * Pass 6 fixes folded in:
- *   #6.002 / #6.010 — `/signup` is canonical; `/register` retained as a
+ *   #6.002 / #6.010 - `/signup` is canonical; `/register` retained as a
  *                     redirect so old emails / search results still work.
- *   #6.034          — RouteFallback is now context-aware (extracted to
+ *   #6.034 - RouteFallback is now context-aware (extracted to
  *                     ErrorBoundary.tsx).
- *   #6.036          — `withPreload(...)` helper exposes `.preload()` on each
+ *   #6.036 - `withPreload(...)` helper exposes `.preload()` on each
  *                     lazy chunk for hover pre-warm. Routes still lazy-load by default.
- *   #6.038 / #6.044 — `/forgot-password` and `/reset-password` route to
+ *   #6.038 / #6.044 - `/forgot-password` and `/reset-password` route to
  *                     dedicated pages.
- *   #6.043          — replaced the 25× ErrorBoundary+Suspense duplication with
+ *   #6.043 - replaced the 25× ErrorBoundary+Suspense duplication with
  *                     a single `<RouteWithBoundary>` wrapper.
- *   #6.045 (server) — backend `/auth/me` now exists; frontend session check
+ *   #6.045 (server) - backend `/auth/me` now exists; frontend session check
  *                     resolves cleanly on cold load.
  */
 import { Suspense, lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
@@ -21,14 +21,15 @@ import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext';
-import { GOOGLE_CLIENT_ID } from './lib/env';
+import { DEV_BYPASS, GOOGLE_CLIENT_ID } from './lib/env';
 import { ProtectedRoute, AdminRoute, GuestRoute, OnboardingRoute } from './components/ProtectedRoute';
-import { PageLoader } from './components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { ApiLoadingOverlay } from './components/ApiLoadingOverlay';
 import { ExperimentProvider } from './context/ExperimentContext';
 import { ErrorBoundary, RouteFallback } from './components/ErrorBoundary';
 import { CookieConsentBanner } from './components/gdpr/CookieConsentBanner';
 import { StatusBannerStack } from './components/StatusBannerStack';
+import DevModeBanner from './components/ui/DevModeBanner';
 
 // ── lazy() with a `.preload()` method for hover-warming chunks ─────────────
 type Importable<T extends ComponentType<any>> = () => Promise<{ default: T }>;
@@ -60,7 +61,6 @@ const Dashboard            = withPreload(() => import('./pages/Dashboard'));
 const WelcomeDashboard     = withPreload(() => import('./pages/WelcomeDashboard'));
 const PipelineDashboard    = withPreload(() => import('./pages/PipelineDashboard'));
 const JobDetail            = withPreload(() => import('./pages/JobDetail'));
-const Profile              = withPreload(() => import('./pages/Profile'));
 const AccountSettingsLayout   = withPreload(() => import('./pages/account/AccountSettingsLayout'));
 const AccountProfilePage      = withPreload(() => import('./pages/account/AccountProfilePage'));
 const AccountSecurityPage     = withPreload(() => import('./pages/account/AccountSecurityPage'));
@@ -74,7 +74,6 @@ const BillingCheckoutCancelPage = withPreload(() =>
   import('./pages/account/BillingCheckoutResultPage').then(m => ({
     default: () => <m.default variant="cancel" />,
   })));
-const AccountTeamPage         = withPreload(() => import('./pages/account/AccountTeamPage'));
 const AccountDangerZonePage   = withPreload(() => import('./pages/account/AccountDangerZonePage'));
 const InterviewHistoryPage = withPreload(() => import('./pages/InterviewHistoryPage'));
 const InterviewPage        = withPreload(() => import('./pages/InterviewPage'));
@@ -96,7 +95,7 @@ const OutreachPage         = withPreload(() => import('./pages/OutreachPage'));
 const AgentMemoryPage      = withPreload(() => import('./pages/AgentMemoryPage'));
 const ResumeVersionsPage   = withPreload(() => import('./pages/ResumeVersionsPage'));
 
-// ── Pass 6 #6.043 — route boundary helper to remove ~250 lines of duplication.
+// ── Pass 6 #6.043 - route boundary helper to remove ~250 lines of duplication.
 function RouteWithBoundary(props: { label: string; children: React.ReactNode }) {
   return (
     <ErrorBoundary
@@ -105,7 +104,7 @@ function RouteWithBoundary(props: { label: string; children: React.ReactNode }) 
         <RouteFallback label={props.label} error={error} onRetry={reset} />
       )}
     >
-      <Suspense fallback={<PageLoader />}>{props.children}</Suspense>
+      <Suspense fallback={<AppLoader layout="overlay" />}>{props.children}</Suspense>
     </ErrorBoundary>
   );
 }
@@ -130,12 +129,20 @@ export const App: React.FC = () => (
             <ApiLoadingOverlay />
             <StatusBannerStack />
             <CookieConsentBanner />
+            <DevModeBanner />
             {/* Top-level Suspense catches the very first paint. */}
-            <Suspense fallback={<PageLoader />}>
+            <Suspense fallback={<AppLoader layout="overlay" />}>
               <Routes>
 
                 {/* ── Public routes ───────────────────────────────────────── */}
-                <Route path="/"                 element={<RouteWithBoundary label="Home"><Home /></RouteWithBoundary>} />
+                <Route
+                  path="/"
+                  element={
+                    DEV_BYPASS
+                      ? <Navigate to="/dashboard" replace />
+                      : <RouteWithBoundary label="Home"><Home /></RouteWithBoundary>
+                  }
+                />
 
                 <Route element={<GuestRoute />}>
                   <Route path="/login"            element={<RouteWithBoundary label="Login"><Login /></RouteWithBoundary>} />
@@ -157,7 +164,7 @@ export const App: React.FC = () => (
                 <Route path="/legal/help"       element={<Navigate to="/help" replace />} />
                 <Route path="/legal/accessibility" element={<Navigate to="/accessibility" replace />} />
 
-                {/* Onboarding — account created on finish; guests need deferred signup */}
+                {/* Onboarding - account created on finish; guests need deferred signup */}
                 <Route element={<OnboardingRoute />}>
                   <Route path="/onboarding"       element={<RouteWithBoundary label="Onboarding"><Onboarding /></RouteWithBoundary>} />
                 </Route>
@@ -168,7 +175,7 @@ export const App: React.FC = () => (
                   <Route path="/dashboard"        element={<RouteWithBoundary label="Dashboard"><Dashboard /></RouteWithBoundary>} />
                   <Route path="/pipeline"        element={<RouteWithBoundary label="Job pipeline"><PipelineDashboard /></RouteWithBoundary>} />
                   <Route path="/jobs/:id"         element={<RouteWithBoundary label="Job detail"><JobDetail /></RouteWithBoundary>} />
-                  <Route path="/profile"          element={<RouteWithBoundary label="Profile"><Profile /></RouteWithBoundary>} />
+                  <Route path="/profile"          element={<Navigate to="/account/profile" replace />} />
                   <Route path="/billing/success" element={<RouteWithBoundary label="Checkout complete"><BillingCheckoutSuccessPage /></RouteWithBoundary>} />
                   <Route path="/billing/cancel"  element={<RouteWithBoundary label="Checkout cancelled"><BillingCheckoutCancelPage /></RouteWithBoundary>} />
                   <Route path="/account" element={<RouteWithBoundary label="Account settings"><AccountSettingsLayout /></RouteWithBoundary>}>
@@ -177,7 +184,6 @@ export const App: React.FC = () => (
                     <Route path="security"      element={<RouteWithBoundary label="Security settings"><AccountSecurityPage /></RouteWithBoundary>} />
                     <Route path="notifications" element={<RouteWithBoundary label="Notification settings"><AccountNotificationsPage /></RouteWithBoundary>} />
                     <Route path="billing"       element={<RouteWithBoundary label="Billing settings"><AccountBillingPage /></RouteWithBoundary>} />
-                    <Route path="team"          element={<RouteWithBoundary label="Team settings"><AccountTeamPage /></RouteWithBoundary>} />
                     <Route path="danger-zone"   element={<RouteWithBoundary label="Danger zone"><AccountDangerZonePage /></RouteWithBoundary>} />
                   </Route>
                   <Route path="/interviews"       element={<RouteWithBoundary label="Interview history"><InterviewHistoryPage /></RouteWithBoundary>} />
@@ -205,7 +211,7 @@ export const App: React.FC = () => (
                   <Route path="/admin/experiments" element={<RouteWithBoundary label="Experiments"><ExperimentDashboard /></RouteWithBoundary>} />
                 </Route>
 
-                {/* ── Catch-all 404 (standalone — no dashboard header) ─ */}
+                {/* ── Catch-all 404 (standalone - no dashboard header) ─ */}
                 <Route
                   path="*"
                   element={
@@ -225,12 +231,12 @@ export const App: React.FC = () => (
   </ErrorBoundary>
 );
 
-// Pass 6 #6.036 — exposed for sidebars / nav links to call `.preload()` on hover.
+// Pass 6 #6.036 - exposed for sidebars / nav links to call `.preload()` on hover.
 export const lazyPages = {
   Home, Login, Signup, ForgotPasswordPage, ResetPasswordPage, Onboarding,
-  Dashboard, WelcomeDashboard, PipelineDashboard, JobDetail, Profile,
+  Dashboard, WelcomeDashboard, PipelineDashboard, JobDetail,
   AccountSettingsLayout, AccountProfilePage, AccountSecurityPage, AccountNotificationsPage,
-  AccountBillingPage, AccountTeamPage, AccountDangerZonePage,
+  AccountBillingPage, AccountDangerZonePage,
   InterviewHistoryPage, InterviewPage, NetworkingPage, WorkspacePage,
   ProgressPage, ExperimentDashboard, SaasDashboard, Kanban, CvManager, Skills, Analytics,
   BillingPage, Refer, PlannerPage, WatchlistsPage, AutoApplyPage, OutreachPage,

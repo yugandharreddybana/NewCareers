@@ -101,7 +101,7 @@ export function useJobEvaluationProgress(userId: string | null | undefined) {
             status: 'complete',
             evaluated: data.evaluated ?? prev.evaluated,
             total: data.total ?? prev.total,
-            message: data.message ?? 'All jobs evaluated — loading your dashboard…',
+            message: data.message ?? 'All jobs evaluated - loading your dashboard…',
           }));
           disconnect();
           return;
@@ -150,7 +150,7 @@ export function useJobEvaluationProgress(userId: string | null | undefined) {
           return prev;
         });
       } catch (err) {
-        // Malformed JSON from server — ignore single event
+        // Malformed JSON from server - ignore single event
       }
     });
 

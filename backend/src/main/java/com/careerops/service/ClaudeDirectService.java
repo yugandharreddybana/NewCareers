@@ -70,18 +70,18 @@ public class ClaudeDirectService {
     public JsonNode generateJson(String systemPrompt, String userPrompt, UUID userId, String featureName) {
         consentService.validateAiConsent(userId);
         String raw = generate(systemPrompt, userPrompt, userId, featureName);
-        // 3.072 — Use shared utility for robust extraction
+        // 3.072 - Use shared utility for robust extraction
         return com.careerops.util.JsonExtractor.extract(raw, mapper);
     }
 
     /**
-     * Raw text call — returns Claude's response as a plain string.
+     * Raw text call - returns Claude's response as a plain string.
      */
     public String generate(String systemPrompt, String userPrompt, UUID userId, String featureName) {
         consentService.validateAiConsent(userId);
         if (apiKey == null || apiKey.isBlank() || apiKey.startsWith("YOUR_")) {
             log.error("ClaudeDirectService: Anthropic API key not configured");
-            // 3.074 — Throw exception instead of returning silent stub data
+            // 3.074 - Throw exception instead of returning silent stub data
             throw com.careerops.exception.ApiException.internalError("AI engine not configured (Anthropic)");
         }
 
@@ -120,7 +120,7 @@ public class ClaudeDirectService {
 
                 JsonNode resp = mapper.readTree(responseStr);
                 
-                // 3.075 — Record token usage
+                // 3.075 - Record token usage
                 JsonNode usage = resp.path("usage");
                 if (!usage.isMissingNode()) {
                     int input  = usage.path("input_tokens").asInt(0);
@@ -177,5 +177,5 @@ public class ClaudeDirectService {
         throw com.careerops.exception.ApiException.internalError("Max retries exceeded");
     }
 
-    // 3.072 — stripCodeFences logic removed in favour of JsonExtractor.extract()
+    // 3.072 - stripCodeFences logic removed in favour of JsonExtractor.extract()
 }

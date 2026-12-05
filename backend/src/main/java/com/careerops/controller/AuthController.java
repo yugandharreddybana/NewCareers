@@ -2,6 +2,9 @@ package com.careerops.controller;
 
 import com.careerops.dto.AuthDtos.*;
 import com.careerops.dto.AuthDtos.OnboardingCvParseResponse;
+import com.careerops.security.AuthCookieNames;
+import com.careerops.security.AuthCookies;
+import com.careerops.security.JwtService;
 import com.careerops.service.AuthService;
 import com.careerops.service.OnboardingCvParseService;
 import com.careerops.service.OnboardingEmailVerificationService;
@@ -16,11 +19,13 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * Task 118 — adds POST /auth/refresh and POST /auth/logout.
+ * Task 118 - adds POST /auth/refresh and POST /auth/logout.
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}
@@ -39,19 +44,25 @@ public class AuthController {
     private final OnboardingCvParseService onboardingCvParse;
     private final WordCaptchaService wordCaptcha;
     private final Environment environment;
+    private final AuthCookies cookies;
+    private final JwtService jwtService;
 
     public AuthController(AuthService auth,
                           SignupIntentService signupIntentService,
                           OnboardingEmailVerificationService onboardingVerification,
                           OnboardingCvParseService onboardingCvParse,
                           WordCaptchaService wordCaptcha,
-                          Environment environment) {
+                          Environment environment,
+                          AuthCookies cookies,
+                          JwtService jwtService) {
         this.auth = auth;
         this.signupIntentService = signupIntentService;
         this.onboardingVerification = onboardingVerification;
         this.onboardingCvParse = onboardingCvParse;
         this.wordCaptcha = wordCaptcha;
         this.environment = environment;
+        this.cookies = cookies;
+        this.jwtService = jwtService;
     }
 
     @GetMapping("/captcha/challenge")
@@ -64,34 +75,44 @@ public class AuthController {
         return signupIntentService.create(req);
     }
 
-    @PostMapping("/register")
-    public AuthResponse register(@RequestBody @Valid SignupRequest req,
-                                 HttpServletRequest httpRequest) {
-        return auth.signup(req, httpRequest);
+    @PostMapping({"/register", "/signup"})
+    public BrowserSessionResponse register(@RequestBody @Valid SignupRequest req,
+                                           HttpServletRequest httpRequest,
+                                           HttpServletResponse httpResponse) {
+        return sessionOnly(httpRequest, httpResponse, auth.signup(req, httpRequest), null);
     }
 
     @PostMapping("/login")
-    public LoginFlowResponse login(@RequestBody @Valid LoginRequest req,
-                                   HttpServletRequest httpRequest) {
-        return auth.login(req, httpRequest);
+    public Object login(@RequestBody @Valid LoginRequest req,
+                        HttpServletRequest httpRequest,
+                        HttpServletResponse httpResponse) {
+        LoginFlowResponse flow = auth.login(req, httpRequest);
+        if (Boolean.TRUE.equals(flow.requiresTwoFactor())) {
+            cookies.rememberFlag(httpResponse, cookies.resolveRememberMe(httpRequest, req.rememberMe()));
+            return new BrowserTwoFactorResponse(true, flow.challengeToken());
+        }
+        return sessionOnly(httpRequest, httpResponse, new AuthResponse(flow.token(), flow.refreshToken(), flow.user()), req.rememberMe());
     }
 
     @PostMapping("/two-factor/verify")
-    public AuthResponse verifyTwoFactor(@RequestBody @Valid com.careerops.dto.SecurityDtos.TwoFactorVerifyRequest req,
-                                        HttpServletRequest httpRequest) {
-        return auth.verifyTwoFactorLogin(req, httpRequest);
+    public BrowserSessionResponse verifyTwoFactor(@RequestBody @Valid com.careerops.dto.SecurityDtos.TwoFactorVerifyRequest req,
+                                                  HttpServletRequest httpRequest,
+                                                  HttpServletResponse httpResponse) {
+        return sessionOnly(httpRequest, httpResponse, auth.verifyTwoFactorLogin(req, httpRequest), null);
     }
 
     @PostMapping("/google")
-    public AuthResponse google(@RequestBody @Valid GoogleAuthRequest req,
-                               HttpServletRequest httpRequest) {
-        return auth.authenticateWithGoogle(req, httpRequest);
+    public BrowserSessionResponse google(@RequestBody @Valid GoogleAuthRequest req,
+                                         HttpServletRequest httpRequest,
+                                         HttpServletResponse httpResponse) {
+        return sessionOnly(httpRequest, httpResponse, auth.authenticateWithGoogle(req, httpRequest), null);
     }
 
     @PostMapping("/google/link/confirm")
-    public AuthResponse confirmGoogleLink(@RequestBody @Valid GoogleLinkConfirmRequest req,
-                                          HttpServletRequest httpRequest) {
-        return auth.confirmGoogleLink(req, httpRequest);
+    public BrowserSessionResponse confirmGoogleLink(@RequestBody @Valid GoogleLinkConfirmRequest req,
+                                                    HttpServletRequest httpRequest,
+                                                    HttpServletResponse httpResponse) {
+        return sessionOnly(httpRequest, httpResponse, auth.confirmGoogleLink(req, httpRequest), null);
     }
 
     @PostMapping("/forgot-password")
@@ -141,7 +162,7 @@ public class AuthController {
     }
 
     /**
-     * POST /auth/onboarding/parse-cv — stateless CV parse for onboarding step 0.
+     * POST /auth/onboarding/parse-cv - stateless CV parse for onboarding step 0.
      * Extracts work experience, education, projects, and a markdown preview.
      */
     @PostMapping(value = "/onboarding/parse-cv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -184,40 +205,80 @@ public class AuthController {
      * Used by the frontend Axios interceptor (Task 120) to silently re-auth on 401.
      */
     @PostMapping("/refresh")
-    public AuthResponse refresh(@RequestBody @Valid RefreshRequest req,
-                                                HttpServletRequest httpRequest) {
-        return auth.refresh(req.refreshToken(), httpRequest);
+    public BrowserRefreshResponse refresh(@RequestBody(required = false) RefreshRequest req,
+                                          HttpServletRequest httpRequest,
+                                          HttpServletResponse httpResponse) {
+        String refreshToken = req != null && req.refreshToken() != null && !req.refreshToken().isBlank()
+                ? req.refreshToken()
+                : cookies.read(httpRequest, AuthCookieNames.REFRESH);
+        if (refreshToken == null || refreshToken.length() < 10) {
+            throw com.careerops.exception.ApiException.unauthorized("Refresh token required");
+        }
+        AuthResponse issued = auth.refresh(refreshToken, httpRequest);
+        cookies.issueSession(httpResponse, issued.token(), issued.refreshToken(), cookies.resolveRememberMe(httpRequest, null));
+        return new BrowserRefreshResponse(issued.token(), issued.user());
     }
 
     /**
      * POST /auth/logout
-     * Blacklists the current user's refresh token.
-     * Requires the JWT auth guard — userId extracted from security context.
+     * Public so an expired access cookie can still clear the session.
      */
     @PostMapping("/logout")
-    public void logout(@RequestBody(required = false) LogoutRequest req,
-                                               HttpServletRequest httpRequest) {
-        String refreshToken = req != null ? req.refreshToken() : null;
+    public Map<String, Boolean> logout(@RequestBody(required = false) LogoutRequest req,
+                                       HttpServletRequest httpRequest,
+                                       HttpServletResponse httpResponse) {
+        String refreshToken = req != null && req.refreshToken() != null && !req.refreshToken().isBlank()
+                ? req.refreshToken()
+                : cookies.read(httpRequest, AuthCookieNames.REFRESH);
         String accessToken = resolveAccessToken(req, httpRequest);
         boolean logoutAll = req != null && Boolean.TRUE.equals(req.logoutAllDevices());
-        auth.logout(com.careerops.util.AuthUtil.currentUserId(), refreshToken, accessToken, logoutAll, httpRequest);
+        UUID userId = userIdFromAccessToken(accessToken);
+        boolean revoked = false;
+        if (userId != null) {
+            revoked = auth.logout(userId, refreshToken, accessToken, logoutAll, httpRequest);
+        }
+        cookies.clear(httpResponse);
+        return Map.of("ok", true, "revoked", revoked);
     }
 
-    private static String resolveAccessToken(LogoutRequest req, HttpServletRequest httpRequest) {
+    private BrowserSessionResponse sessionOnly(HttpServletRequest request,
+                                               HttpServletResponse response,
+                                               AuthResponse issued,
+                                               Boolean explicitRemember) {
+        cookies.issueSession(response, issued.token(), issued.refreshToken(),
+                cookies.resolveRememberMe(request, explicitRemember));
+        return new BrowserSessionResponse(issued.user());
+    }
+
+    private UUID userIdFromAccessToken(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(jwtService.parseUserId(accessToken));
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String resolveAccessToken(LogoutRequest req, HttpServletRequest httpRequest) {
         if (req != null && req.accessToken() != null && !req.accessToken().isBlank()) {
             return req.accessToken();
         }
-        String auth = httpRequest.getHeader("Authorization");
-        if (auth != null && auth.startsWith("Bearer ")) {
-            return auth.substring(7).trim();
+        String header = httpRequest.getHeader("Authorization");
+        if (header != null && header.startsWith("Bearer ")) {
+            String bearer = header.substring(7).trim();
+            if (!bearer.isEmpty()) {
+                return bearer;
+            }
         }
-        return null;
+        return cookies.read(httpRequest, AuthCookieNames.SESSION);
     }
 
     /**
-     * GET /auth/me — returns the currently authenticated user.
+     * GET /auth/me - returns the currently authenticated user.
      *
-     * Pass 6 #6.045 — frontend AuthContext calls this on mount to verify the
+     * Pass 6 #6.045 - frontend AuthContext calls this on mount to verify the
      * session and pick up role/onboarded changes. Auth happens via the standard
      * trust filter, so userId is read from {@link com.careerops.util.AuthUtil}.
      */
@@ -225,5 +286,18 @@ public class AuthController {
     @RateLimited(capacity = 300, requestsPerMinute = 300)
     public UserDto me() {
         return auth.me(com.careerops.util.AuthUtil.currentUserId());
+    }
+
+    /**
+     * POST /auth/reauth - step-up re-authentication. Verifies the user's
+     * current password without issuing a new session. Used by the frontend
+     * before sensitive actions (account deletion, 2FA disable) to confirm
+     * the user is still present. Returns a 5-minute step-up validity window.
+     */
+    @PostMapping("/reauth")
+    @RateLimited(capacity = 10, requestsPerMinute = 10)
+    public com.careerops.dto.AuthDtos.ReauthResponse reauth(
+            @RequestBody @Valid com.careerops.dto.AuthDtos.ReauthRequest req) {
+        return auth.reauth(req.email(), req.currentPassword());
     }
 }

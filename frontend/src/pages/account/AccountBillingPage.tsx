@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useUsageLimits } from '@/hooks/queries/useUsageLimits';
+import { isCompleteUsageLimits } from '@/lib/usageLimitsUtils';
 import {
   billingApi,
   type BillingInvoice,
@@ -10,12 +12,19 @@ import {
 } from '@/services/billingApi';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
 import { assignStripeHostedUrl } from '@/lib/stripeRedirect';
+import {
+  excludedSkillsForPlan,
+  planDisplayName as skillPlanDisplayName,
+  skillsForPlan,
+} from '@/lib/skillCatalog';
+import { Link } from 'react-router-dom';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { AccountSettingsPageHeader } from './AccountSettingsPageHeader';
 
 function formatDate(iso: string | null | undefined): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '-';
   return new Intl.DateTimeFormat(undefined, {
     day: '2-digit',
     month: 'short',
@@ -46,17 +55,56 @@ function planDisplayName(plan: SubscriptionPlanCode): string {
       return 'Pro';
     case 'ENTERPRISE':
       return 'Elite';
-    default:
+    case 'FREE':
       return 'Free';
+    default: {
+      const _exhaustive: never = plan;
+      return _exhaustive;
+    }
+  }
+}
+
+function formatPlanPrice(
+  plan: SubscriptionPlanCode,
+  catalog?: Array<{ name: string; price: number; currency?: string }> | null,
+): string {
+  const catalogPlan = (catalog ?? []).find(p => p.name === plan);
+  if (catalogPlan != null && Number.isFinite(catalogPlan.price)) {
+    return formatCurrency(catalogPlan.price, catalogPlan.currency ?? 'EUR');
+  }
+  switch (plan) {
+    case 'FREE':
+      return '€0';
+    case 'PRO':
+      return '€19';
+    case 'ENTERPRISE':
+      return '€299';
+    default: {
+      const _exhaustive: never = plan;
+      return _exhaustive;
+    }
   }
 }
 
 function cancelFeatureLoss(plan: SubscriptionPlanCode): string[] {
   switch (plan) {
     case 'ENTERPRISE':
-      return ['Unlimited AI Skill Runs', 'Unlimited CV profiles', 'Priority support'];
+      return [
+        'Unlimited AI Skill Runs',
+        'LinkedIn Optimize',
+        'Profile Scan',
+        'Unlimited CV profiles',
+        'Priority support',
+      ];
     case 'PRO':
-      return ['200 AI Skill Runs per month', '10 CV profiles', 'Interview Prep Suite'];
+      return [
+        '200 AI Skill Runs per month',
+        'Interview Prep',
+        'Salary Negotiation',
+        'Apply + Outreach + Research',
+        'Compare & Triage',
+        '10 CV profiles',
+      ];
     default:
       return ['Premium features'];
   }
@@ -67,26 +115,35 @@ function UsageBar({
   used,
   limit,
   unlimitedLabel = '∞',
+  formatValue = String,
 }: {
   label: string;
   used: number;
   limit: number;
   unlimitedLabel?: string;
+  formatValue?: (n: number) => string;
 }) {
   const unlimited = isUnlimitedLimit(limit);
-  const displayLimit = unlimited ? unlimitedLabel : String(limit);
-  const pct = unlimited ? usagePercent(used, 100) : usagePercent(used, limit);
+  const displayLimit = unlimited ? unlimitedLabel : formatValue(limit);
+  const overLimit = !unlimited && limit > 0 && used > limit;
+  const pct = unlimited
+    ? usagePercent(used, 100)
+    : Math.min((used / Math.max(limit, 1)) * 100, 100);
 
   return (
     <div>
-      <div className="flex justify-between font-label-sm text-label-sm mb-1">
+      <div className="flex justify-between font-label-sm text-label-sm mb-1 gap-2">
         <span className="text-on-surface">{label}</span>
-        <span className="text-on-surface-variant">
-          {used} / {displayLimit}
+        <span className={overLimit ? 'text-error font-medium tabular-nums' : 'text-on-surface-variant tabular-nums'}>
+          {formatValue(used)} / {displayLimit}
+          {overLimit ? ' (over limit)' : ''}
         </span>
       </div>
       <div className="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden">
-        <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
+        <div
+          className={`h-full rounded-full transition-all max-w-full ${overLimit ? 'bg-error' : 'bg-primary'}`}
+          style={{ width: `${pct}%` }}
+        />
       </div>
     </div>
   );
@@ -104,6 +161,8 @@ export default function AccountBillingPage() {
     isError: subscriptionError,
     refetch: refetchSubscription,
   } = useSubscription();
+
+  const { data: usageLimits } = useUsageLimits();
 
   const plansQuery = useQuery({
     queryKey: ['billing', 'plans'],
@@ -243,12 +302,14 @@ export default function AccountBillingPage() {
             </div>
             <div className="flex items-baseline gap-stack-sm mb-stack-md">
               <span className="font-display text-display text-on-surface">
-                {displayPlan}
+                {planDisplayName(displayPlan)}
               </span>
-              <span className="font-body-md text-body-md text-on-surface-variant">/ month</span>
+              <span className="font-body-md text-body-md text-on-surface-variant">
+                {formatPlanPrice(displayPlan, plansQuery.data)} / month
+              </span>
             </div>
             {subscriptionLoading ? (
-              <p className="font-body-md text-body-md text-on-surface-variant">Loading plan details…</p>
+              <AppLoader layout="block" label="Loading plan details…" />
             ) : (
               <p className="font-body-md text-body-md text-on-surface-variant mb-stack-lg">
                 {cancelAtPeriodEnd
@@ -273,7 +334,7 @@ export default function AccountBillingPage() {
                       className="font-label-md text-label-md bg-primary text-on-primary px-5 py-2.5 rounded transition-all duration-200 hover:bg-primary/90 disabled:opacity-50"
                     >
                       {checkoutLoading
-                        ? 'Redirecting…'
+                        ? <AppLoader layout="inline" size="sm" label="Redirecting to checkout..." />
                         : `Upgrade to ${planDisplayName(plan.name as SubscriptionPlanCode)}`}
                     </button>
                   ))}
@@ -306,19 +367,89 @@ export default function AccountBillingPage() {
         <section className="glass-panel rounded p-gutter flex flex-col gap-stack-md">
           <h3 className="account-settings-card-label mb-stack-sm">Current Usage</h3>
           {subscriptionLoading ? (
-            <p className="font-body-sm text-on-surface-variant">Loading usage…</p>
+            <AppLoader layout="block" label="Loading usage…" />
           ) : (
             <>
               <p className="font-label-sm text-label-sm text-on-surface-variant -mt-1 mb-1">
-                AI skill runs reset each billing period (30 days from checkout). Auto-apply runs reset each calendar month.
+                AI skill runs reset each billing period (30 days from checkout). Daily AI tokens reset at midnight; auto-apply runs reset each calendar month.
               </p>
+              {isCompleteUsageLimits(usageLimits) && (
+                <UsageBar
+                  label="Daily AI Tokens"
+                  used={usageLimits.aiTokens.used}
+                  limit={usageLimits.aiTokens.limit}
+                  formatValue={n => n.toLocaleString()}
+                />
+              )}
               <UsageBar label="AI Skill Runs" used={aiUsed} limit={aiLimit} />
               <UsageBar label="Auto-Apply Runs" used={appsUsed} limit={appsLimit} />
               <UsageBar label="CV Versions" used={cvUsed} limit={cvLimit} />
             </>
           )}
         </section>
+      </div>
 
+      <section className="glass-panel rounded p-gutter mt-gutter">
+        <div className="flex items-center justify-between gap-4 mb-stack-md">
+          <h3 className="account-settings-card-label">Your AI skills</h3>
+          {displayPlan !== 'ENTERPRISE' ? (
+            <Link
+              to="/billing"
+              className="font-label-sm text-label-sm text-primary underline underline-offset-2"
+            >
+              Compare plans
+            </Link>
+          ) : null}
+        </div>
+        {subscriptionLoading ? (
+          <AppLoader layout="block" label="Loading skills…" />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+            <div>
+              <p className="font-label-sm text-label-sm text-on-surface-variant mb-2 uppercase tracking-wide">
+                Included on {planDisplayName(displayPlan as SubscriptionPlanCode)}
+              </p>
+              <ul className="flex flex-col gap-2">
+                {skillsForPlan((displayPlan as SubscriptionPlanCode) || 'FREE').map(skill => (
+                  <li key={skill.id} className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface">
+                    <span className="material-symbols-outlined text-[18px] text-primary">check</span>
+                    {skill.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="font-label-sm text-label-sm text-on-surface-variant mb-2 uppercase tracking-wide">
+                Not on your plan
+              </p>
+              {excludedSkillsForPlan((displayPlan as SubscriptionPlanCode) || 'FREE').length === 0 ? (
+                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                  You have every product skill unlocked.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {excludedSkillsForPlan((displayPlan as SubscriptionPlanCode) || 'FREE').map(skill => (
+                    <li
+                      key={skill.id}
+                      className="flex items-center justify-between gap-2 font-body-sm text-body-sm text-on-surface-variant"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-[18px]">lock</span>
+                        {skill.label}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase text-primary bg-primary/10 px-2 py-0.5 rounded">
+                        {skillPlanDisplayName(skill.minPlan)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter mt-gutter">
         <section className="glass-panel rounded p-gutter lg:col-span-1">
           <h3 className="account-settings-card-label mb-stack-md">Payment Method</h3>
           <div className="flex items-center gap-stack-md mb-stack-lg p-stack-md bg-surface-container rounded border border-outline-variant">
@@ -353,7 +484,7 @@ export default function AccountBillingPage() {
               Billing history is available to organization owners and admins.
             </p>
           ) : invoicesQuery.isLoading ? (
-            <p className="font-body-sm text-on-surface-variant">Loading invoices…</p>
+            <AppLoader layout="block" label="Loading invoices…" />
           ) : invoicesQuery.isError ? (
             <p className="font-body-md text-on-surface-variant">
               Could not load billing history. Try again later.
@@ -400,7 +531,7 @@ export default function AccountBillingPage() {
                           <span className="material-symbols-outlined text-sm">download</span>
                         </a>
                       ) : (
-                        <span className="text-on-surface-variant/40">—</span>
+                        <span className="text-on-surface-variant/40"> - </span>
                       )}
                     </td>
                   </tr>

@@ -1,7 +1,7 @@
 package com.careerops.dto;
 
 /**
- * Section 7 — Task 66
+ * Section 7 - Task 66
  * On-demand search parameters DTO.
  * Used by GET /jobs/search, JobRecommendationService, and
  * SearchableJobSource implementations (SerpApiJobSource, IndeedRssSource).

@@ -19,7 +19,7 @@ import java.util.List;
 public class RssSource implements JobSource {
     private static final Logger log = LoggerFactory.getLogger(RssSource.class);
 
-    /** Legacy RSS endpoints — often 403/404; Irish boards use Stepstone HTML parsers instead. */
+    /** Legacy RSS endpoints - often 403/404; Irish boards use Stepstone HTML parsers instead. */
     private static final String[] FEEDS = new String[] {};
 
     @Override public String name() { return "rss"; }

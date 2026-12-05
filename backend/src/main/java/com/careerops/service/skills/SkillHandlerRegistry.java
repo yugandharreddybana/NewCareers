@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  * Dispatches Phase 2 skill execution to the correct SkillHandler.
  *
  * Phase 2 skills bypass the agentic tool loop and instead use
- * NvidiaService via their dedicated handlers — faster, cheaper,
+ * NvidiaService via their dedicated handlers - faster, cheaper,
  * and fully deterministic structured output.
  *
  * All 5 Phase 2 handlers are auto-discovered via Spring's List<SkillHandler> injection.
@@ -37,7 +37,7 @@ public class SkillHandlerRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(SkillHandlerRegistry.class);
 
-    /** Phase 2 skill names — all routed through this registry */
+    /** Phase 2 skill names - all routed through this registry */
     public static final Set<String> PHASE2_SKILLS = Set.of(
         "salary-negotiation",
         "culture-fit",
@@ -78,7 +78,7 @@ public class SkillHandlerRegistry {
 
     /**
      * Executes the skill (cache lookup is handled by SkillService before routing here):
-     *   1. Dispatch to handler (outside DB transaction — AI may take minutes)
+     *   1. Dispatch to handler (outside DB transaction - AI may take minutes)
      *   2. Persist result as SkillRun
      *   3. Return SkillRunResponse
      */

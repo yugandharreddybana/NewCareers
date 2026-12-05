@@ -1,5 +1,5 @@
 /**
- * Section 9 — Task 99
+ * Section 9 - Task 99
  * Referrals API service.
  */
 

@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * 3.008 — Separate refresh tokens for multi-device support.
+ * 3.008 - Separate refresh tokens for multi-device support.
  */
 @Entity
 @Table(name = "refresh_tokens", schema = "careerops")

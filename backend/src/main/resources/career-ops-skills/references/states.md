@@ -1,5 +1,9 @@
 # Application States
 
+
+## Punctuation constraint
+Never use em dashes (Unicode U+2014) or en dashes (Unicode U+2013) anywhere in your response. Use standard commas, periods, parentheses, colons, or standard hyphens (`-`) instead.
+
 Source of truth for the status field in data/applications.md.
 
 ## State Machine

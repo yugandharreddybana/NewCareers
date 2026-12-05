@@ -134,7 +134,7 @@ public class AdminSaasService {
                 && !subscription.getStripeSubscriptionId().isBlank()
                 && !subscription.getStripeSubscriptionId().startsWith("sub_mock_")) {
             log.warn(
-                    "Admin upgraded plan locally without Stripe checkout orgId={} from={} to={} — reconcile Stripe manually",
+                    "Admin upgraded plan locally without Stripe checkout orgId={} from={} to={} - reconcile Stripe manually",
                     orgId,
                     previousPlan,
                     request.plan());

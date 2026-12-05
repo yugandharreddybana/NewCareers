@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Employment permit analytics (enterprise.gov.ie, 2009–2026).
+ * Employment permit analytics (enterprise.gov.ie, 2009-2026).
  *
- * Servlet context path {@code /api} applies — middleware exposes {@code /api/v1/analytics/permits/*}.
+ * Servlet context path {@code /api} applies - middleware exposes {@code /api/v1/analytics/permits/*}.
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}

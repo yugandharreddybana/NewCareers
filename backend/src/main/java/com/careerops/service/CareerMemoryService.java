@@ -67,7 +67,7 @@ public class CareerMemoryService {
         memoryRepo.deleteByUserId(userId);
     }
 
-    /** Returns only enabled memories — used by skill prompts for personalisation. */
+    /** Returns only enabled memories - used by skill prompts for personalisation. */
     public List<MemoryResponse> listEnabled(UUID userId) {
         return memoryRepo.findByUserIdAndMemoryEnabledTrueOrderByCategoryAscKeyAsc(userId)
             .stream().map(this::toResponse).toList();

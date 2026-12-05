@@ -1,4 +1,4 @@
-# Local development on Postgres (port 8080) — datasource comes from application.properties + repo .env.
+# Local development on Postgres (port 8080) — datasource comes from application.properties + backend/.env.
 # For offline H2 file DB, use the `test` profile (application-test.properties, port 8100).
 # cache profile is activated via spring.profiles.include in application.properties (not here).
 spring:
@@ -28,9 +28,6 @@ cors:
   allowed:
     origins: http://localhost:4000,http://localhost:5173,http://localhost:5174,http://localhost:3000
 
-scraper:
-  auto-start: ${SCRAPER_AUTO_START:true}
-
 jobs:
   nightly:
     catchup-on-startup: true
@@ -42,7 +39,7 @@ jobs:
 
 nvidia:
   max:
-    concurrent: 2
+    concurrent: 5
 
 permit:
   ingestion:

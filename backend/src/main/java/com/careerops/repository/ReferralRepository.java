@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Section 9 — Task 95.
+ * Section 9 - Task 95.
  */
 @Repository
 public interface ReferralRepository extends JpaRepository<Referral, UUID> {

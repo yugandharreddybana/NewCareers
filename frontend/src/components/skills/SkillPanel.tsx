@@ -1,6 +1,7 @@
 import React from 'react';
-import { CircleAlert, Download, Loader2 } from 'lucide-react';
+import { CircleAlert, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { skillsApi } from '../../services/skillsApi';
 import { ProfileCompletenessAlert } from './ProfileCompletenessAlert';
 import { CoverLetterPanel } from './CoverLetterPanel';
@@ -20,6 +21,7 @@ interface Props {
   userJobId?: string;
   state?: SkillState;
   data?: Record<string, unknown> | null;
+  tokensUsed?: number | null;
   error?: string | null;
   missingFields?: string[];
   isActive?: boolean;
@@ -170,7 +172,7 @@ function humanizeSkillName(skillName: string): string {
 }
 
 /**
- * Smart skill panel — routes to a dedicated rich UI for Phase 2 skills,
+ * Smart skill panel - routes to a dedicated rich UI for Phase 2 skills,
  * falls back to the generic renderer for all Phase 1 skills.
  */
 export function SkillPanel({
@@ -180,6 +182,7 @@ export function SkillPanel({
   userJobId = '',
   state = 'idle',
   data = null,
+  tokensUsed = null,
   error = null,
   missingFields = [],
   isActive = false,
@@ -198,14 +201,14 @@ export function SkillPanel({
     if (!open) return null;
 
     return (
-      <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5 space-y-4">
+      <div className="rounded-xl border border-outline-variant dark:border-gray-700 bg-surface-container-lowest dark:bg-gray-900 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{title || label}</h3>
+          <h3 className="text-sm font-semibold text-on-surface dark:text-white">{title || label}</h3>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              className="text-xs font-medium text-on-surface-variant hover:text-on-surface dark:text-on-surface-variant dark:hover:text-gray-200"
             >
               Close
             </button>
@@ -244,17 +247,17 @@ export function SkillPanel({
   const showLoading = isActive && state === 'loading';
 
   return (
-    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5 space-y-4">
+    <div className="rounded-xl border border-outline-variant dark:border-gray-700 bg-surface-container-lowest dark:bg-gray-900 p-5 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{label}</h3>
+        <h3 className="text-sm font-semibold text-on-surface dark:text-white">{label}</h3>
         <div className="flex items-center gap-2">
           {state === 'done' && data && skillName !== 'cover-letter' && (
             <button
               onClick={handleDownload}
               disabled={downloading}
               type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-on-surface-variant dark:text-gray-300 border border-outline-variant dark:border-gray-600 rounded-lg hover:bg-surface-container-low dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
             >
               <Download className="h-3.5 w-3.5" />
               {downloading ? 'Generating...' : 'PDF'}
@@ -268,7 +271,7 @@ export function SkillPanel({
           >
             {showLoading ? (
               <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <AppLoader layout="inline" size="sm" />
                 Running...
               </>
             ) : state === 'done' ? 'Re-run' : 'Run'}
@@ -285,7 +288,7 @@ export function SkillPanel({
         />
       )}
 
-      {/* Waiting for answer — legacy agent loop only; auto skills never pause */}
+      {/* Waiting for answer - legacy agent loop only; auto skills never pause */}
       {isActive && state === 'waiting_answer' && skillName !== 'research' && (
         <div className="flex items-center gap-2 text-sm text-indigo-600 dark:text-indigo-400">
           <CircleAlert className="h-4 w-4 animate-pulse" />
@@ -300,7 +303,7 @@ export function SkillPanel({
         </div>
       )}
 
-      {/* Result output — Phase 2 skills get dedicated rich panels */}
+      {/* Result output - Phase 2 skills get dedicated rich panels */}
       {runHistory.length >= 2 && onHistoryIndexChange && (
         <SkillRunHistoryBar
           runs={runHistory}
@@ -310,27 +313,30 @@ export function SkillPanel({
         />
       )}
 
-      {state === 'done' && data && (
-        <SkillOutput
-          data={
-            runHistory[historyIndex]?.output
-              ? (runHistory[historyIndex].output as Record<string, unknown>)
-              : data
-          }
-          tokensUsed={resolveHistoryTokens(runHistory, historyIndex, data)}
-          {...(skillName === 'tailor-resume' && historyIndex > 0 && runHistory[0]?.output
-            ? { compareFrom: runHistory[0].output }
-            : {})}
-          skillName={skillName}
-          userJobId={userJobId}
-          {...(skillName === 'tailor-resume'
-            ? { onDownloadTailorPdf: () => { void handleDownload(); } }
-            : {})}
-          {...(skillName === 'cover-letter'
-            ? { onDownloadCoverPdf: () => { void handleDownload(); } }
-            : {})}
-        />
-      )}
+      {state === 'done' && data && (() => {
+        const resolvedTokens = resolveHistoryTokens(runHistory, historyIndex, data, tokensUsed);
+        return (
+          <SkillOutput
+            data={
+              runHistory[historyIndex]?.output
+                ? (runHistory[historyIndex].output as Record<string, unknown>)
+                : data
+            }
+            {...(resolvedTokens !== undefined ? { tokensUsed: resolvedTokens } : {})}
+            {...(skillName === 'tailor-resume' && historyIndex > 0 && runHistory[0]?.output
+              ? { compareFrom: runHistory[0].output }
+              : {})}
+            skillName={skillName}
+            userJobId={userJobId}
+            {...(skillName === 'tailor-resume'
+              ? { onDownloadTailorPdf: () => { void handleDownload(); } }
+              : {})}
+            {...(skillName === 'cover-letter'
+              ? { onDownloadCoverPdf: () => { void handleDownload(); } }
+              : {})}
+          />
+        );
+      })()}
     </div>
   );
 }
@@ -352,6 +358,7 @@ function resolveHistoryTokens(
   runHistory: SkillRunHistoryEntry[],
   historyIndex: number,
   data: SkillData,
+  fallbackTokensUsed?: number | null,
 ): number | undefined {
   const fromHistory = runHistory[historyIndex]?.totalTokens;
   if (typeof fromHistory === 'number' && fromHistory > 0) {
@@ -364,6 +371,9 @@ function resolveHistoryTokens(
   const fromData = data.tokensUsed;
   if (typeof fromData === 'number' && fromData > 0) {
     return fromData;
+  }
+  if (typeof fallbackTokensUsed === 'number' && fallbackTokensUsed > 0) {
+    return fallbackTokensUsed;
   }
   return undefined;
 }
@@ -391,6 +401,7 @@ function SkillOutput({
       if (isTailorCvOutput(data) || isObject(data)) {
         const tailorProps: React.ComponentProps<typeof TailorCvPanel> = {
           result: data,
+          ...(tokensUsed != null ? { tokensUsed } : {}),
           ...(compareFrom ? { compareFrom } : {}),
           ...(userJobId ? { userJobId } : {}),
         };
@@ -404,7 +415,7 @@ function SkillOutput({
         }
         return <TailorCvPanel {...tailorProps} />;
       }
-      return <StructuredSkillOutput data={data} warning="Tailor results could not be rendered — showing raw output." />;
+      return <StructuredSkillOutput data={data} warning="Tailor results could not be rendered - showing raw output." />;
     case 'cover-letter':
       if (isCoverLetterOutput(data)) {
         return (
@@ -461,7 +472,7 @@ function StructuredSkillOutput({
           </div>
         )}
         <div className="prose prose-sm dark:prose-invert max-w-none">
-          <pre className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200 font-sans leading-relaxed">
+          <pre className="whitespace-pre-wrap text-sm text-on-surface dark:text-gray-200 font-sans leading-relaxed">
             {data.text}
           </pre>
         </div>
@@ -478,7 +489,7 @@ function StructuredSkillOutput({
       )}
       {Object.entries(data).map(([key, value]) => (
         <div key={key}>
-          <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">
+          <h4 className="text-xs font-semibold text-on-surface-variant dark:text-on-surface-variant uppercase tracking-wide mb-1">
             {key.replace(/_/g, ' ')}
           </h4>
           <SkillValue value={value} />
@@ -490,13 +501,13 @@ function StructuredSkillOutput({
 
 function SkillValue({ value }: { value: unknown }) {
   if (typeof value === 'string') {
-    return <p className="text-sm text-gray-800 dark:text-gray-200">{value}</p>;
+    return <p className="text-sm text-on-surface dark:text-gray-200">{value}</p>;
   }
   if (Array.isArray(value)) {
     return (
       <ul className="space-y-1">
         {value.map((item, i) => (
-          <li key={i} className="text-sm text-gray-700 dark:text-gray-300 flex items-start gap-1.5">
+          <li key={i} className="text-sm text-on-surface dark:text-gray-300 flex items-start gap-1.5">
             <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-indigo-400 flex-shrink-0" />
             <span>{typeof item === 'object' ? JSON.stringify(item) : String(item)}</span>
           </li>
@@ -506,10 +517,10 @@ function SkillValue({ value }: { value: unknown }) {
   }
   if (typeof value === 'object' && value !== null) {
     return (
-      <pre className="text-xs bg-gray-50 dark:bg-gray-800 rounded p-2 overflow-auto">
+      <pre className="text-xs bg-surface-container-low dark:bg-gray-800 rounded p-2 overflow-auto">
         {JSON.stringify(value, null, 2)}
       </pre>
     );
   }
-  return <span className="text-sm text-gray-700 dark:text-gray-300">{String(value)}</span>;
+  return <span className="text-sm text-on-surface dark:text-gray-300">{String(value)}</span>;
 }

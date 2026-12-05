@@ -7,7 +7,7 @@ import com.careerops.model.UserProfile.WorkExperienceEntry;
 import java.util.List;
 
 /**
- * Section 10 — Task 106 (updated DTOs)
+ * Section 10 - Task 106 (updated DTOs)
  * Added: portfolio + goal fields to ProfileRequest/ProfileResponse.
  * Added: PortfolioItemRequest, ImportSummary.
  */
@@ -53,7 +53,7 @@ public class ProfileDtos {
         Boolean   sponsorshipRequired,
         Boolean   onboarded,
 
-        // Section 10 — goal fields
+        // Section 10 - goal fields
         @jakarta.validation.constraints.Size(max = 100, message = "Goal title too long")
         String    goalTitle,
 
@@ -155,6 +155,15 @@ public class ProfileDtos {
     ) {}
 
     // ── LinkedIn import result ────────────────────────────────────────────
+
+    public record CvImportResponse(
+        ProfileResponse profile,
+        int rolesFound,
+        int educationFound,
+        int projectsFound,
+        String parseSource,
+        java.util.List<String> parseWarnings
+    ) {}
 
     public record ImportSummary(
         String  firstName,

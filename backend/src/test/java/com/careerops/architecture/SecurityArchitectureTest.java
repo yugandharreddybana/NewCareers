@@ -38,7 +38,5 @@ public class SecurityArchitectureTest {
                     .should().notHaveRawType(String.class)
                     .as("JPA entities must not store raw/plain-text tokens as String. Use hashed-only or encrypted formats instead.");
 
-    // CSRF is intentionally disabled on the Java API (SecurityConfig.csrf().disable()).
-    // Browser-facing CSRF protection lives in middleware/server.ts (double-submit cookie).
-    // Invariant: if cookie-based session auth is reintroduced on Java, CSRF MUST be re-enabled.
+    // Spring Security's session CSRF stays off. Browser CSRF is CsrfCookieFilter (double-submit co_csrf).
 }

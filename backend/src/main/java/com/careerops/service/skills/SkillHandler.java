@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.UUID;
 
 /**
- * Contract for Phase 2 skill handlers — each delegates to {@link SkillMdExecutorService}
+ * Contract for Phase 2 skill handlers - each delegates to {@link SkillMdExecutorService}
  * using bundled SKILL.md + reference docs.
  */
 public interface SkillHandler {

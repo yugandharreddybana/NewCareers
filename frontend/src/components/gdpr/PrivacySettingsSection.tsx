@@ -6,13 +6,18 @@ import { accountApi } from '@/services/accountApi';
 import { legalPaths } from '@/lib/brand';
 import { writeAnalyticsConsent } from '@/lib/cookieConsent';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { GOOGLE_AUTH_ENABLED } from '@/lib/env';
 import { useAuth } from '@/context/authCtx';
+
+type ConsentToggleType = 'AI_PROCESSING' | 'MARKETING' | 'ANALYTICS';
 
 export function PrivacySettingsSection() {
   const { user, signOut } = useAuth();
   const [status, setStatus] = useState<ConsentStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savingType, setSavingType] = useState<ConsentToggleType | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [googleDeleting, setGoogleDeleting] = useState(false);
@@ -29,10 +34,8 @@ export function PrivacySettingsSection() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const toggle = async (
-    type: 'AI_PROCESSING' | 'MARKETING' | 'ANALYTICS',
-    accepted: boolean,
-  ) => {
+  const toggle = async (type: ConsentToggleType, accepted: boolean) => {
+    setSavingType(type);
     try {
       if (type === 'AI_PROCESSING' && !accepted) {
         await consentApi.withdrawAiConsent();
@@ -44,10 +47,13 @@ export function PrivacySettingsSection() {
       toast.success('Preference saved');
     } catch {
       toast.error('Could not save preference');
+    } finally {
+      setSavingType(null);
     }
   };
 
   const downloadExport = async () => {
+    setExporting(true);
     try {
       const { blob, filename } = await accountApi.exportData();
       const url = URL.createObjectURL(blob);
@@ -58,6 +64,8 @@ export function PrivacySettingsSection() {
       URL.revokeObjectURL(url);
     } catch {
       toast.error('Export failed');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -93,7 +101,7 @@ export function PrivacySettingsSection() {
   const isGoogleOnly = user?.email && !deletePassword;
 
   if (loading) {
-    return <p className="text-sm text-on-surface-variant">Loading privacy settings…</p>;
+    return <AppLoader layout="block" label="Loading privacy settings…" />;
   }
 
   return (
@@ -103,25 +111,37 @@ export function PrivacySettingsSection() {
           label="AI processing"
           description="Allow CV and job data to be processed by AI providers for skills and matching."
           checked={status?.aiProcessing.accepted ?? false}
+          saving={savingType === 'AI_PROCESSING'}
           onChange={v => void toggle('AI_PROCESSING', v)}
         />
         <ToggleRow
           label="Marketing emails"
           description="Job digests and career tips."
           checked={status?.marketing.accepted ?? false}
+          saving={savingType === 'MARKETING'}
           onChange={v => void toggle('MARKETING', v)}
         />
         <ToggleRow
           label="Analytics"
           description="Anonymous usage data to improve the product."
           checked={status?.analytics.accepted ?? false}
+          saving={savingType === 'ANALYTICS'}
           onChange={v => void toggle('ANALYTICS', v)}
         />
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <button type="button" className="onboarding-btn-outline" onClick={() => void downloadExport()}>
-          Download my data
+        <button
+          type="button"
+          className="onboarding-btn-outline inline-flex items-center gap-2"
+          disabled={exporting}
+          onClick={() => void downloadExport()}
+        >
+          {exporting ? (
+            <AppLoader layout="inline" size="sm" label="Preparing export..." />
+          ) : (
+            'Download my data'
+          )}
         </button>
         <Link to={legalPaths.privacy} className="onboarding-btn-outline text-center">Privacy Policy</Link>
         <Link to={legalPaths.terms} className="onboarding-btn-outline text-center">Terms</Link>
@@ -132,22 +152,30 @@ export function PrivacySettingsSection() {
         <p className="text-xs text-on-surface-variant">
           Your account will be anonymized immediately. All personal data is scrubbed; some pseudonymous records may be retained where legally required.
         </p>
-        <input
-          type="password"
-          className="settings-input max-w-xs"
-          placeholder="Password (email accounts)"
-          value={deletePassword}
-          onChange={e => setDeletePassword(e.target.value)}
-          autoComplete="current-password"
-        />
+        <div className="settings-field settings-field--outlined max-w-xs">
+          <label className="settings-label" htmlFor="settings-delete-password">Current Password</label>
+          <input
+            id="settings-delete-password"
+            type="password"
+            className="settings-input"
+            placeholder="Password (email accounts)"
+            value={deletePassword}
+            onChange={e => setDeletePassword(e.target.value)}
+            autoComplete="current-password"
+          />
+        </div>
         <div className="flex flex-wrap gap-3 items-center">
           <button
             type="button"
-            className="onboarding-btn-outline border-error text-error hover:bg-error-container"
+            className="onboarding-btn-outline border-error text-error hover:bg-error-container inline-flex items-center justify-center gap-2"
             disabled={deleting}
             onClick={handlePasswordDelete}
           >
-            {deleting && !googleDeleting ? 'Deleting…' : 'Delete with password'}
+            {deleting && !googleDeleting ? (
+              <AppLoader layout="inline" size="sm" label="Deleting…" />
+            ) : (
+              'Delete with password'
+            )}
           </button>
           {GOOGLE_AUTH_ENABLED && (
             <GoogleSignInButton
@@ -173,11 +201,13 @@ function ToggleRow({
   label,
   description,
   checked,
+  saving,
   onChange,
 }: {
   label: string;
   description: string;
   checked: boolean;
+  saving?: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (
@@ -186,12 +216,16 @@ function ToggleRow({
         <span className="block text-sm font-medium text-on-surface">{label}</span>
         <span className="block text-xs text-on-surface-variant mt-0.5">{description}</span>
       </span>
-      <input
-        type="checkbox"
-        className="mt-1 h-4 w-4"
-        checked={checked}
-        onChange={e => onChange(e.target.checked)}
-      />
+      <span className="mt-1 flex items-center gap-2 shrink-0">
+        {saving ? <AppLoader layout="inline" size="sm" /> : null}
+        <input
+          type="checkbox"
+          className="h-4 w-4"
+          checked={checked}
+          disabled={saving}
+          onChange={e => onChange(e.target.checked)}
+        />
+      </span>
     </label>
   );
 }

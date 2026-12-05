@@ -24,7 +24,7 @@ public class UsageController {
         this.tokenUsageService = tokenUsageService;
     }
 
-    /** GET /usage/limits — daily job + AI quotas for nav and settings. */
+    /** GET /usage/limits - daily job + AI quotas for nav and settings. */
     @GetMapping("/limits")
     @RateLimited(capacity = 300, requestsPerMinute = 300)
     public UsageLimitsResponse limits() {
@@ -32,7 +32,7 @@ public class UsageController {
         return usageLimitService.snapshot(userId);
     }
 
-    /** GET /usage/tokens — per-feature/model token usage totals for the current user. */
+    /** GET /usage/tokens - per-feature/model token usage totals for the current user. */
     @GetMapping("/tokens")
     public TokenUsageResponse tokens() {
         UUID userId = AuthUtil.currentUserId();

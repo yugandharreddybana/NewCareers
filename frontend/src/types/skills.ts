@@ -37,6 +37,7 @@ export interface SkillRunResponse {
   // RESULT
   data?: Record<string, unknown> | null;
   skillName?: string;
+  tokensUsed?: number | null;
 
   // QUESTION
   conversationId?: string;
@@ -97,6 +98,7 @@ export type SkillState =
 export interface UseSkillState {
   state: SkillState;
   data: Record<string, unknown> | null;
+  tokensUsed: number | null;
   question: string | null;
   conversationId: string | null;
   missingFields: string[];

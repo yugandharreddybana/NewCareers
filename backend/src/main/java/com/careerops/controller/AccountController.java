@@ -94,10 +94,10 @@ public class AccountController {
     }
 
     /**
-     * DELETE /account — anonymizes PII, purges files, revokes tokens.
+     * DELETE /account - anonymizes PII, purges files, revokes tokens.
      * Password accounts require password confirmation; Google accounts require a fresh idToken.
      *
-     * POST /account/delete — same semantics; used where HTTP clients omit DELETE bodies (axios, Playwright).
+     * POST /account/delete - same semantics; used where HTTP clients omit DELETE bodies (axios, Playwright).
      */
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)

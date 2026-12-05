@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Section 3.3 — Task 35 (expanded with delete, stage-update, detail lookup,
+ * Section 3.3 - Task 35 (expanded with delete, stage-update, detail lookup,
  * and per-contact interaction history for full CRM UX).
  */
 @Service
@@ -50,7 +50,7 @@ public class NetworkingService {
 
     @Transactional(timeout = 10)
     public ContactResponse createContact(UUID userId, CreateContactRequest req) {
-        // 2.046 — Security: Prevent duplicate contact names for the same user
+        // 2.046 - Security: Prevent duplicate contact names for the same user
         if (contacts.existsByUserIdAndName(userId, req.name())) {
             throw new ApiException(HttpStatus.CONFLICT, "A contact with this name already exists");
         }
@@ -179,7 +179,7 @@ public class NetworkingService {
                 .toList();
     }
 
-    // ── Section 3.3 Task 43 — CSV import ──────────────────────────────────────
+    // ── Section 3.3 Task 43 - CSV import ──────────────────────────────────────
     // Expected header: name,email,company,role_title,contact_type,linkedin_url,notes
     // contact_type values: recruiter | hiring_manager | alumni | referral (defaults to recruiter)
 
@@ -205,7 +205,7 @@ public class NetworkingService {
                 String[] cols = splitCsvLine(line);
                 String name = col(cols, 0);
                 if (name.isEmpty()) {
-                    errors.add("Row " + rowNum + ": name is required — skipped");
+                    errors.add("Row " + rowNum + ": name is required - skipped");
                     skipped++;
                     continue;
                 }
@@ -282,12 +282,12 @@ public class NetworkingService {
         ContactInteraction last = history.get(0);
         return switch (last.getOutcome() != null ? last.getOutcome() :
                 ContactInteraction.InteractionOutcome.no_response) {
-            case no_response   -> "Follow up after 5–7 days with a brief, value-add message.";
+            case no_response   -> "Follow up after 5-7 days with a brief, value-add message.";
             case positive      -> "Schedule a 15-minute coffee chat or virtual call.";
-            case meeting_booked -> "Prepare for your meeting — research " +
+            case meeting_booked -> "Prepare for your meeting - research " +
                     (contact.getCompany() != null ? contact.getCompany() : "the company") +
                     " and prepare 3 talking points.";
-            case negative      -> "Give space for 2–3 weeks before trying a different angle.";
+            case negative      -> "Give space for 2-3 weeks before trying a different angle.";
         };
     }
 

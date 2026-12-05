@@ -45,7 +45,7 @@ export type JobEvaluationPdfPayload = {
 
 const PDF_TEXT_MAX = 12_000;
 
-/** Drop lone UTF-16 surrogates (ES5-safe — no lookbehind). */
+/** Drop lone UTF-16 surrogates (ES5-safe - no lookbehind). */
 function stripLoneSurrogates(s: string): string {
   let result = '';
   for (let i = 0; i < s.length; i++) {

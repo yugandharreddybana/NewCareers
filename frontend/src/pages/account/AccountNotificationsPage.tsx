@@ -5,7 +5,7 @@ export default function AccountNotificationsPage() {
     <main className="flex-1 flex flex-col gap-stack-lg min-w-0">
       <AccountSettingsPageHeader
         title="Notifications"
-        subtitle="Control how and when CareerOps reaches you."
+        subtitle="Control how and when NewCareers reaches you."
       />
 
       <section className="glass-panel rounded p-gutter flex flex-col items-center justify-center text-center py-stack-xl">

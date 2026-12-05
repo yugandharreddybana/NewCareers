@@ -71,7 +71,7 @@ public class CvSkillExtractionService {
         return CvSkillCanonical.dedupeCanonical(List.copyOf(out));
     }
 
-    /** Dictionary scan — for job descriptions and short snippets only, not full CV bodies. */
+    /** Dictionary scan - for job descriptions and short snippets only, not full CV bodies. */
     public List<String> extractFromText(String text) {
         if (text == null || text.isBlank()) return List.of();
         String haystack = text.replace("\r\n", "\n").toLowerCase(Locale.ROOT);
@@ -84,7 +84,7 @@ public class CvSkillExtractionService {
         return List.copyOf(found);
     }
 
-    /** Parses only the CV Skills section(s) — never scans experience, contact, or summary. */
+    /** Parses only the CV Skills section(s) - never scans experience, contact, or summary. */
     public List<String> extractFromSkillsSection(String cvText) {
         if (cvText == null || cvText.isBlank()) return List.of();
         LinkedHashSet<String> found = new LinkedHashSet<>();
@@ -110,7 +110,7 @@ public class CvSkillExtractionService {
 
     /**
      * JD-first: list every dictionary skill in the job text, then for each one check whether
-     * that skill appears anywhere in the CV (experience, projects, skills — not Skills section only).
+     * that skill appears anywhere in the CV (experience, projects, skills - not Skills section only).
      */
     public JdCvSkillMatch matchJobDescriptionToCv(String jobText, String cvText) {
         List<String> required = extractFromText(jobText);

@@ -34,6 +34,11 @@ interface FirecrawlApi {
     List<String> searchUrls(String query, int limit);
 
     Optional<FirecrawlClient.ScrapedPage> scrape(String url);
+
+    /** Careers listing page → multiple job rows. Default empty for test fakes. */
+    default List<FirecrawlClient.JobRow> scrapeJobListings(String url) {
+        return List.of();
+    }
 }
 
 /**
@@ -93,6 +98,30 @@ public class FirecrawlClient implements FirecrawlApi {
         for (String field : List.of("title", "company", "location", "description")) {
             properties.putObject(field).put("type", "string");
         }
+        return postScrape(url, schema).flatMap(FirecrawlClient::pageFrom);
+    }
+
+    @Override
+    public List<JobRow> scrapeJobListings(String url) {
+        if (!enabled() || url == null || url.isBlank()) {
+            return List.of();
+        }
+        ObjectNode item = mapper.createObjectNode();
+        item.put("type", "object");
+        ObjectNode itemProps = item.putObject("properties");
+        for (String field : List.of("title", "location", "url")) {
+            itemProps.putObject(field).put("type", "string");
+        }
+        ObjectNode schema = mapper.createObjectNode();
+        schema.put("type", "object");
+        ObjectNode properties = schema.putObject("properties");
+        ObjectNode jobs = properties.putObject("jobs");
+        jobs.put("type", "array");
+        jobs.set("items", item);
+        return postScrape(url, schema).map(FirecrawlClient::jobRowsFrom).orElse(List.of());
+    }
+
+    private Optional<JsonNode> postScrape(String url, ObjectNode schema) {
         ObjectNode jsonFormat = mapper.createObjectNode();
         jsonFormat.put("type", "json");
         jsonFormat.set("schema", schema);
@@ -103,7 +132,7 @@ public class FirecrawlClient implements FirecrawlApi {
         body.put("url", url);
         body.set("formats", formats);
         body.put("onlyMainContent", true);
-        return post("/v2/scrape", body).flatMap(FirecrawlClient::pageFrom);
+        return post("/v2/scrape", body);
     }
 
     static List<String> urlsFrom(JsonNode root) {
@@ -141,7 +170,32 @@ public class FirecrawlClient implements FirecrawlApi {
                 textOrNull(json.get("description"))));
     }
 
+    static List<JobRow> jobRowsFrom(JsonNode root) {
+        if (root == null) {
+            return List.of();
+        }
+        JsonNode jobs = root.path("data").path("json").path("jobs");
+        if (!jobs.isArray()) {
+            return List.of();
+        }
+        List<JobRow> out = new ArrayList<>();
+        for (JsonNode row : jobs) {
+            String title = textOrNull(row.get("title"));
+            if (title == null || title.isBlank()) {
+                continue;
+            }
+            out.add(new JobRow(
+                    title.trim(),
+                    textOrNull(row.get("location")),
+                    textOrNull(row.get("url"))));
+        }
+        return out;
+    }
+
     public record ScrapedPage(String markdown, String title, String company, String location, String description) {
+    }
+
+    public record JobRow(String title, String location, String url) {
     }
 
     private Optional<JsonNode> post(String path, ObjectNode body) {

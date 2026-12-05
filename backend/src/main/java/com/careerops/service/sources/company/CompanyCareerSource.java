@@ -43,7 +43,7 @@ public class CompanyCareerSource implements JobSource {
         return SOURCE_NAME;
     }
 
-    /** Fast path for onboarding/background scrape — reads cached company jobs only. */
+    /** Fast path for onboarding/background scrape - reads cached company jobs only. */
     @Override
     public List<Job> fetch(UserProfile profile) {
         List<Job> cached = cache.loadFreshJobs();
@@ -57,7 +57,7 @@ public class CompanyCareerSource implements JobSource {
     public List<Job> fetchProfileMatches(UserProfile profile, int minPct) {
         List<Job> pool = cache.loadFreshJobs();
         if (pool.isEmpty()) {
-            log.info("Company career cache cold — running full scan");
+            log.info("Company career cache cold - running full scan");
             pool = scanAllCompanies();
         }
         return bestMatchPerCompany(pool, profile, minPct);

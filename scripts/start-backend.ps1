@@ -10,15 +10,11 @@ if (-not (Test-Path (Join-Path $Backend "pom.xml"))) {
 & (Join-Path $PSScriptRoot "bootstrap-local.ps1")
 
 $env:SPRING_PROFILES_ACTIVE = "test"
-$venvPy = Join-Path $Root "scraper\.venv\Scripts\python.exe"
-if (Test-Path $venvPy) {
-  $env:SCRAPER_PYTHON_COMMAND = $venvPy
-}
 
-# Only export non-blank keys from root .env (blank must not override test defaults)
-$rootEnv = Join-Path $Root ".env"
-if (Test-Path $rootEnv) {
-  Get-Content $rootEnv | ForEach-Object {
+# Only export non-blank keys from backend/.env (blank must not override test defaults)
+$backendEnv = Join-Path $Backend ".env"
+if (Test-Path $backendEnv) {
+  Get-Content $backendEnv | ForEach-Object {
     if ($_ -match '^\s*([^#=]+)=(.*)$') {
       $k = $matches[1].Trim()
       $v = $matches[2].Trim()

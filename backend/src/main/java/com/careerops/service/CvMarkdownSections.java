@@ -82,7 +82,7 @@ public final class CvMarkdownSections {
         while (known.find()) {
             knownSpans.add(new int[] { known.start(), known.end() });
         }
-        // Prefer ALL-CAPS CV section titles — generic "Key Achievements:" lines must not
+        // Prefer ALL-CAPS CV section titles - generic "Key Achievements:" lines must not
         // shadow PROFESSIONAL EXPERIENCE / EDUCATION / PROJECTS detection.
         if (!knownSpans.isEmpty()) {
             return knownSpans;
@@ -96,7 +96,7 @@ public final class CvMarkdownSections {
         return spans;
     }
 
-    /** When no headings exist, expose contact block as Header only — never one giant "CV" section. */
+    /** When no headings exist, expose contact block as Header only - never one giant "CV" section. */
     private static List<Section> preambleAsHeaderOnly(String text) {
         Matcher known = KNOWN_SECTION_HEADING.matcher(text);
         if (known.find()) {

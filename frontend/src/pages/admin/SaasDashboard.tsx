@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { PageMeta } from '@/components/PageMeta';
-import { PageLoader } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { useAuth } from '@/context/authCtx';
 import {
   saasAdminApi,
@@ -37,13 +37,13 @@ function MetricCard({
   sub?: string;
 }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</span>
-        <span className="text-gray-400">{icon}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">{label}</span>
+        <span className="text-on-surface-variant">{icon}</span>
       </div>
-      <p className="text-2xl font-bold text-gray-900">{value}</p>
-      {sub && <p className="text-xs text-gray-500 mt-1">{sub}</p>}
+      <p className="text-2xl font-bold text-on-surface">{value}</p>
+      {sub && <p className="text-xs text-on-surface-variant mt-1">{sub}</p>}
     </div>
   );
 }
@@ -141,30 +141,30 @@ export default function SaasDashboard() {
 
   if (!isAdmin) {
     return (
-      <div className="p-8 text-center text-gray-500">
+      <div className="p-8 text-center text-on-surface-variant">
         Admin access required.
       </div>
     );
   }
 
-  if (initialLoading) return <PageLoader />;
+  if (initialLoading) return <AppLoader layout="block" />;
 
   const metrics = metricsQuery.data;
 
   return (
     <>
-      <PageMeta title="SaaS Admin — NewCareers" />
+      <PageMeta title="SaaS Admin - NewCareers" />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">SaaS Operations</h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <h1 className="text-2xl font-bold text-on-surface">SaaS Operations</h1>
+            <p className="text-sm text-on-surface-variant mt-1">
               Live platform metrics, subscriptions, feature flags, and AI usage.
             </p>
           </div>
           <button
             type="button"
-            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium border border-gray-200 rounded-lg hover:bg-gray-50"
+            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium border border-outline-variant rounded-lg hover:bg-surface-container-low"
             onClick={refreshAll}
           >
             <RefreshCw size={16} />
@@ -176,38 +176,38 @@ export default function SaasDashboard() {
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <MetricCard
             label="Total Users"
-            value={metrics ? metrics.totalUsers.toLocaleString() : '—'}
+            value={metrics ? metrics.totalUsers.toLocaleString() : '-'}
             icon={<Users size={18} />}
           />
           <MetricCard
             label="MRR"
-            value={metrics ? `€${Number(metrics.mrr).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}` : '—'}
+            value={metrics ? `€${Number(metrics.mrr).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}` : '-'}
             icon={<DollarSign size={18} />}
             sub="ACTIVE subs × plan price"
           />
           <MetricCard
             label="Active Subscriptions"
-            value={metrics ? metrics.activeSubscriptions.toLocaleString() : '—'}
+            value={metrics ? metrics.activeSubscriptions.toLocaleString() : '-'}
             icon={<Building2 size={18} />}
             sub="ACTIVE subscriptions"
           />
           <MetricCard
             label="Churn"
-            value={metrics ? `${metrics.churnRatePercent.toFixed(1)}%` : '—'}
+            value={metrics ? `${metrics.churnRatePercent.toFixed(1)}%` : '-'}
             icon={<TrendingDown size={18} />}
             sub="30-day window"
           />
         </section>
 
         {/* Subscriptions */}
-        <section className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <h2 className="font-semibold text-gray-900">Subscriptions</h2>
+        <section className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+            <h2 className="font-semibold text-on-surface">Subscriptions</h2>
             <div className="flex flex-wrap gap-2">
               <input
                 type="search"
                 placeholder="Search org name…"
-                className="text-sm border border-gray-200 rounded-lg px-3 py-1.5"
+                className="text-sm border border-outline-variant rounded-lg px-3 py-1.5"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -218,7 +218,7 @@ export default function SaasDashboard() {
                 }}
               />
               <select
-                className="text-sm border border-gray-200 rounded-lg px-2 py-1.5"
+                className="text-sm border border-outline-variant rounded-lg px-2 py-1.5"
                 value={planFilter}
                 onChange={(e) => {
                   setPlanFilter(e.target.value as SubscriptionPlanCode | '');
@@ -231,7 +231,7 @@ export default function SaasDashboard() {
                 ))}
               </select>
               <select
-                className="text-sm border border-gray-200 rounded-lg px-2 py-1.5"
+                className="text-sm border border-outline-variant rounded-lg px-2 py-1.5"
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value as SubscriptionStatusCode | '');
@@ -247,7 +247,7 @@ export default function SaasDashboard() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+              <thead className="bg-surface-container-low text-left text-xs uppercase text-on-surface-variant">
                 <tr>
                   <th className="px-5 py-3">Organization</th>
                   <th className="px-5 py-3">Plan</th>
@@ -255,13 +255,13 @@ export default function SaasDashboard() {
                   <th className="px-5 py-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-outline-variant">
                 {(subscriptionsQuery.data?.rows ?? []).map(row => (
-                  <tr key={row.orgId} className="hover:bg-gray-50/50">
-                    <td className="px-5 py-3 font-medium text-gray-900">{row.orgName}</td>
+                  <tr key={row.orgId} className="hover:bg-surface-container-low/50">
+                    <td className="px-5 py-3 font-medium text-on-surface">{row.orgName}</td>
                     <td className="px-5 py-3">{row.plan}</td>
                     <td className="px-5 py-3">
-                      <span className="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-700">
+                      <span className="px-2 py-0.5 rounded-full text-xs bg-surface-container text-on-surface">
                         {row.status}
                       </span>
                     </td>
@@ -281,7 +281,7 @@ export default function SaasDashboard() {
                 ))}
                 {!subscriptionsQuery.data?.rows.length && (
                   <tr>
-                    <td colSpan={5} className="px-5 py-8 text-center text-gray-400">
+                    <td colSpan={5} className="px-5 py-8 text-center text-on-surface-variant">
                       No subscriptions found.
                     </td>
                   </tr>
@@ -290,8 +290,8 @@ export default function SaasDashboard() {
             </table>
           </div>
           {(subscriptionsQuery.data?.totalPages ?? 0) > 1 && (
-            <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between text-sm">
-              <span className="text-gray-500">
+            <div className="px-5 py-3 border-t border-outline-variant flex items-center justify-between text-sm">
+              <span className="text-on-surface-variant">
                 Page {(subscriptionsQuery.data?.page ?? 0) + 1} of {subscriptionsQuery.data?.totalPages}
               </span>
               <div className="flex gap-2">
@@ -318,18 +318,18 @@ export default function SaasDashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Feature flags */}
-          <section className="bg-white border border-gray-200 rounded-xl shadow-sm">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
-              <Flag size={16} className="text-gray-400" />
-              <h2 className="font-semibold text-gray-900">Feature Flags</h2>
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm">
+            <div className="px-5 py-4 border-b border-outline-variant flex items-center gap-2">
+              <Flag size={16} className="text-on-surface-variant" />
+              <h2 className="font-semibold text-on-surface">Feature Flags</h2>
             </div>
-            <ul className="divide-y divide-gray-100 max-h-96 overflow-y-auto">
+            <ul className="divide-y divide-outline-variant max-h-96 overflow-y-auto">
               {(flagsQuery.data ?? []).map(flag => (
                 <li key={flag.id} className="px-5 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-mono text-xs text-gray-800 truncate">{flag.flagKey}</p>
+                    <p className="font-mono text-xs text-on-surface truncate">{flag.flagKey}</p>
                     {flag.description && (
-                      <p className="text-xs text-gray-500 truncate">{flag.description}</p>
+                      <p className="text-xs text-on-surface-variant truncate">{flag.description}</p>
                     )}
                   </div>
                   <button
@@ -343,7 +343,7 @@ export default function SaasDashboard() {
                     onClick={() => toggleFlagMutation.mutate(flag.id)}
                   >
                     <span
-                      className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 !bg-surface-container-lowest rounded-full shadow transition-transform ${
                         flag.enabled ? 'translate-x-5' : ''
                       }`}
                     />
@@ -351,20 +351,20 @@ export default function SaasDashboard() {
                 </li>
               ))}
               {!flagsQuery.data?.length && (
-                <li className="px-5 py-8 text-center text-gray-400 text-sm">No feature flags.</li>
+                <li className="px-5 py-8 text-center text-on-surface-variant text-sm">No feature flags.</li>
               )}
             </ul>
           </section>
 
           {/* AI usage */}
-          <section className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
-              <Activity size={16} className="text-gray-400" />
-              <h2 className="font-semibold text-gray-900">AI Usage (this month)</h2>
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-outline-variant flex items-center gap-2">
+              <Activity size={16} className="text-on-surface-variant" />
+              <h2 className="font-semibold text-on-surface">AI Usage (this month)</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+                <thead className="bg-surface-container-low text-left text-xs uppercase text-on-surface-variant">
                   <tr>
                     <th className="px-5 py-3">Organization</th>
                     <th className="px-5 py-3 text-right">Tokens</th>
@@ -372,7 +372,7 @@ export default function SaasDashboard() {
                     <th className="px-5 py-3 text-right">Requests</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-outline-variant">
                   {(aiUsageQuery.data ?? []).map(row => (
                     <tr key={row.orgId}>
                       <td className="px-5 py-3 font-medium">{row.orgName}</td>
@@ -387,7 +387,7 @@ export default function SaasDashboard() {
                   ))}
                   {!aiUsageQuery.data?.length && (
                     <tr>
-                      <td colSpan={4} className="px-5 py-8 text-center text-gray-400">
+                      <td colSpan={4} className="px-5 py-8 text-center text-on-surface-variant">
                         No AI usage this month.
                       </td>
                     </tr>
@@ -402,10 +402,10 @@ export default function SaasDashboard() {
       {/* Override plan modal */}
       {overrideOrgId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-sm w-full p-6 space-y-4">
-            <h3 className="font-semibold text-gray-900">Override subscription plan</h3>
+          <div className="bg-surface-container-lowest rounded-xl shadow-xl max-w-sm w-full p-6 space-y-4">
+            <h3 className="font-semibold text-on-surface">Override subscription plan</h3>
             <select
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
+              className="w-full border border-outline-variant rounded-lg px-3 py-2 text-sm"
               value={overridePlan}
               onChange={(e) => setOverridePlan(e.target.value as SubscriptionPlanCode)}
             >

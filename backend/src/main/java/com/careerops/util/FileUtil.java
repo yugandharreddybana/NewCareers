@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 import java.nio.file.Paths;
 
 /**
- * Issue 2.051 — File Sanitisation.
+ * Issue 2.051 - File Sanitisation.
  * Prevents path traversal and other filename-based attacks.
  */
 @Component

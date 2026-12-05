@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Section 3.3 — Task 35 (repo layer)
+ * Section 3.3 - Task 35 (repo layer)
  */
 @Repository
 public interface NetworkContactRepository extends JpaRepository<NetworkContact, UUID> {

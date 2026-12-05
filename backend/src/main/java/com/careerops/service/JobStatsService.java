@@ -47,7 +47,7 @@ public class JobStatsService {
     @Cacheable(value = CacheConfig.USER_STATS, key = "#userId + ':summary'")
     @Transactional(readOnly = true)
     public JobStatsDto getSummaryStats(UUID userId) {
-        log.debug("[JobStatsService] cache miss – computing summary stats for user {}", userId);
+        log.debug("[JobStatsService] cache miss - computing summary stats for user {}", userId);
 
         long total      = userJobRepository.countByUserId(userId);
         double avgMatch = userJobRepository.avgMatchPercentForUser(userId);
@@ -72,7 +72,7 @@ public class JobStatsService {
     @Cacheable(value = CacheConfig.USER_STATS, key = "#userId + ':activity:' + #days")
     @Transactional(readOnly = true)
     public Map<String, Long> getActivityStats(UUID userId, int days) {
-        log.debug("[JobStatsService] cache miss – computing activity stats for user {} days={}", userId, days);
+        log.debug("[JobStatsService] cache miss - computing activity stats for user {} days={}", userId, days);
 
         Instant since = Instant.now().minus(days, ChronoUnit.DAYS);
         Map<String, Long> stats = new LinkedHashMap<>();
@@ -105,7 +105,7 @@ public class JobStatsService {
     }
 
     /**
-     * Full cache flush – use when a bulk operation affects many users.
+     * Full cache flush - use when a bulk operation affects many users.
      */
     @CacheEvict(value = CacheConfig.USER_STATS, allEntries = true)
     public void evictAllUserStats() {

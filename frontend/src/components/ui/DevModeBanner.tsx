@@ -1,26 +1,22 @@
 /**
- * DevModeBanner — visible orange bar fixed to the bottom of the screen.
- * Only renders when VITE_DEV_BYPASS_GUARDS=true (set in .env.development).
- * Completely absent from production builds.
+ * DevModeBanner - bottom bar when VITE_DEV_BYPASS_GUARDS=true.
+ * Absent from production builds (flag forced false in vite.config).
  */
-const DEV_BYPASS = import.meta.env.VITE_DEV_BYPASS_GUARDS === 'true';
-const IS_DEVELOPMENT = import.meta.env.MODE === 'development';
+import { DEV_BYPASS, IS_DEV } from '@/lib/env';
 
 export default function DevModeBanner() {
-  if (!IS_DEVELOPMENT || !DEV_BYPASS) return null;
+  if (!IS_DEV || !DEV_BYPASS) return null;
 
   return (
     <div
       role="status"
       aria-label="Developer mode active"
-      className="fixed bottom-0 left-0 right-0 z-[9999] bg-amber-500 text-white text-xs font-bold text-center py-1.5 flex items-center justify-center gap-2 select-none"
+      className="fixed bottom-0 left-0 right-0 z-[9999] bg-amber-500 text-white text-xs font-medium text-center py-1.5 flex items-center justify-center gap-2 select-none"
     >
-      <span className="opacity-80">⚡</span>
-      <span>DEV MODE — Route guards bypassed</span>
+      <span>Dev mode - signed in as Dev User (no login)</span>
       <span className="opacity-50">·</span>
-      <span className="opacity-70 font-normal">
-        Set <code className="font-mono bg-amber-600 px-1 rounded">VITE_DEV_BYPASS_GUARDS=false</code> in{' '}
-        <code className="font-mono bg-amber-600 px-1 rounded">.env.development</code> to test real auth flow
+      <span className="opacity-80 font-normal">
+        Set <code className="font-mono bg-amber-600 px-1 rounded">VITE_DEV_BYPASS_GUARDS=false</code> to test real auth
       </span>
     </div>
   );

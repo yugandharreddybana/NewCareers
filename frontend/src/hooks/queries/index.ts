@@ -24,7 +24,7 @@ export {
 
 export { useWeeklyProgress, useProgressStreaks } from './useProgress';
 
-// Batch 5 — filter optimistic save
+// Batch 5 - filter optimistic save
 export { useFiltersMutation } from './useFiltersMutation';
 
 export { useProfileQuery, useInvalidateProfile } from './useProfile';

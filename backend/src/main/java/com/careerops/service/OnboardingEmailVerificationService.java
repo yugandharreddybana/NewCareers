@@ -69,7 +69,7 @@ public class OnboardingEmailVerificationService {
 
     @Transactional(readOnly = true, timeout = 10)
     public void checkEmailAvailable(String rawEmail) {
-        // M-11: always report available — enumeration resistance handled at sendOtp.
+        // M-11: always report available - enumeration resistance handled at sendOtp.
     }
 
     @Transactional(timeout = 10)

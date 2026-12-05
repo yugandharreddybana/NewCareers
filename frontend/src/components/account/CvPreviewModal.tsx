@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { profileApi } from '@/services/api';
 
 type Props = {
@@ -71,7 +72,7 @@ export function CvPreviewModal({ open, fileName, onClose, onDownload }: Props) {
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col border border-outline-variant account-settings-page"
+        className="bg-surface-container-lowest rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col border border-outline-variant account-settings-page"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 p-4 border-b border-outline-variant">
@@ -100,7 +101,7 @@ export function CvPreviewModal({ open, fileName, onClose, onDownload }: Props) {
         </div>
         <div className="overflow-y-auto p-4 flex-1">
           {loading ? (
-            <p className="text-sm text-on-surface-variant">Loading CV…</p>
+            <AppLoader layout="block" label="Loading CV…" />
           ) : error ? (
             <p className="text-sm text-on-surface-variant">{error}</p>
           ) : canPreviewPdf && previewUrl ? (

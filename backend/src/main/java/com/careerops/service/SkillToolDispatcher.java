@@ -88,7 +88,7 @@ public class SkillToolDispatcher {
         this.tailorResumePending = tailorResumePending;
         this.mapper = mapper;
 
-        // 3.021 — Disable redirects to prevent SSRF bypasses
+        // 3.021 - Disable redirects to prevent SSRF bypasses
         HttpClient httpClient = HttpClient.create().followRedirect(false);
         this.webClient = WebClient.builder()
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
@@ -156,7 +156,7 @@ public class SkillToolDispatcher {
     private String handleReadJob(UUID userId, UUID userJobId) {
         if (userJobId == null)
             return "No job context available for this skill run.";
-        // 3.025 — Verify ownership (IDOR)
+        // 3.025 - Verify ownership (IDOR)
         Optional<UserJob> ujOpt = userJobs.findByIdAndUserId(userJobId, userId);
         if (ujOpt.isEmpty())
             return "Job not found or access denied.";
@@ -181,7 +181,7 @@ public class SkillToolDispatcher {
 
     private String handleReadEvaluation(UUID userId, UUID userJobId) {
         if (userJobId == null)
-            return "No job context \u2014 no evaluation available.";
+            return "No job context - no evaluation available.";
         return skillRuns.findValidCachedRun(userId, userJobId, "evaluate", Instant.now())
                 .map(sr -> truncate(sr.getOutput().toString(), TOOL_RESULT_MAX_CHARS))
                 .orElse("No evaluation exists yet for this job.");
@@ -189,7 +189,7 @@ public class SkillToolDispatcher {
 
     private String handleReadResearch(UUID userId, UUID userJobId) {
         if (userJobId == null)
-            return "No job context \u2014 no research available.";
+            return "No job context - no research available.";
         return skillRuns.findValidCachedRun(userId, userJobId, "research", Instant.now())
                 .map(sr -> truncate(sr.getOutput().toString(), TOOL_RESULT_MAX_CHARS))
                 .orElse("No company research exists yet for this job.");
@@ -206,7 +206,7 @@ public class SkillToolDispatcher {
             if (host == null)
                 return "Invalid URL host.";
 
-            // 3.021 — Robust SSRF defense: resolve host and check for private/local IP
+            // 3.021 - Robust SSRF defense: resolve host and check for private/local IP
             // ranges
             if (isPrivateAddress(host.toLowerCase())) {
                 return "Access to this host is not permitted.";
@@ -245,7 +245,7 @@ public class SkillToolDispatcher {
             return "Web search is not configured (no SerpAPI key). " +
                     "Use general knowledge for estimates and label data as estimated.";
         try {
-            // 3.023 — Move SerpAPI key to header to prevent leak in logs/Referer
+            // 3.023 - Move SerpAPI key to header to prevent leak in logs/Referer
             String response = webClient.get()
                     .uri("https://serpapi.com/search", b -> b
                             .queryParam("q", query)
@@ -290,7 +290,7 @@ public class SkillToolDispatcher {
             if (!safeFilename.endsWith(".html"))
                 safeFilename += ".html";
 
-            // 3.022 — Sanitise untrusted HTML from Claude to prevent XSS using OWASP Java
+            // 3.022 - Sanitise untrusted HTML from Claude to prevent XSS using OWASP Java
             // HTML Sanitizer
             PolicyFactory policy = new HtmlPolicyBuilder()
                     .allowElements("p", "br", "div", "span", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "b",
@@ -325,7 +325,7 @@ public class SkillToolDispatcher {
 
     private String handleUpdateStatus(String status, UUID userId, UUID userJobId) {
         if (userJobId == null)
-            return "No job context \u2014 cannot update status.";
+            return "No job context - cannot update status.";
         List<String> allowed = Arrays.asList(
                 "New", "Saved", "Applied", "Interview", "Offer", "Rejected", "Withdrawn");
         if (!allowed.contains(status))
@@ -380,7 +380,7 @@ public class SkillToolDispatcher {
         try {
             InetAddress[] addresses = InetAddress.getAllByName(host);
             for (InetAddress addr : addresses) {
-                // 3.021 — Complete SSRF check covering all private/reserved ranges
+                // 3.021 - Complete SSRF check covering all private/reserved ranges
                 if (addr.isLoopbackAddress() ||
                         addr.isSiteLocalAddress() ||
                         addr.isLinkLocalAddress() ||

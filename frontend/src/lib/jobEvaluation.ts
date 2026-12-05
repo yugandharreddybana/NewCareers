@@ -1,5 +1,6 @@
 import type { JobDetail } from '@/types';
 import { buildAtsKeywords, partitionAtsKeywords } from '@/lib/atsKeywords';
+import { sanitizeDashes } from '@/lib/dashSanitize';
 import type { EvaluationData, EvaluationSections } from '@/types/skills-data';
 
 
@@ -142,7 +143,9 @@ function asStringArray(value: unknown): string[] | undefined {
 
   if (!Array.isArray(value)) return undefined;
 
-  const items = value.filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+  const items = value
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .map(sanitizeDashes);
 
   return items.length ? items : undefined;
 
@@ -459,7 +462,7 @@ export function resolveNextStepsForDisplay(evaluation: JobEvaluationView): strin
   const normalized = score5 != null ? score5 : score100 != null ? score100 / 20 : undefined;
 
   if (normalized == null) {
-    return ['Run a full evaluation to get tailored next steps and A–F guidance.'];
+    return ['Run a full evaluation to get tailored next steps and A-F guidance.'];
   }
   if (normalized >= 4.5) {
     return ['Strong match. Tailor your resume for this role and apply now.'];
@@ -575,7 +578,7 @@ export function enrichPreviewEvaluation(
 
   const tips = [...(base.cvImprovementTips ?? [])];
   for (const gap of unmatched) {
-    const tip = `Develop or surface evidence for ${gap} — not mentioned in this posting.`;
+    const tip = `Develop or surface evidence for ${gap} - not mentioned in this posting.`;
     if (!tips.includes(tip)) tips.push(tip);
   }
 

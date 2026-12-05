@@ -50,7 +50,7 @@ export function greeting(): string {
 /** Format salary range */
 export function formatSalary(min?: number, max?: number): string {
   if (!min && !max) return 'Negotiable';
-  if (min && max)   return `€${(min/1000).toFixed(0)}k – €${(max/1000).toFixed(0)}k`;
+  if (min && max)   return `€${(min/1000).toFixed(0)}k - €${(max/1000).toFixed(0)}k`;
   if (min)          return `€${(min/1000).toFixed(0)}k+`;
   return `Up to €${(max!/1000).toFixed(0)}k`;
 }

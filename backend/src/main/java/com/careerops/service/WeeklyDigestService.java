@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Section 8 — Task 90
+ * Section 8 - Task 90
  * WeeklyDigestService
  *
  * Builds and sends a weekly HTML digest to every onboarded user.
@@ -30,9 +30,9 @@ import java.util.UUID;
  * Per-user algorithm:
  *   1. Resolve user email + first_name from users table
  *   2. Query week stats:
- *        - jobsMatched   : user_jobs created in past 7 days
- *        - skillsRun     : skill_runs created in past 7 days
- *        - appsSent      : user_jobs moved to 'Applied' in past 7 days
+ * - jobsMatched   : user_jobs created in past 7 days
+ * - skillsRun     : skill_runs created in past 7 days
+ * - appsSent      : user_jobs moved to 'Applied' in past 7 days
  *   3. Query top 3 new jobs (highest match_percent, past 7 days)
  *   4. Render HTML via WeeklyDigestEmailTemplate
  *   5. Send via ResendEmailService
@@ -93,27 +93,27 @@ public class WeeklyDigestService {
         if (!consentService.hasMarketingConsent(userId)) {
             return false;
         }
-        // Step 1 — Resolve contact
+        // Step 1 - Resolve contact
         UserContact contact = resolveContact(userId);
         if (contact == null) return false;
 
-        // Step 2 — Week stats
+        // Step 2 - Week stats
         WeekStats stats = queryWeekStats(userId);
 
-        // Step 3 — Top 3 new jobs
+        // Step 3 - Top 3 new jobs
         List<TopJob> topJobs = queryTopJobs(userId);
 
-        // Step 4 — Render + send email
+        // Step 4 - Render + send email
         String html = WeeklyDigestEmailTemplate.render(
                 contact.firstName(), stats, topJobs, appBaseUrl);
 
         String subject = stats.jobsMatched() > 0
-                ? "\uD83D\uDCC5 Your week in CareerOps — " + stats.jobsMatched() + " new jobs matched"
+                ? "\uD83D\uDCC5 Your week in CareerOps - " + stats.jobsMatched() + " new jobs matched"
                 : "\uD83D\uDCC5 Your weekly CareerOps summary";
 
         emailService.send(contact.email(), subject, html);
 
-        // Step 5 — In-app notification
+        // Step 5 - In-app notification
         String notifBody = stats.jobsMatched() + " jobs matched, "
                 + stats.skillsRun() + " skills run, "
                 + stats.applicationsSent() + " applications sent this week.";

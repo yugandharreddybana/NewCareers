@@ -24,6 +24,6 @@ export { default as ComparePanel }          from './ComparePanel';
 export { default as TriagePanel }           from './TriagePanel';
 
 // ── Hooks ────────────────────────────────────────────────────────────────────
-// Pass 6 #6.014 — the simple fire-once panel hook lives at `useQuickSkill`.
+// Pass 6 #6.014 - the simple fire-once panel hook lives at `useQuickSkill`.
 // The richer state-machine hook lives at `@/hooks/useSkill` (used by SkillPanel).
 export { useQuickSkill, useSkill } from './useQuickSkill';

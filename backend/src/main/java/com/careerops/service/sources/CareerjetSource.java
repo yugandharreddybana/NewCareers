@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Careerjet publisher API (v4) — free job aggregator used by careerjet.com.
+ * Careerjet publisher API (v4) - free job aggregator used by careerjet.com.
  *
  * How Careerjet works: they crawl/index boards + employer sites, then expose
  * search via a free publisher API. Monetisation is click-share, not a paid quota.

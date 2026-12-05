@@ -15,7 +15,7 @@ import com.careerops.service.sources.JsoupCompanySource;
 @Component
 public class CompanyCareerRegistry {
 
-    public enum Strategy { AUTO, GREENHOUSE, LEVER, ASHBY, PLAYWRIGHT, JSOUP }
+    public enum Strategy { AUTO, GREENHOUSE, LEVER, ASHBY, FIRECRAWL, JSOUP }
 
     public record Entry(String name, String url, Strategy strategy, String slug) {}
 
@@ -62,7 +62,7 @@ public class CompanyCareerRegistry {
             return Strategy.ASHBY;
         }
         if (lower.contains("myworkdayjobs.com") || lower.contains("careers.ey.com")) {
-            return Strategy.PLAYWRIGHT;
+            return Strategy.FIRECRAWL;
         }
         return Strategy.AUTO;
     }
@@ -149,7 +149,7 @@ public class CompanyCareerRegistry {
             case "greenhouse" -> Strategy.GREENHOUSE;
             case "lever" -> Strategy.LEVER;
             case "ashby" -> Strategy.ASHBY;
-            case "playwright" -> Strategy.PLAYWRIGHT;
+            case "firecrawl", "playwright" -> Strategy.FIRECRAWL; // playwright = legacy alias
             case "jsoup" -> Strategy.JSOUP;
             default -> Strategy.AUTO;
         };

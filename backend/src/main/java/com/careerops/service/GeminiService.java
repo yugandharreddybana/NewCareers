@@ -74,7 +74,7 @@ public class GeminiService {
                     .retrieve().body(JsonNode.class));
             if (resp == null) return "{}";
             
-            // 3.075 — Record token usage
+            // 3.075 - Record token usage
             JsonNode usage = resp.path("usageMetadata");
             if (!usage.isMissingNode()) {
                 int input  = usage.path("promptTokenCount").asInt(0);
@@ -89,10 +89,10 @@ public class GeminiService {
             return "{}";
         } catch (Exception e) {
             String msg = e.getMessage() == null ? "Unknown error" : e.getMessage();
-            // 3.051 — Sanitize API key from logs
+            // 3.051 - Sanitize API key from logs
             String sanitized = msg.replaceAll("key=[^&\\s]+", "key=***");
             log.warn("Gemini call failed: {}", sanitized);
-            // 3.073 — Build robust error JSON via mapper
+            // 3.073 - Build robust error JSON via mapper
             return mapper.createObjectNode().put("error", sanitized).toString();
         }
     }
@@ -106,7 +106,7 @@ public class GeminiService {
     }
 
     /**
-     * Async variant — now truly non-blocking (3.052).
+     * Async variant - now truly non-blocking (3.052).
      */
     public CompletableFuture<String> generateAsync(String systemPrompt, String userPrompt) {
         throw new com.careerops.exception.ApiException(
@@ -119,7 +119,7 @@ public class GeminiService {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 String raw = generate(systemPrompt, userPrompt, userId, featureName);
-                // 3.072 — Use shared utility for robust extraction
+                // 3.072 - Use shared utility for robust extraction
                 return com.careerops.util.JsonExtractor.extract(raw, mapper);
             } catch (Exception e) {
                 log.warn("Gemini JSON async failed: {}", e.getMessage());

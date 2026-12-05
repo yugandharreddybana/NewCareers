@@ -24,28 +24,28 @@ public class ProgressController {
 
     private final ProgressInsightService progressService;
 
-    // Task 61 — GET /progress/weekly-summary  (current week)
+    // Task 61 - GET /progress/weekly-summary  (current week)
     @GetMapping("/weekly-summary")
     public ProgressDTO.WeeklySummaryResponse weeklySummary() {
         UUID userId = AuthUtil.currentUserId();
         return progressService.getWeeklySummary(userId);
     }
 
-    // Task 62 — GET /progress/streaks
+    // Task 62 - GET /progress/streaks
     @GetMapping("/streaks")
     public ProgressDTO.StreakResponse streaks() {
         UUID userId = AuthUtil.currentUserId();
         return progressService.getStreaks(userId);
     }
 
-    // POST /progress/activity — record daily activity + update streak
+    // POST /progress/activity - record daily activity + update streak
     @PostMapping("/activity")
     public ProgressDTO.StreakResponse recordActivity() {
         UUID userId = AuthUtil.currentUserId();
         return progressService.recordDailyActivity(userId);
     }
 
-    // Task 67 — GET /progress/history?weeks=8 (for multi-week chart)
+    // Task 67 - GET /progress/history?weeks=8 (for multi-week chart)
     @GetMapping("/history")
     public List<ProgressDTO.WeeklySummaryResponse> history(
             @RequestParam(defaultValue = "8") int weeks) {
@@ -53,7 +53,7 @@ public class ProgressController {
         return progressService.getHistory(userId, weeks);
     }
 
-    // Task 68 — GET /progress/full (history + streaks in one call for ProgressPage)
+    // Task 68 - GET /progress/full (history + streaks in one call for ProgressPage)
     @GetMapping("/full")
     public ProgressDTO.HistoryResponse full() {
         UUID userId = AuthUtil.currentUserId();

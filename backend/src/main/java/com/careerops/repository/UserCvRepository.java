@@ -11,14 +11,16 @@ import java.util.UUID;
 
 public interface UserCvRepository extends JpaRepository<UserCv, UUID> {
 
-    /** All CVs for a user, newest-first — used by CvController list endpoint */
+    /** All CVs for a user, newest-first - used by CvController list endpoint */
     List<UserCv> findByUserIdOrderByUploadedAtDesc(UUID userId);
 
-    /** Single active CV — used by AI matching / skill scoring services */
+    /** Single active CV - used by AI matching / skill scoring services */
     Optional<UserCv> findFirstByUserIdAndIsActiveTrueOrderByUploadedAtDesc(UUID userId);
 
     @Query("SELECT COUNT(cv) FROM UserCv cv WHERE cv.userId = :userId AND cv.isActive = TRUE")
     long countActiveByUserId(@Param("userId") UUID userId);
+
+    long countByUserId(UUID userId);
 
     /** Bulk deactivate so INSERT of new active row cannot race the partial unique index. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)

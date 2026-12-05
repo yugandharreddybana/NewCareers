@@ -81,7 +81,7 @@ public class AuthDtos {
         Boolean rememberMe
     ) {}
 
-    /** Jumbled character CAPTCHA — GET /auth/captcha/challenge (SVG only; answer never exposed). */
+    /** Jumbled character CAPTCHA - GET /auth/captcha/challenge (SVG only; answer never exposed). */
     public record WordCaptchaChallengeResponse(
         String challengeId,
         String imageSvg
@@ -93,7 +93,7 @@ public class AuthDtos {
         String captchaToken
     ) {}
 
-    /** Body for POST /auth/google — Google Identity Services ID token (JWT). */
+    /** Body for POST /auth/google - Google Identity Services ID token (JWT). */
     @ValidGoogleAuthConsents
     public record GoogleAuthRequest(
         @NotBlank @Size(min = 100, max = 8192) String idToken,
@@ -114,10 +114,17 @@ public class AuthDtos {
         String accessToken
     ) {}
 
-    /** Task 118 — body for POST /auth/refresh */
+    /** Body is optional. The browser sends the refresh token in the HttpOnly cookie. */
     public record RefreshRequest(
-        @NotBlank @Size(max = 256) String refreshToken
+        @Size(max = 256) String refreshToken
     ) {}
+
+    /** Login, register, Google, and 2FA success body. Tokens stay in cookies. */
+    public record BrowserSessionResponse(UserDto user) {}
+
+    public record BrowserRefreshResponse(String token, UserDto user) {}
+
+    public record BrowserTwoFactorResponse(boolean requiresTwoFactor, String challengeToken) {}
 
     public record LogoutRequest(
         String refreshToken,
@@ -125,13 +132,25 @@ public class AuthDtos {
         Boolean logoutAllDevices
     ) {}
 
+    /** Step-up re-authentication: verify current password before a sensitive action. */
+    public record ReauthRequest(
+        @NotBlank @Email String email,
+        @NotBlank String currentPassword
+    ) {}
+
+    /** Step-up response: whether the password was valid and when the step-up expires. */
+    public record ReauthResponse(
+        boolean stepUpValid,
+        java.time.Instant stepUpExpiresAt
+    ) {}
+
     /**
      * User payload returned to the client.
      *
-     * Pass 6 #6.005 — added {@code role} so the frontend AdminRoute guard
+     * Pass 6 #6.005 - added {@code role} so the frontend AdminRoute guard
      * can correctly identify administrators. Frontend reads "USER" | "ADMIN".
      *
-     * Pass 6 #6.045 / #2.046 — added {@code createdAt} so AccountSettings can
+     * Pass 6 #6.045 / #2.046 - added {@code createdAt} so AccountSettings can
      * show "Member since …" without an extra round-trip.
      */
     public record UserDto(
@@ -147,7 +166,7 @@ public class AuthDtos {
 
     /**
      * Updated AuthResponse now includes both the short-lived access token
-     * and the long-lived refresh token (7-day, sent in body — caller may
+     * and the long-lived refresh token (7-day, sent in body - caller may
      * store in HttpOnly cookie at the middleware/BFF layer).
      */
     public record AuthResponse(

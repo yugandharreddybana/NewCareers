@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { PageMeta } from '@/components/PageMeta';
-import { PageLoader } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import type { TimeSeriesPoint } from '@/services/analyticsApi';
 import { useJobsList, useJobsStats, useAnalyticsTimeSeries } from '@/hooks/queries';
 import { queryKeys } from '@/lib/queryKeys';
@@ -123,7 +123,7 @@ const MiniBarChart: React.FC<{ data: DailyPoint[] }> = ({ data }) => {
       {data.map((d, i) => (
         <div key={i} className="flex flex-col items-center gap-0.5 flex-1 group relative">
           <div
-            className="w-full bg-indigo-400 rounded-t-sm transition-all group-hover:bg-indigo-500"
+            className="w-full bg-primary/80 rounded-t-sm transition-all group-hover:bg-primary"
             style={{ height: `${(d.applications / maxVal) * 80}px`, minHeight: d.applications > 0 ? 4 : 0 }}
           />
           {d.responses > 0 && (
@@ -134,7 +134,7 @@ const MiniBarChart: React.FC<{ data: DailyPoint[] }> = ({ data }) => {
           )}
           {/* Tooltip */}
           <div className="absolute bottom-full mb-1.5 hidden group-hover:block z-10 pointer-events-none">
-            <div className="bg-gray-900 text-white text-[10px] px-2 py-1 rounded-lg whitespace-nowrap shadow-xl">
+            <div className="bg-surface-container-highest text-on-surface border border-outline-variant text-[10px] px-2 py-1 rounded-lg whitespace-nowrap shadow-xl">
               {d.date}: {d.applications} apps{d.responses > 0 ? `, ${d.responses} replies` : ''}
             </div>
           </div>
@@ -148,10 +148,10 @@ const MiniBarChart: React.FC<{ data: DailyPoint[] }> = ({ data }) => {
 const FunnelBar: React.FC<{ stage: FunnelStage; max: number }> = ({ stage, max }) => (
   <div className="space-y-1">
     <div className="flex items-center justify-between text-xs">
-      <span className="text-gray-600 font-medium">{stage.label}</span>
-      <span className="font-bold text-gray-900">{stage.count}</span>
+      <span className="text-on-surface-variant font-medium">{stage.label}</span>
+      <span className="font-bold text-on-surface">{stage.count}</span>
     </div>
-    <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+    <div className="h-2.5 bg-surface-container rounded-full overflow-hidden">
       <div
         className={`h-full rounded-full transition-all ${stage.color}`}
         style={{ width: `${Math.max((stage.count / max) * 100, stage.count > 0 ? 3 : 0)}%` }}
@@ -162,14 +162,14 @@ const FunnelBar: React.FC<{ stage: FunnelStage; max: number }> = ({ stage, max }
 
 // ── Stat card ──────────────────────────────────────────────────────────────────
 const StatCard: React.FC<{ label: string; value: string | number; icon: React.ReactNode; sub?: string; accent?: string }> = ({
-  label, value, icon, sub, accent = 'bg-indigo-50 text-indigo-600',
+  label, value, icon, sub, accent = 'bg-primary-container text-on-primary-container',
 }) => (
-  <div className="bg-white border border-gray-200 rounded-xl p-5">
+  <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
     <div className="flex items-start justify-between">
       <div>
-        <p className="text-xs text-gray-500 font-medium mb-1">{label}</p>
-        <p className="text-2xl font-bold text-gray-900">{value}</p>
-        {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+        <p className="text-xs text-on-surface-variant font-medium mb-1">{label}</p>
+        <p className="text-2xl font-bold text-on-surface">{value}</p>
+        {sub && <p className="text-xs text-on-surface-variant mt-1">{sub}</p>}
       </div>
       <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${accent}`}>{icon}</div>
     </div>
@@ -217,10 +217,10 @@ const AnalyticsPage: React.FC = () => {
     }
   };
 
-  if (loading) return <PageLoader />;
+  if (loading) return <AppLoader layout="block" label="Loading analytics..." />;
 
   if (!data) return (
-    <div className="flex items-center justify-center min-h-[50vh] text-gray-400 text-sm">Analytics are unavailable right now.</div>
+    <div className="flex items-center justify-center min-h-[50vh] text-on-surface-variant text-sm">Analytics are unavailable right now.</div>
   );
 
   const s = data.stats;
@@ -237,21 +237,21 @@ const AnalyticsPage: React.FC = () => {
 
   return (
     <>
-      <PageMeta title="Analytics — NewCareers" />
+      <PageMeta title="Analytics - NewCareers" />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Analytics</h1>
-            <p className="text-sm text-gray-500 mt-1">Your job search performance at a glance.</p>
+            <h1 className="text-2xl font-semibold text-on-surface">Analytics</h1>
+            <p className="text-sm text-on-surface-variant mt-1">Your job search performance at a glance.</p>
           </div>
           <button
             onClick={() => void refresh()}
             disabled={refreshing}
-            className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-3 py-2 border border-outline-variant rounded-lg text-sm text-on-surface-variant hover:bg-surface-container-low transition-colors disabled:opacity-50"
           >
-            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+            {refreshing ? <AppLoader layout="inline" size="sm" /> : <RefreshCw size={14} />}
             Refresh
           </button>
         </div>
@@ -259,24 +259,24 @@ const AnalyticsPage: React.FC = () => {
         {/* KPI grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard label="Jobs Tracked"  value={s.total}          icon={<BarChart2 size={17} />}    sub="all time" />
-          <StatCard label="Applications"  value={s.applied}        icon={<Target size={17} />}       sub="submitted" accent="bg-blue-50 text-blue-600" />
-          <StatCard label="Interviews"    value={s.interviews}     icon={<MessageSquare size={17} />} sub={`${responseRate}% response rate`} accent="bg-emerald-50 text-emerald-600" />
-          <StatCard label="Avg Match"     value={`${s.avgMatch}%`} icon={<TrendingUp size={17} />}   sub="profile fit" accent="bg-purple-50 text-purple-600" />
+          <StatCard label="Applications"  value={s.applied}        icon={<Target size={17} />}       sub="submitted" accent="bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300" />
+          <StatCard label="Interviews"    value={s.interviews}     icon={<MessageSquare size={17} />} sub={`${responseRate}% response rate`} accent="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" />
+          <StatCard label="Avg Match"     value={`${s.avgMatch}%`} icon={<TrendingUp size={17} />}   sub="profile fit" accent="bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300" />
         </div>
 
         {/* Applications trend */}
-        <div className="bg-white border border-gray-200 rounded-xl p-5">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-gray-900">Application Trend</h2>
-            <div className="flex items-center gap-3 text-[11px] text-gray-500">
+            <h2 className="text-sm font-semibold text-on-surface">Application Trend</h2>
+            <div className="flex items-center gap-3 text-[11px] text-on-surface-variant">
               <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-indigo-400 inline-block" /> Applications</span>
               {hasResponses && <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-400/60 inline-block" /> Responses</span>}
             </div>
           </div>
           <MiniBarChart data={data.dailySeries} />
           <div className="flex justify-between mt-1">
-            <span className="text-[10px] text-gray-400">{data.dailySeries[0]?.date}</span>
-            <span className="text-[10px] text-gray-400">{data.dailySeries[data.dailySeries.length - 1]?.date}</span>
+            <span className="text-[10px] text-on-surface-variant">{data.dailySeries[0]?.date}</span>
+            <span className="text-[10px] text-on-surface-variant">{data.dailySeries[data.dailySeries.length - 1]?.date}</span>
           </div>
         </div>
 
@@ -284,33 +284,33 @@ const AnalyticsPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
           {/* Application funnel */}
-          <div className="bg-white border border-gray-200 rounded-xl p-5">
-            <h2 className="text-sm font-semibold text-gray-900 mb-4">Application Funnel</h2>
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+            <h2 className="text-sm font-semibold text-on-surface mb-4">Application Funnel</h2>
             <div className="space-y-3">
               {funnel.map(f => <FunnelBar key={f.label} stage={f} max={s.total} />)}
             </div>
-            <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between text-xs">
-              <span className="text-gray-500">Offer rate</span>
-              <span className={`font-bold ${offerRate > 5 ? 'text-emerald-600' : 'text-gray-700'}`}>{offerRate}%</span>
+            <div className="mt-4 pt-4 border-t border-outline-variant flex items-center justify-between text-xs">
+              <span className="text-on-surface-variant">Offer rate</span>
+              <span className={`font-bold ${offerRate > 5 ? 'text-emerald-600' : 'text-on-surface'}`}>{offerRate}%</span>
             </div>
           </div>
 
           {/* Top sources */}
-          <div className="bg-white border border-gray-200 rounded-xl p-5">
-            <h2 className="text-sm font-semibold text-gray-900 mb-4">Top Job Sources</h2>
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+            <h2 className="text-sm font-semibold text-on-surface mb-4">Top Job Sources</h2>
             <div className="space-y-3">
               {data.topSources.length === 0 && (
-                <p className="text-sm text-gray-500">No tracked job sources yet.</p>
+                <p className="text-sm text-on-surface-variant">No tracked job sources yet.</p>
               )}
               {data.topSources.map((src, i) => {
                 const maxC = data.topSources[0]?.count ?? 0;
                 return (
                   <div key={i} className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="text-gray-600 font-medium">{src.name}</span>
-                      <span className="font-bold text-gray-900">{src.count}</span>
+                      <span className="text-on-surface-variant font-medium">{src.name}</span>
+                      <span className="font-bold text-on-surface">{src.count}</span>
                     </div>
-                    <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-2 bg-surface-container rounded-full overflow-hidden">
                       <div className="h-full bg-indigo-400 rounded-full" style={{ width: `${maxC > 0 ? (src.count / maxC) * 100 : 0}%` }} />
                     </div>
                   </div>
@@ -321,21 +321,21 @@ const AnalyticsPage: React.FC = () => {
         </div>
 
         {/* Top role types */}
-        <div className="bg-white border border-gray-200 rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">Top Role Titles</h2>
-          <div className="divide-y divide-gray-100">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+          <h2 className="text-sm font-semibold text-on-surface mb-4">Top Role Titles</h2>
+          <div className="divide-y divide-outline-variant">
             {data.topRoles.length === 0 && (
-              <p className="py-3 text-sm text-gray-500">No tracked role data yet.</p>
+              <p className="py-3 text-sm text-on-surface-variant">No tracked role data yet.</p>
             )}
             {data.topRoles.map((r, i) => (
               <div key={i} className="flex items-center justify-between py-3">
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-gray-400 w-4">{i + 1}</span>
-                  <span className="text-sm font-medium text-gray-900">{r.title}</span>
+                  <span className="text-xs font-bold text-on-surface-variant w-4">{i + 1}</span>
+                  <span className="text-sm font-medium text-on-surface">{r.title}</span>
                 </div>
-                <div className="flex items-center gap-4 text-xs text-gray-500">
+                <div className="flex items-center gap-4 text-xs text-on-surface-variant">
                   <span>{r.count} jobs</span>
-                  <span className={`font-bold ${ r.avgMatch >= 80 ? 'text-emerald-600' : r.avgMatch >= 65 ? 'text-yellow-600' : 'text-gray-500'}`}>{r.avgMatch}% match</span>
+                  <span className={`font-bold ${ r.avgMatch >= 80 ? 'text-emerald-600' : r.avgMatch >= 65 ? 'text-yellow-600' : 'text-on-surface-variant'}`}>{r.avgMatch}% match</span>
                   <ChevronRight size={14} className="text-gray-300" />
                 </div>
               </div>

@@ -9,7 +9,8 @@ public record PlanLimit(
     public static final int UNLIMITED = Integer.MAX_VALUE;
 
     public static PlanLimit free() {
-        return new PlanLimit(5, 10, 1, 1);
+        // CV profile upload/parse is free; other paid gates still use ai/job/team limits
+        return new PlanLimit(5, 10, UNLIMITED, 1);
     }
 
     public static PlanLimit pro() {

@@ -17,7 +17,7 @@ public interface ContactInteractionRepository extends JpaRepository<ContactInter
 
     /**
      * Overdue: next_step_due_date < today AND outcome is no_response (i.e. still pending).
-     * Uses string comparison — outcome stored as VARCHAR.
+     * Uses string comparison - outcome stored as VARCHAR.
      */
     @Query("""
             SELECT ci FROM ContactInteraction ci

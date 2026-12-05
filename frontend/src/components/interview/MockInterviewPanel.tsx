@@ -1,5 +1,5 @@
 /**
- * MockInterviewPanel.tsx — Phase 3.1
+ * MockInterviewPanel.tsx - Phase 3.1
  *
  * Conversational mock interview UI with live score badges.
  * Receives initial session data from InterviewKitPanel and runs turn-by-turn.
@@ -77,9 +77,9 @@ export default function MockInterviewPanel({
 
   return (
     <div className="flex flex-col h-full max-h-[600px]">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
-        <h3 className="text-sm font-semibold text-gray-800">Mock Interview</h3>
-        <span className="text-xs text-gray-500">{turns.length} question{turns.length !== 1 ? 's' : ''}</span>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-outline-variant bg-surface-container-low rounded-t-lg">
+        <h3 className="text-sm font-semibold text-on-surface">Mock Interview</h3>
+        <span className="text-xs text-on-surface-variant">{turns.length} question{turns.length !== 1 ? 's' : ''}</span>
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
@@ -90,7 +90,7 @@ export default function MockInterviewPanel({
               <span className="shrink-0 w-7 h-7 rounded-full bg-brand-500 text-white text-xs flex items-center justify-center font-bold">
                 AI
               </span>
-              <div className="bg-indigo-50 rounded-xl rounded-tl-none px-4 py-3 text-sm text-gray-800 max-w-prose">
+              <div className="bg-indigo-50 rounded-xl rounded-tl-none px-4 py-3 text-sm text-on-surface max-w-prose">
                 {turn.question}
               </div>
             </div>
@@ -98,7 +98,7 @@ export default function MockInterviewPanel({
             {/* Answer */}
             {turn.answer && (
               <div className="flex gap-3 justify-end">
-                <div className="bg-white border border-gray-200 rounded-xl rounded-tr-none px-4 py-3 text-sm text-gray-800 max-w-prose">
+                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl rounded-tr-none px-4 py-3 text-sm text-on-surface max-w-prose">
                   {turn.answer}
                 </div>
                 {turn.score != null && (
@@ -115,7 +115,7 @@ export default function MockInterviewPanel({
 
             {/* Feedback */}
             {turn.feedback && (
-              <p className="ml-10 text-xs text-gray-500 italic">{turn.feedback}</p>
+              <p className="ml-10 text-xs text-on-surface-variant italic">{turn.feedback}</p>
             )}
           </div>
         ))}
@@ -132,7 +132,7 @@ export default function MockInterviewPanel({
       </div>
 
       {!isComplete && (
-        <div className="px-4 py-3 border-t border-gray-200 bg-white rounded-b-lg">
+        <div className="px-4 py-3 border-t border-outline-variant bg-surface-container-lowest rounded-b-lg">
           <div className="flex gap-2">
             <textarea
               value={currentAnswer}
@@ -140,7 +140,7 @@ export default function MockInterviewPanel({
               onKeyDown={e => { if (e.key === 'Enter' && e.metaKey) handleSubmit(); }}
               placeholder="Type your answer… (⌘ + Enter to submit)"
               rows={3}
-              className="flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="flex-1 resize-none rounded-lg border border-outline-variant px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <button
               onClick={handleSubmit}

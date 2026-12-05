@@ -1,5 +1,5 @@
 /**
- * useFiltersMutation.ts — Batch 5
+ * useFiltersMutation.ts - Batch 5
  *
  * Optimistic profile-save mutation for Account Settings.
  * Maps UpdateProfilePayload onto Profile cache keys (no raw spread).
@@ -12,7 +12,7 @@ import type { Profile } from '@/types';
 import { payloadAffectsPipelineMatch, profileOptimisticFromPayload } from '@/lib/profileMerge';
 import { invalidatePipelineAfterProfileChange } from './useJobs';
 
-/** @deprecated Legacy filter-bar shape — use UpdateProfilePayload via settingsFormToPayload */
+/** @deprecated Legacy filter-bar shape - use UpdateProfilePayload via settingsFormToPayload */
 export type FilterPayload = {
   targetLocations?: string[];
   employmentTypes?: string[];

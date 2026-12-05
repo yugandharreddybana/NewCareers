@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useEffect, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
 
-export type ThemePreference = 'light';
-type ResolvedTheme = 'light';
+export type ThemePreference = 'light' | 'dark';
+type ResolvedTheme = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'NewCareers-theme';
 
@@ -14,33 +14,65 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function applyLightTheme(): void {
+function readStoredTheme(): ThemePreference | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'light' || raw === 'dark') return raw;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function systemPrefersDark(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function resolveInitialTheme(): ThemePreference {
+  return readStoredTheme() ?? (systemPrefersDark() ? 'dark' : 'light');
+}
+
+function applyTheme(theme: ThemePreference): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  root.classList.remove('dark');
-  root.dataset.theme = 'light';
+  if (theme === 'dark') {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
+  root.dataset.theme = theme;
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    applyLightTheme();
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+  const [theme, setThemeState] = useState<ThemePreference>(() => resolveInitialTheme());
+
+  useLayoutEffect(() => {
+    applyTheme(theme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore
     }
+  }, [theme]);
+
+  const setTheme = useCallback((next: ThemePreference) => {
+    setThemeState(next);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
-      theme: 'light',
-      resolvedTheme: 'light',
-      setTheme: () => {
-        applyLightTheme();
-      },
-      toggleTheme: () => {
-        applyLightTheme();
-      },
+      theme,
+      resolvedTheme: theme,
+      setTheme,
+      toggleTheme,
     }),
-    [],
+    [theme, setTheme, toggleTheme],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

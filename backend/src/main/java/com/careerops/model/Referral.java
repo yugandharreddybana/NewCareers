@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Section 9 — Task 94.
+ * Section 9 - Task 94.
  * Maps to careerops.referrals.
  */
 @Entity
@@ -15,7 +15,7 @@ import java.util.UUID;
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Referral {
 
-    /** Status constants — mirrors the DB CHECK constraint. */
+    /** Status constants - mirrors the DB CHECK constraint. */
     public static final String STATUS_PENDING   = "pending";
     public static final String STATUS_SIGNED_UP = "signed_up";
     public static final String STATUS_REWARDED  = "rewarded";

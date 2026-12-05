@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Batch 3 — Supabase Storage Service
+ * Batch 3 - Supabase Storage Service
  *
  * Provides: upload, upsert, signedUrl, publicUrl, delete, deleteMany, listFiles
  * Used by CvService and ResumeVersionService.
@@ -88,7 +88,7 @@ public class SupabaseStorageService {
     }
  
     /** 
-     * 3.086 — Connectivity check for health monitoring. 
+     * 3.086 - Connectivity check for health monitoring. 
      * Attempts to list buckets to verify API key and network.
      */
     public void ping() {
@@ -109,7 +109,7 @@ public class SupabaseStorageService {
     }
 
     /**
-     * 3.033 — Create a signed JWT for a specific user to satisfy Supabase RLS.
+     * 3.033 - Create a signed JWT for a specific user to satisfy Supabase RLS.
      */
     private String createScopedToken(@Nullable UUID userId) {
         if (jwtSecret == null || jwtSecret.isBlank() || userId == null) {
@@ -140,7 +140,7 @@ public class SupabaseStorageService {
         return key;
     }
 
-    // Upload (new object — 409 if already exists)
+    // Upload (new object - 409 if already exists)
     public void upload(String bucket, String path, byte[] bytes, @Nullable String contentType, @Nullable UUID userId) {
         if (!isConfigured()) {
             throw new IllegalStateException("Supabase Storage is not configured (set SUPABASE_URL)");
@@ -255,7 +255,7 @@ public class SupabaseStorageService {
                     .body(Map.of("prefixes", List.of(path)))
                     .retrieve().body(String.class);
             } catch (Exception e) {
-                // 3.032 — Log the error but rethrow so transactional Saga can handle it or fail-fast
+                // 3.032 - Log the error but rethrow so transactional Saga can handle it or fail-fast
                 log.error("[SupabaseStorage] Delete failed for bucket={}, path={}: {}", bucket, path, e.getMessage());
                 throw e;
             }
@@ -308,7 +308,7 @@ public class SupabaseStorageService {
     }
 
     /**
-     * 3.042 — GDPR Cleanup: Delete all files in a folder prefix.
+     * 3.042 - GDPR Cleanup: Delete all files in a folder prefix.
      */
     public void deleteFolder(String bucket, @Nullable String prefix, @Nullable UUID userId) {
         String cleanPrefix = (prefix != null && !prefix.endsWith("/")) ? prefix + "/" : prefix;
@@ -328,7 +328,7 @@ public class SupabaseStorageService {
     }
 
     /**
-     * 3.042 — GDPR Cleanup: Purge all user-related files across all known buckets.
+     * 3.042 - GDPR Cleanup: Purge all user-related files across all known buckets.
      */
     public void purgeUserFiles(@Nullable UUID userId) {
         if (userId == null) return;

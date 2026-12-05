@@ -19,7 +19,7 @@ public interface ExperimentAssignmentRepository extends JpaRepository<Experiment
 
     List<ExperimentAssignment> findByExperimentId(UUID experimentId);
 
-    // Task 80 — variant assignment counts for the dashboard
+    // Task 80 - variant assignment counts for the dashboard
     @Query("""
         SELECT a.variant, COUNT(a) FROM ExperimentAssignment a
         WHERE a.experimentId = :experimentId

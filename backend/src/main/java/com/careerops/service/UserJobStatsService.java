@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Batch 4 – stats service with a write-through cache.
+ * Batch 4 - stats service with a write-through cache.
  *
  * getStats()    → cached per userId; returns immediately on subsequent calls
  *                 within the same JVM lifetime (evicted on any write).

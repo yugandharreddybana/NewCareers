@@ -24,7 +24,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * EuroJobs RSS job source — covers EU-wide tech roles.
+ * EuroJobs RSS job source - covers EU-wide tech roles.
  *
  * Feed URL: https://www.eurojobs.com/rss/jobs/?q={role}&l=Ireland
  * Free, no API key required. Returns up to 40 results per role.

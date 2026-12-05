@@ -24,18 +24,18 @@ export default function PrepInterviewPanel({ data, open, onClose }: Props) {
             <div className="space-y-2">
               {data.likelyQuestions.map((q, i) => (
                 <div key={i}
-                  className="border border-slate-200 rounded-lg overflow-hidden cursor-pointer"
+                  className="border border-outline-variant rounded-lg overflow-hidden cursor-pointer"
                   onClick={() => setExpanded(expanded === i ? null : i)}>
                   <div className="flex items-center gap-3 p-3">
-                    <span className={`chip border ${q.category ? (CATEGORY_COLORS[q.category] || 'bg-slate-100 text-slate-600 border-slate-200') : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                    <span className={`chip border ${q.category ? (CATEGORY_COLORS[q.category] || 'bg-surface-container text-on-surface-variant border-outline-variant') : 'bg-surface-container text-on-surface-variant border-outline-variant'}`}>
                       {q.category}
                     </span>
                     <span className="text-sm font-medium flex-1">{q.question}</span>
-                    <span className="text-slate-400 text-xs">{expanded === i ? '▲' : '▼'}</span>
+                    <span className="text-on-surface-variant text-xs">{expanded === i ? '▲' : '▼'}</span>
                   </div>
                   {expanded === i && q.starterAnswer && (
-                    <div className="px-3 pb-3 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-2 bg-slate-50">
-                      <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Starter answer</span>
+                    <div className="px-3 pb-3 text-sm text-on-surface-variant leading-relaxed border-t border-outline-variant pt-2 bg-surface-container-low">
+                      <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider block mb-1">Starter answer</span>
                       {q.starterAnswer}
                     </div>
                   )}
@@ -50,7 +50,7 @@ export default function PrepInterviewPanel({ data, open, onClose }: Props) {
           <Section title="Talking Points">
             <ul className="space-y-1">
               {data.talkingPoints.map((t, i) => (
-                <li key={i} className="flex gap-2 text-slate-700"><span className="text-ink-900 shrink-0">→</span>{t}</li>
+                <li key={i} className="flex gap-2 text-on-surface"><span className="text-ink-900 shrink-0">→</span>{t}</li>
               ))}
             </ul>
           </Section>
@@ -61,9 +61,9 @@ export default function PrepInterviewPanel({ data, open, onClose }: Props) {
           <Section title="Study Plan">
             <div className="space-y-2">
               {data.studyPlan.map((item, i) => (
-                <div key={i} className="bg-slate-50 border border-slate-100 rounded-lg p-3">
+                <div key={i} className="bg-surface-container-low border border-outline-variant rounded-lg p-3">
                   <div className="font-medium text-ink-900">{item.topic}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">{item.why}</div>
+                  <div className="text-xs text-on-surface-variant mt-0.5">{item.why}</div>
                   {item.resource && (
                     <div className="text-xs text-accent-500 mt-1 font-medium">{item.resource}</div>
                   )}
@@ -76,7 +76,7 @@ export default function PrepInterviewPanel({ data, open, onClose }: Props) {
         {/* Questions to ask */}
         {data.questionsToAskInterviewer && data.questionsToAskInterviewer.length > 0 && (
           <Section title="Questions to Ask the Interviewer">
-            <ol className="space-y-1 list-decimal list-inside text-slate-700">
+            <ol className="space-y-1 list-decimal list-inside text-on-surface">
               {data.questionsToAskInterviewer.map((q, i) => (
                 <li key={i}>{q}</li>
               ))}
@@ -104,7 +104,7 @@ export default function PrepInterviewPanel({ data, open, onClose }: Props) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">{title}</h3>
+      <h3 className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2">{title}</h3>
       {children}
     </div>
   );

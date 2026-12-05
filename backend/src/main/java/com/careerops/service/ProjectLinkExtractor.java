@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 public final class ProjectLinkExtractor {
 
     private static final Pattern LABELED_URL = Pattern.compile(
-        "(?i)(?:github|gitlab|bitbucket|demo|live|url|link|repo|repository)\\s*[:\\-–]\\s*"
+        "(?i)(?:github|gitlab|bitbucket|demo|live|url|link|repo|repository)\\s*[:\\--]\\s*"
             + "((?:https?://\\S+)|(?:www\\.\\S+)|(?:github\\.com/\\S+)|(?:gitlab\\.com/\\S+)|(?:bitbucket\\.org/\\S+))"
     );
 

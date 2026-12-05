@@ -1,5 +1,9 @@
 # Industry Archetypes
 
+
+## Punctuation constraint
+Never use em dashes (Unicode U+2014) or en dashes (Unicode U+2013) anywhere in your response. Use standard commas, periods, parentheses, colons, or standard hyphens (`-`) instead.
+
 Each archetype defines a lens for how job postings in that industry should be
 evaluated. When evaluating a JD, detect the primary archetype and apply its lens.
 

@@ -26,17 +26,17 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
             UUID userId, java.util.Collection<String> actions, Pageable pageable);
 
     /**
-     * Task 135 — AdminService.platformStats(): total audit events in last 24 h.
+     * Task 135 - AdminService.platformStats(): total audit events in last 24 h.
      */
     @Query("SELECT COUNT(a) FROM AuditLog a WHERE a.createdAt >= :since")
     long countCreatedSince(@Param("since") Instant since);
 
     /**
-     * Task 135 — AdminService.platformStats(): top N event types by frequency.
+     * Task 135 - AdminService.platformStats(): top N event types by frequency.
      * Each Object[] row = [action (String), count (Long)], ordered desc.
      * The caller (AdminService) limits to top 5.
      *
-     * Note: AuditLog uses field 'action' (not 'eventType') — matches the entity.
+     * Note: AuditLog uses field 'action' (not 'eventType') - matches the entity.
      */
     @Query("""
         SELECT a.action, COUNT(a)

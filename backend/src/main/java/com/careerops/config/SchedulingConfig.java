@@ -36,7 +36,7 @@ public class SchedulingConfig {
         );
     }
 
-    /** Idempotent — local H2 dev disables Flyway, so schedulers need this before first lock. */
+    /** Idempotent - local H2 dev disables Flyway, so schedulers need this before first lock. */
     private static void ensureShedlockTable(DataSource dataSource) {
         try (Connection conn = dataSource.getConnection(); Statement st = conn.createStatement()) {
             st.execute("""

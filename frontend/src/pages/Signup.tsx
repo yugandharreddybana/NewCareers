@@ -1,14 +1,14 @@
 /**
- * Signup.tsx — account creation page.
+ * Signup - account creation, then onboarding.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import ReCAPTCHA from 'react-google-recaptcha';
 import { PageMeta } from '@/components/PageMeta';
 import { SignupPageShell } from '@/components/auth/SignupPageShell';
 import { CAPTCHA_ENABLED, RecaptchaBlock } from '@/components/auth/RecaptchaBlock';
-import { legalPaths } from '@/lib/brand';
+import { AppLoader } from '@/components/ui/AppLoader';
+import { BRAND_NAME, legalPaths } from '@/lib/brand';
 import { authApi } from '@/services/api';
 import { clearOnboardingVerification } from '@/lib/onboardingVerification';
 import { clearPendingSignup, writePendingSignup } from '@/lib/pendingSignup';
@@ -88,9 +88,7 @@ export default function Signup() {
     }
     if (!strength.acceptable) {
       setError(
-        password.length === 0
-          ? 'Please choose a password.'
-          : passwordComplexityHint(),
+        password.length === 0 ? 'Please choose a password.' : passwordComplexityHint(),
       );
       return;
     }
@@ -139,230 +137,206 @@ export default function Signup() {
 
   return (
     <SignupPageShell>
-      <PageMeta title="CareerOps - Sign Up" />
+      <PageMeta title={`Sign up - ${BRAND_NAME}`} />
 
-      <div className="flex flex-col gap-2">
-        <div className="mb-4 flex items-center gap-2">
-          <span
-            className="material-symbols-outlined text-[28px] text-primary"
-            style={{ fontVariationSettings: "'FILL' 1" }}
-            aria-hidden
-          >
-            hexagon
-          </span>
-          <Link
-            to="/"
-            className="font-headline-lg text-headline-lg tracking-tight text-on-surface hover:opacity-90 transition-opacity"
-          >
-            CareerOps
-          </Link>
-        </div>
-        <h1 className="font-headline-xl text-headline-xl text-on-surface">Sign up</h1>
-        <p className="font-body-md text-body-md text-on-surface-variant">
-          Set your login details, then complete your profile to create your account.
-        </p>
-      </div>
-
-      {sessionExpired && (
-        <div
-          role="status"
-          className="mb-4 rounded border border-primary/20 bg-primary/5 px-4 py-3 text-body-md text-on-surface"
+      <div className="login-form">
+        <Link
+          to="/"
+          className="inline-block text-[17px] font-medium tracking-tight text-[var(--login-ink)] hover:text-[var(--login-accent-ink)] transition-colors mb-10"
         >
-          Your sign-up session expired. Please enter your details again to continue.
-        </div>
-      )}
+          {BRAND_NAME}
+        </Link>
 
-      <form className="flex flex-col gap-6" onSubmit={handleSubmit} noValidate>
-        {error && (
+        <h1 className="text-[32px] leading-[1.1] font-medium tracking-[-0.02em] text-[var(--login-ink)] mb-8">
+          Sign up
+        </h1>
+
+        {sessionExpired && (
           <div
-            role="alert"
-            aria-live="polite"
-            className="rounded border border-error bg-error-container px-4 py-3 text-body-md text-on-error-container"
+            role="status"
+            className="mb-5 px-4 py-3 rounded-[10px] bg-[#e6f4f2] border border-[color:var(--login-hairline)] text-[var(--login-ink)] text-sm"
           >
-            {error}
+            Your sign-up session expired. Enter your details again to continue.
           </div>
         )}
 
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <label className="font-label-md text-label-md text-on-surface" htmlFor="name">
-              Full Name
-            </label>
-            <input
-              className="custom-input rounded"
-              id="name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              required
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Jane Doe"
-              disabled={busy}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="font-label-md text-label-md text-on-surface" htmlFor="email">
-              Email Address
-            </label>
-            <input
-              className="custom-input rounded"
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={e => {
-                setEmail(e.target.value);
-                if (error) setError('');
-              }}
-              placeholder="jane@example.com"
-              disabled={busy}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="font-label-md text-label-md text-on-surface" htmlFor="password">
-              Password
-            </label>
-            <input
-              className="custom-input rounded"
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="••••••••"
-              disabled={busy}
-            />
-            {password.length > 0 && strength.label && (
-              <p
-                className="font-label-sm text-label-sm text-on-surface-variant"
-                aria-live="polite"
-              >
-                {strength.label}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-4 rounded-lg border border-surface-variant bg-surface-container-low p-5">
-          <label className="group flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              className="custom-checkbox mt-[2px]"
-              checked={termsAccepted}
-              onChange={e => setTermsAccepted(e.target.checked)}
-              disabled={busy}
-              required
-            />
-            <span className="font-body-md text-body-md text-on-surface-variant transition-colors group-hover:text-on-surface">
-              I agree to the{' '}
-              <Link
-                to={legalPaths.terms}
-                className="text-primary hover:underline"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link
-                to={legalPaths.privacy}
-                className="text-primary hover:underline"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Privacy Policy
-              </Link>
-            </span>
-          </label>
-
-          <div className="h-px w-full bg-surface-variant" />
-
-          <label className="group flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              className="custom-checkbox mt-[2px]"
-              checked={aiProcessingAccepted}
-              onChange={e => setAiProcessingAccepted(e.target.checked)}
-              disabled={busy}
-              required
-            />
-            <span className="font-body-md text-body-md leading-relaxed text-on-surface-variant transition-colors group-hover:text-on-surface">
-              I consent to AI processing of my CV and profile by third-party providers (Anthropic,
-              Google, NVIDIA) for job matching and career skills.
-            </span>
-          </label>
-
-          <label className="group flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              className="custom-checkbox mt-[2px]"
-              checked={marketingAccepted}
-              onChange={e => setMarketingAccepted(e.target.checked)}
-              disabled={busy}
-            />
-            <span className="font-body-md text-body-md text-on-surface-variant transition-colors group-hover:text-on-surface">
-              Send me product tips and job digest emails{' '}
-              <span className="text-secondary">(optional)</span>
-            </span>
-          </label>
-
-          <label className="group flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              className="custom-checkbox mt-[2px]"
-              checked={analyticsAccepted}
-              onChange={e => setAnalyticsAccepted(e.target.checked)}
-              disabled={busy}
-            />
-            <span className="font-body-md text-body-md text-on-surface-variant transition-colors group-hover:text-on-surface">
-              Help improve CareerOps with anonymous usage analytics{' '}
-              <span className="text-secondary">(optional)</span>
-            </span>
-          </label>
-        </div>
-
-        {CAPTCHA_ENABLED && (
-          <RecaptchaBlock
-            ref={captchaRef}
-            onChange={setCaptchaToken}
-            onExpired={() => setCaptchaToken(null)}
-            className="flex justify-center py-2"
-          />
-        )}
-
-        <button
-          className="btn-primary mt-2 flex w-full items-center justify-center gap-2 rounded py-3 font-label-md text-label-md"
-          type="submit"
-          disabled={busy}
-        >
-          {submitting ? (
-            <Loader2 size={17} className="animate-spin" />
-          ) : (
-            <>
-              Continue to profile
-              <span className="material-symbols-outlined text-[18px]" aria-hidden>
-                arrow_forward
-              </span>
-            </>
+        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          {error && (
+            <div
+              role="alert"
+              aria-live="polite"
+              className="px-4 py-3 rounded-[10px] bg-error-container border border-error text-on-error-container text-sm"
+            >
+              {error}
+            </div>
           )}
-        </button>
-      </form>
 
-      <div className="mt-2 text-center">
-        <p className="font-body-md text-body-md text-on-surface-variant">
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                className="block text-[13px] leading-4 font-medium text-[var(--login-ink)]"
+                htmlFor="name"
+              >
+                Full name
+              </label>
+              <input
+                className="login-input"
+                id="name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Jane Doe"
+                disabled={busy}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                className="block text-[13px] leading-4 font-medium text-[var(--login-ink)]"
+                htmlFor="email"
+              >
+                Email
+              </label>
+              <input
+                className="login-input"
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError('');
+                }}
+                placeholder="jane@example.com"
+                disabled={busy}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                className="block text-[13px] leading-4 font-medium text-[var(--login-ink)]"
+                htmlFor="password"
+              >
+                Password
+              </label>
+              <input
+                className="login-input"
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={busy}
+              />
+              {password.length > 0 && strength.label ? (
+                <p className="text-[13px] leading-4 text-[var(--login-muted)]" aria-live="polite">
+                  {strength.label}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-4 rounded-[12px] border border-[color:var(--login-hairline)] bg-[var(--login-raised)] p-4">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 w-4 h-4 rounded border-[color:var(--login-hairline)] text-[var(--login-accent)] focus:ring-[var(--login-accent)]"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                disabled={busy}
+                required
+              />
+              <span className="text-[14px] leading-5 text-[var(--login-secondary)]">
+                I agree to the{' '}
+                <Link
+                  to={legalPaths.terms}
+                  className="text-[var(--login-accent)] hover:text-[var(--login-accent-ink)]"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link
+                  to={legalPaths.privacy}
+                  className="text-[var(--login-accent)] hover:text-[var(--login-accent-ink)]"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Privacy Policy
+                </Link>
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 w-4 h-4 rounded border-[color:var(--login-hairline)] text-[var(--login-accent)] focus:ring-[var(--login-accent)]"
+                checked={aiProcessingAccepted}
+                onChange={(e) => setAiProcessingAccepted(e.target.checked)}
+                disabled={busy}
+                required
+              />
+              <span className="text-[14px] leading-5 text-[var(--login-secondary)]">
+                I consent to AI processing of my CV and profile for job matching and career skills
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 w-4 h-4 rounded border-[color:var(--login-hairline)] text-[var(--login-accent)] focus:ring-[var(--login-accent)]"
+                checked={marketingAccepted}
+                onChange={(e) => setMarketingAccepted(e.target.checked)}
+                disabled={busy}
+              />
+              <span className="text-[14px] leading-5 text-[var(--login-secondary)]">
+                Send me product tips and job digests (optional)
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 w-4 h-4 rounded border-[color:var(--login-hairline)] text-[var(--login-accent)] focus:ring-[var(--login-accent)]"
+                checked={analyticsAccepted}
+                onChange={(e) => setAnalyticsAccepted(e.target.checked)}
+                disabled={busy}
+              />
+              <span className="text-[14px] leading-5 text-[var(--login-secondary)]">
+                Help improve {BRAND_NAME} with anonymous usage analytics (optional)
+              </span>
+            </label>
+          </div>
+
+          {CAPTCHA_ENABLED && (
+            <RecaptchaBlock
+              ref={captchaRef}
+              onChange={setCaptchaToken}
+              onExpired={() => setCaptchaToken(null)}
+              className="flex justify-center py-2"
+            />
+          )}
+
+          <button type="submit" disabled={busy} className="login-btn-primary">
+            {submitting ? <AppLoader layout="inline" size="sm" /> : 'Continue to profile'}
+          </button>
+        </form>
+
+        <p className="mt-8 text-[14px] text-[var(--login-secondary)]">
           Already have an account?{' '}
           <Link
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-[var(--login-accent)] hover:text-[var(--login-accent-ink)] transition-colors"
             to="/login"
           >
-            Sign In
+            Sign in
           </Link>
         </p>
       </div>

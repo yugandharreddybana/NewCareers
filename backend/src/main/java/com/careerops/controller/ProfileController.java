@@ -1,12 +1,12 @@
 package com.careerops.controller;
 
-import com.careerops.annotation.PlanGated;
 import com.careerops.ratelimit.RateLimited;
 import com.careerops.dto.ProfileDtos.*;
 import com.careerops.exception.ApiException;
 import com.careerops.model.UserProfile;
 import com.careerops.service.CvService;
 import com.careerops.service.LinkedInImportService;
+import com.careerops.service.ProfileCvImportService;
 import com.careerops.service.ProfileService;
 import com.careerops.util.AuthUtil;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Section 10 — Task 110
+ * Section 10 - Task 110
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}
@@ -36,13 +36,16 @@ public class ProfileController {
     private final ProfileService            profile;
     private final CvService                 cv;
     private final LinkedInImportService     linkedIn;
+    private final ProfileCvImportService    cvImport;
     private final com.careerops.service.VirusScannerService scanner;
 
     public ProfileController(ProfileService p, CvService c, LinkedInImportService li,
+                             ProfileCvImportService cvImport,
                              com.careerops.service.VirusScannerService s) {
         this.profile  = p;
         this.cv       = c;
         this.linkedIn = li;
+        this.cvImport = cvImport;
         this.scanner  = s;
     }
 
@@ -54,7 +57,7 @@ public class ProfileController {
         return profile.get(AuthUtil.currentUserId());
     }
 
-    /** PUT /profile — saves profile; onboarding job delivery starts via /onboarding/delivery/start. */
+    /** PUT /profile - saves profile; onboarding job delivery starts via /onboarding/delivery/start. */
     @PutMapping
     public ProfileResponse upsert(
             @RequestHeader(value = "If-Match", required = false) Long ifMatch,
@@ -65,18 +68,14 @@ public class ProfileController {
     // ── CV ────────────────────────────────────────────────────────────────
 
     @PostMapping(value = "/cv", consumes = "multipart/form-data")
-    @PlanGated("cv_upload")
+    // ponytail: profile CV upload+parse is free; other cv_upload gates stay on Kanban/resume versions
     @RateLimited(capacity = 30, requestsPerMinute = 30)
-    public Map<String, Object> uploadCv(
-            @RequestParam("file") MultipartFile file) {
+    public CvImportResponse uploadCv(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "applyProfile", defaultValue = "false") boolean applyProfile) {
         scanner.scan(file);
         try {
-            var cvDoc = cv.upload(AuthUtil.currentUserId(), file);
-            return Map.of(
-                    "id",         cvDoc.getId().toString(),
-                    "fileName",   cvDoc.getFileName(),
-                    "uploadedAt", cvDoc.getUploadedAt()
-            );
+            return cvImport.importAndParse(AuthUtil.currentUserId(), file, applyProfile);
         } catch (IOException e) {
             throw ApiException.badRequest("Could not read uploaded file: " + e.getMessage());
         } catch (org.springframework.web.reactive.function.client.WebClientResponseException e) {

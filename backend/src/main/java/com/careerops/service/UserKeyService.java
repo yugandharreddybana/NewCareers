@@ -26,7 +26,7 @@ public class UserKeyService {
         this.masterKek = AesGcmCodec.decodeKey(encodedMasterKek, "APP_MASTER_KEK (app.master.kek)");
     }
 
-    /** Test-only factory — not a Spring bean constructor. */
+    /** Test-only factory - not a Spring bean constructor. */
     static UserKeyService forTest(UserKeyRepository userKeys, byte[] masterKekBytes) {
         return new UserKeyService(userKeys, AesGcmCodec.secretKey(masterKekBytes));
     }

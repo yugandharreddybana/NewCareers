@@ -18,6 +18,6 @@ public record ConversationReplyRequest(
      * The user's answer to Claude's question.
      * Empty string is valid (user clicked Skip).
      */
-    @NotBlank(message = "answer is required — send empty string for Skip")
+    @NotBlank(message = "answer is required - send empty string for Skip")
     String answer
 ) {}

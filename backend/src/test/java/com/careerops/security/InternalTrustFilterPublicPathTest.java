@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Guards onboarding pre-auth routes — missing entries cause
- * "Malformed or missing userId in InternalTrustFilter" on signup.
+ * signup requests being rejected as unauthenticated.
  */
 class InternalTrustFilterPublicPathTest {
 

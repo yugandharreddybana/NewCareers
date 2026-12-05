@@ -100,7 +100,7 @@ public class WatchlistService {
         return toResponse(watchlistRepo.save(w));
     }
 
-    // Called by WatchlistScheduler — runs one active watchlist
+    // Called by WatchlistScheduler - runs one active watchlist
     @Transactional(timeout = 10)
     public WatchlistRun runWatchlist(JobWatchlist w) {
         int matched = (int) (Math.random() * 5);

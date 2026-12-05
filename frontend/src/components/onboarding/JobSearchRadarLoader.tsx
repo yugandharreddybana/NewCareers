@@ -71,7 +71,7 @@ function progressPercent(status: OnboardingDeliveryStatus | null | undefined): n
 
 /**
 
- * Full-screen loader — pixel match to `HomePage` Job Search Radar Animation.
+ * Full-screen loader - pixel match to `HomePage` Job Search Radar Animation.
 
  */
 
@@ -86,9 +86,9 @@ export function JobSearchRadarLoader({
 
   const locationLine = locationHint?.trim()
 
-    ? `${locationHint.trim()} — scanning boards`
+    ? `${locationHint.trim()} - scanning boards`
 
-    : 'Dublin, Ireland — scanning boards';
+    : 'Dublin, Ireland - scanning boards';
 
 
 
@@ -166,7 +166,7 @@ export function JobSearchRadarLoader({
 
           <div className="absolute w-24 h-24 bg-blue-400 rounded-full opacity-0 radar-loader-pulse-ring-delay" />
 
-          <div className="relative z-10 w-20 h-20 bg-white rounded-2xl shadow-xl flex items-center justify-center border border-blue-100">
+          <div className="relative z-10 w-20 h-20 bg-surface-container-lowest rounded-2xl shadow-xl flex items-center justify-center border border-blue-100">
 
             <svg
 
@@ -232,9 +232,9 @@ export function JobSearchRadarLoader({
 
         <div className="space-y-4 max-w-md">
 
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{headline}</h2>
+          <h2 className="text-2xl font-bold text-on-surface tracking-tight">{headline}</h2>
 
-          <p className="text-slate-500 font-medium">{subline}</p>
+          <p className="text-on-surface-variant font-medium">{subline}</p>
 
 
 
@@ -274,7 +274,7 @@ export function JobSearchRadarLoader({
                 <button
                   type="button"
                   onClick={onContinue}
-                  className="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-white transition-colors"
+                  className="px-5 py-2.5 rounded-lg border border-outline-variant text-on-surface font-semibold text-sm hover:bg-surface-container-lowest transition-colors"
                 >
                   Continue to dashboard
                 </button>

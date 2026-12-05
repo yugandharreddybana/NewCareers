@@ -1,4 +1,4 @@
-// Section 3.6 Tasks 69+70 — hook to fire onboarding/feature analytics events
+// Section 3.6 Tasks 69+70 - hook to fire onboarding/feature analytics events
 // Usage: const { trackStep, trackFeature } = useOnboardingTracker();
 import { useCallback } from 'react';
 import { api as axios } from '@/services/api';

@@ -1,5 +1,5 @@
 /**
- * Section 7 — Task 75 (API layer)
+ * Section 7 - Task 75 (API layer)
  * Discovery API service.
  * Covers recommended jobs and keyword search endpoints.
  *
@@ -63,7 +63,7 @@ export const discoveryApi = {
   /**
    * GET /api/jobs/search  (baseURL already includes /api)
    * Server-side filtered search within the user's pipeline.
-   * All params optional — omit to return full pipeline.
+   * All params optional - omit to return full pipeline.
    */
   search: async (params: SearchParams): Promise<SearchResult> => {
     // Strip undefined / empty values before sending

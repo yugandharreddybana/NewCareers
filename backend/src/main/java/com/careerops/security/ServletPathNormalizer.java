@@ -22,7 +22,7 @@ public final class ServletPathNormalizer {
         if (path.length() > 1 && path.endsWith("/")) {
             path = path.substring(0, path.length() - 1);
         }
-        // Browser /api/v1/* hits Java as servlet path /v1/* — align with /auth, /jobs, etc.
+        // Browser /api/v1/* hits Java as servlet path /v1/* - align with /auth, /jobs, etc.
         if (path.startsWith("/v1/")) {
             path = path.substring(3);
         }

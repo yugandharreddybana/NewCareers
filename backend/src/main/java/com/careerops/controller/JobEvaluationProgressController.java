@@ -13,11 +13,11 @@ import java.util.UUID;
  *
  * Frontend connects here BEFORE triggering "Complete Profile" / onboarding delivery.
  * The stream stays open and receives events:
- *   - SOURCE_FOUND   — per source (IrishJobs, LinkedIn, Indeed, etc.) once scraped
- *   - JOB_EVALUATED  — once per job as it is evaluated
- *   - COMPLETE       — when all jobs are evaluated; triggers frontend redirect to dashboard
+ * - SOURCE_FOUND - per source (IrishJobs, LinkedIn, Indeed, etc.) once scraped
+ * - JOB_EVALUATED - once per job as it is evaluated
+ * - COMPLETE - when all jobs are evaluated; triggers frontend redirect to dashboard
  *
- * Timeout: 10 minutes — enough for the full onboarding pipeline even under load.
+ * Timeout: 10 minutes - enough for the full onboarding pipeline even under load.
  */
 @RestController
 @RequestMapping("/api/jobs")
@@ -38,7 +38,7 @@ public class JobEvaluationProgressController {
      */
     @GetMapping(value = "/evaluation-progress", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamProgress(@RequestParam UUID userId) {
-        // 10-minute timeout — generous enough for 100+ job evaluations
+        // 10-minute timeout - generous enough for 100+ job evaluations
         SseEmitter emitter = new SseEmitter(600_000L);
         progressStore.registerEmitter(userId, emitter);
         return emitter;

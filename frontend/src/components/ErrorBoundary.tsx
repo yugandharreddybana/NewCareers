@@ -1,15 +1,15 @@
 /**
- * ErrorBoundary — global React error boundary.
+ * ErrorBoundary - global React error boundary.
  *
  * Pass 6 fixes folded in:
- *   #6.034          — `RouteFallback` link is now context-aware (avoids the
+ *   #6.034 - `RouteFallback` link is now context-aware (avoids the
  *                    Dashboard→Dashboard loop when Dashboard itself crashes).
- *   #6.035          — every caught error is forwarded to `lib/telemetry`.
+ *   #6.035 - every caught error is forwarded to `lib/telemetry`.
  *                    Wire a real reporter (Sentry, LogRocket, …) in main.tsx.
- *   #7.001          — production builds NEVER show the raw error message to
+ *   #7.001 - production builds NEVER show the raw error message to
  *                    the user; dev builds keep the inline detail.
- *   #7.002          — removed `(window as any).__last_error` global pollution.
- *   #7.003          — "Try again" performs a hard re-render via key bump
+ *   #7.002 - removed `(window as any).__last_error` global pollution.
+ *   #7.003 - "Try again" performs a hard re-render via key bump
  *                    instead of leaving the same children mounted with stale
  *                    state, so a transient render error has a real chance to
  *                    recover instead of immediately re-throwing.
@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   private handleReset = () => {
-    // Pass 6 #7.003 — bump key + clear error so children remount cleanly.
+    // Pass 6 #7.003 - bump key + clear error so children remount cleanly.
     this.setState(
       s => ({ hasError: false, error: null, resetKey: s.resetKey + 1 }),
       () => {
@@ -96,17 +96,17 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.props.fallback) return this.props.fallback;
 
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-8" role="alert" aria-live="assertive">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-lg p-8 text-center">
+      <div className="min-h-screen flex items-center justify-center bg-surface-container-low p-8" role="alert" aria-live="assertive">
+        <div className="max-w-md w-full bg-surface-container-lowest rounded-2xl shadow-lg p-8 text-center">
           <div className="text-5xl mb-4" aria-hidden="true">⚠️</div>
-          <h1 className="text-xl font-semibold text-gray-900 mb-2">
+          <h1 className="text-xl font-semibold text-on-surface mb-2">
             Something went wrong
           </h1>
-          <p className="text-gray-500 text-sm mb-6">
+          <p className="text-on-surface-variant text-sm mb-6">
             An unexpected error occurred. You can try again or head back to the dashboard.
           </p>
           {IS_DEV && (
-            <pre className="text-left text-xs bg-gray-100 rounded-lg p-3 mb-6 overflow-auto max-h-32 text-red-600">
+            <pre className="text-left text-xs bg-surface-container rounded-lg p-3 mb-6 overflow-auto max-h-32 text-red-600">
               {this.state.error.message}
             </pre>
           )}
@@ -120,7 +120,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </button>
             <a
               href="/dashboard"
-              className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm hover:bg-gray-50 transition"
+              className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface text-sm hover:bg-surface-container-low transition"
             >
               Go to Dashboard
             </a>
@@ -132,7 +132,7 @@ export class ErrorBoundary extends Component<Props, State> {
 }
 
 /**
- * RouteFallback — compact, route-aware fallback used by App.tsx per-route
+ * RouteFallback - compact, route-aware fallback used by App.tsx per-route
  * boundaries. Avoids the loop where the Dashboard route fails and links to
  * itself (Pass 6 #6.034).
  */
@@ -156,14 +156,14 @@ export function RouteFallback({
     'Go to Dashboard';
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3 text-gray-500 px-6 text-center max-w-lg mx-auto">
+    <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3 text-on-surface-variant px-6 text-center max-w-lg mx-auto">
       <span className="text-3xl" aria-hidden="true">⚠️</span>
       <p className="text-sm">
         {label} failed to load.{' '}
         <a href={safeHref} className="underline text-indigo-500">{safeLabel}</a>.
       </p>
       {IS_DEV && error?.message && (
-        <pre className="text-left text-xs bg-gray-100 rounded-lg p-3 w-full overflow-auto max-h-28 text-red-600">
+        <pre className="text-left text-xs bg-surface-container rounded-lg p-3 w-full overflow-auto max-h-28 text-red-600">
           {error.message}
         </pre>
       )}

@@ -22,25 +22,9 @@ else
 fi
 
 if ! command -v node >/dev/null 2>&1; then
-  warn "Node not on PATH (needed for middleware/frontend)."
+  warn "Node not on PATH (needed for the frontend)."
 else
   ok "Node $(node -v)"
-fi
-
-MW="$ROOT/middleware/.env"
-if [[ ! -f "$MW" ]]; then
-  bad "middleware/.env missing. Run: ./scripts/bootstrap-local.sh"
-else
-  if grep -q 'JAVA_BACKEND_URL=http://localhost:8100' "$MW"; then
-    ok "middleware JAVA_BACKEND_URL=:8100"
-  else
-    bad "middleware/.env JAVA_BACKEND_URL must be http://localhost:8100 for H2 local."
-  fi
-  if grep -Eq '^APP_INTERNAL_SECRET=\s*$' "$MW"; then
-    bad "middleware/.env APP_INTERNAL_SECRET is blank."
-  else
-    ok "middleware APP_INTERNAL_SECRET is set"
-  fi
 fi
 
 if curl -fsS "http://127.0.0.1:8100/api/health" >/dev/null 2>&1; then

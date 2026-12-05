@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ReCAPTCHA from 'react-google-recaptcha';
-import { Loader2, Mail, ShieldCheck } from 'lucide-react';
+import { Mail, ShieldCheck } from 'lucide-react';
 import { OtpInput } from '@/components/auth/OtpInput';
 import { CAPTCHA_ENABLED, RecaptchaBlock } from '@/components/auth/RecaptchaBlock';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { authApi } from '@/services/api';
 import {
   GENERIC_OTP_ERROR,
@@ -164,23 +165,23 @@ export function OnboardingEmailVerificationModal({
       aria-modal="true"
       aria-labelledby="onboarding-verify-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-white/20 bg-white/95 shadow-2xl shadow-[#022c22]/20 overflow-hidden">
-        <div className="px-6 pt-6 pb-4 border-b border-slate-100 bg-gradient-to-br from-[#f0fdfa] to-white">
+      <div className="w-full max-w-md rounded-2xl border border-white/20 bg-surface-container-lowest/95 shadow-2xl shadow-[#022c22]/20 overflow-hidden">
+        <div className="px-6 pt-6 pb-4 border-b border-outline-variant bg-gradient-to-br from-[#f0fdfa] to-white">
           <div className="flex items-center gap-3 mb-2">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#022c22]/10 text-[#022c22]">
               <Mail size={20} aria-hidden />
             </span>
             <div>
-              <h2 id="onboarding-verify-title" className="text-lg font-semibold text-slate-900">
+              <h2 id="onboarding-verify-title" className="text-lg font-semibold text-on-surface">
                 Verify your email
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-on-surface-variant">
                 {otpSent ? 'Code sent to' : 'We will send a code to'}{' '}
-                <span className="font-medium text-slate-700">{maskEmail(email)}</span>
+                <span className="font-medium text-on-surface">{maskEmail(email)}</span>
               </p>
             </div>
           </div>
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className="text-sm text-on-surface-variant leading-relaxed">
             {otpSent
               ? `Enter the 8-digit code from your inbox and complete the security check to finish creating your account${firstName ? `, ${firstName}` : ''}.`
               : `Complete the security check and we will email you an 8-digit verification code${firstName ? `, ${firstName}` : ''}.`}
@@ -190,11 +191,11 @@ export function OnboardingEmailVerificationModal({
         <div className="px-6 py-5 space-y-6">
           {otpSent && (
             <div className="space-y-3">
-              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
                 Email verification code
               </label>
               <OtpInput value={otp} onChange={setOtp} disabled={loading} />
-              <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="flex items-center justify-between text-xs text-on-surface-variant">
                 <span>Resends remaining: {resendsRemaining}</span>
                 <button
                   type="button"
@@ -203,9 +204,7 @@ export function OnboardingEmailVerificationModal({
                   className="font-medium text-[#0d9488] hover:text-[#022c22] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {resendLoading ? (
-                    <span className="inline-flex items-center gap-1">
-                      <Loader2 size={12} className="animate-spin" /> Sending…
-                    </span>
+                    <AppLoader layout="inline" size="sm" label="Sending…" />
                   ) : resendCooldown > 0 ? (
                     `Resend in ${formatCooldown(resendCooldown)}`
                   ) : resendsRemaining <= 0 ? (
@@ -218,8 +217,8 @@ export function OnboardingEmailVerificationModal({
             </div>
           )}
 
-          <div className="space-y-3 pt-2 border-t border-slate-100">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="space-y-3 pt-2 border-t border-outline-variant">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
               <ShieldCheck size={14} aria-hidden />
               Security check
             </div>
@@ -230,8 +229,8 @@ export function OnboardingEmailVerificationModal({
               onExpired={() => setCaptchaToken(null)}
             />
             {!CAPTCHA_ENABLED && (
-              <p className="text-xs text-center text-slate-400">
-                CAPTCHA disabled in development — verification will proceed automatically.
+              <p className="text-xs text-center text-on-surface-variant">
+                CAPTCHA disabled in development - verification will proceed automatically.
               </p>
             )}
           </div>
@@ -247,7 +246,7 @@ export function OnboardingEmailVerificationModal({
               type="button"
               onClick={onCancel}
               disabled={loading || sendLoading}
-              className="flex-1 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+              className="flex-1 py-3 rounded-xl border border-outline-variant text-sm font-medium text-on-surface-variant hover:bg-surface-container-low disabled:opacity-60"
             >
               Cancel
             </button>
@@ -258,7 +257,7 @@ export function OnboardingEmailVerificationModal({
                 disabled={sendLoading || (CAPTCHA_ENABLED && !captchaToken)}
                 className="flex-1 py-3 rounded-xl bg-[#022c22] hover:bg-[#011b16] text-white text-sm font-medium shadow-md disabled:opacity-60 flex items-center justify-center gap-2"
               >
-                {sendLoading ? <Loader2 size={16} className="animate-spin" /> : 'Send code'}
+                {sendLoading ? <AppLoader layout="inline" size="sm" /> : 'Send code'}
               </button>
             ) : (
               <button
@@ -267,7 +266,7 @@ export function OnboardingEmailVerificationModal({
                 disabled={loading || otp.length !== 8 || (CAPTCHA_ENABLED && !captchaToken)}
                 className="flex-1 py-3 rounded-xl bg-[#022c22] hover:bg-[#011b16] text-white text-sm font-medium shadow-md disabled:opacity-60 flex items-center justify-center gap-2"
               >
-                {loading ? <Loader2 size={16} className="animate-spin" /> : 'Verify & continue'}
+                {loading ? <AppLoader layout="inline" size="sm" /> : 'Verify & continue'}
               </button>
             )}
           </div>

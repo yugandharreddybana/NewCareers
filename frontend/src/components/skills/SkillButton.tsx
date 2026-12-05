@@ -1,6 +1,7 @@
 import { SkillState } from '@/types';
-import { Loader2, CheckCircle2, Lock, AlertCircle, Play } from 'lucide-react';
+import { CheckCircle2, Lock, AlertCircle, Play } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { AppLoader } from '@/components/ui/AppLoader';
 
 interface Props {
   skillId?: string;
@@ -15,20 +16,21 @@ interface Props {
 }
 
 export default function SkillButton({ label, icon, state = 'idle', onClick, disabled, className }: Props) {
-  const isDisabled = disabled || state === 'loading' || state === 'locked';
+  // locked implies disabled unless caller passes disabled={false} (upgrade CTA).
+  const isDisabled = state === 'loading' || (disabled ?? state === 'locked');
 
   const styles: Record<SkillState, { bg: string, text: string, border: string, icon: React.ReactNode }> = {
     idle: { 
-      bg: 'bg-white hover:bg-slate-50', 
-      text: 'text-slate-700', 
-      border: 'border-slate-200 hover:border-brand-vibrant/30',
-      icon: icon || <Play size={14} className="text-slate-400 group-hover:text-brand-vibrant" />
+      bg: 'bg-surface-container-lowest hover:bg-surface-container-low', 
+      text: 'text-on-surface', 
+      border: 'border-outline-variant hover:border-brand-vibrant/30',
+      icon: icon || <Play size={14} className="text-on-surface-variant group-hover:text-brand-vibrant" />
     },
     loading: { 
       bg: 'bg-brand-vibrant/5', 
       text: 'text-brand-vibrant', 
       border: 'border-brand-vibrant/20',
-      icon: <Loader2 size={14} className="animate-spin" />
+      icon: <AppLoader layout="inline" size="sm" />
     },
     done: { 
       bg: 'bg-emerald-50 hover:bg-emerald-100', 
@@ -37,9 +39,9 @@ export default function SkillButton({ label, icon, state = 'idle', onClick, disa
       icon: <CheckCircle2 size={14} />
     },
     locked: { 
-      bg: 'bg-slate-50 opacity-60', 
-      text: 'text-slate-400', 
-      border: 'border-slate-200',
+      bg: 'bg-surface-container-low opacity-60', 
+      text: 'text-on-surface-variant', 
+      border: 'border-outline-variant',
       icon: <Lock size={14} />
     },
     error: { 

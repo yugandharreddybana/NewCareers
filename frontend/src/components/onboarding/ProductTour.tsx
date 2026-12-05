@@ -1,5 +1,5 @@
 /**
- * ProductTour — Spotlight-style guided tour
+ * ProductTour - Spotlight-style guided tour
  * - Dims the page with a cutout spotlight over the target element
  * - Tooltip card positioned relative to the spotlight
  * - Animated entry/exit, progress dots, back/next/skip
@@ -7,6 +7,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence, type MotionStyle } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft } from 'lucide-react';
+import { SKILL_COUNT } from '@/lib/skillCatalog';
 
 export interface TourStep {
   targetId:   string;
@@ -123,7 +124,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ steps, onComplete, onS
   const spotlightStyle: React.CSSProperties = rect
     ? {
         position: 'fixed',
-        top:      rect.top  - PAD,
+        top:      rect.top - PAD,
         left:     rect.left - PAD,
         width:    rect.width  + PAD * 2,
         height:   rect.height + PAD * 2,
@@ -170,7 +171,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ steps, onComplete, onS
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           role="dialog"
           aria-label={`Tour step ${current + 1} of ${steps.length}`}
-          className="bg-white rounded-2xl shadow-2xl shadow-black/20 overflow-hidden border border-border"
+          className="bg-surface-container-lowest rounded-2xl shadow-2xl shadow-black/20 overflow-hidden border border-border"
         >
           {/* Header */}
           <div className="flex items-start justify-between px-4 pt-4 pb-2">
@@ -249,7 +250,47 @@ export const ProductTour: React.FC<ProductTourProps> = ({ steps, onComplete, onS
   );
 };
 
-// Pre-defined tour steps — target IDs must match elements on the Dashboard page
+/** Post-signup tour on /dashboard - where to find what after onboarding. */
+export const HOME_APP_TOUR_STEPS: TourStep[] = [
+  {
+    targetId:  'tour-home-intro',
+    title:     'Quick tour: where to find what',
+    body:      'Your profile is ready. In under a minute we’ll show you where matches, your job board, settings, and progress live.',
+    placement: 'bottom',
+  },
+  {
+    targetId:  'top-matches',
+    title:     'Top matches live here',
+    body:      'Roles that fit your profile show up on the Dashboard first. Open a card to review fit, tailor your CV, or start an application.',
+    placement: 'bottom',
+  },
+  {
+    targetId:  'nav-jobs',
+    title:     'Jobs board',
+    body:      'Your full pipeline is under Jobs — saved, applied, interview, and offer stages in one board. Move roles as you progress.',
+    placement: 'bottom',
+  },
+  {
+    targetId:  'nav-dashboard',
+    title:     'Dashboard home',
+    body:      'Return here anytime for today’s matches, permit signals, and a weekly snapshot of your search.',
+    placement: 'bottom',
+  },
+  {
+    targetId:  'nav-account',
+    title:     'Profile & settings',
+    body:      'Update your CV, target roles, location, match threshold, notifications, and billing from the settings gear.',
+    placement: 'left',
+  },
+  {
+    targetId:  'dashboard-analytics',
+    title:     'Weekly progress',
+    body:      'Applications, interviews, and match quality at a glance. Open Full analytics when you want deeper trends.',
+    placement: 'top',
+  },
+];
+
+// Legacy /pipeline tour - target IDs must match elements on PipelineDashboard
 export const DASHBOARD_TOUR_STEPS: TourStep[] = [
   {
     targetId:  'dashboard-search-bar',
@@ -260,7 +301,7 @@ export const DASHBOARD_TOUR_STEPS: TourStep[] = [
   {
     targetId:  'dashboard-skill-actions',
     title:     'Your AI skill toolkit',
-    body:      '14 AI skills generate tailored CVs, cover letters, interview prep, and more — all personalised to the specific role you select.',
+    body:      `Your plan includes AI skills such as tailored CVs and cover letters - unlock the full ${SKILL_COUNT}-skill toolkit as you upgrade.`,
     placement: 'bottom',
   },
   {
@@ -270,9 +311,11 @@ export const DASHBOARD_TOUR_STEPS: TourStep[] = [
     placement: 'top',
   },
   {
-    targetId:  'nav-progress',
-    title:     'Track your weekly progress',
-    body:      'See your application streaks, response rates, and AI-generated wins and bottlenecks every week.',
-    placement: 'right',
+    targetId:  'nav-dashboard',
+    title:     'Back to your home dashboard',
+    body:      'The main Dashboard shows top matches and weekly progress. Use Jobs for the full pipeline board.',
+    placement: 'bottom',
   },
 ];
+
+export const HOME_TOUR_STORAGE_KEY = 'NewCareers_home_tour_done';

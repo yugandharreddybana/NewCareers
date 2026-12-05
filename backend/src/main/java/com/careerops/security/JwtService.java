@@ -15,10 +15,10 @@ import java.time.Instant;
 import java.util.Date;
 
 /**
- * JWT utility service — RS256 with RSA key pair (PKCS#8 private, SPKI public).
+ * JWT utility service - RS256 with RSA key pair (PKCS#8 private, SPKI public).
  *
- * 3.012 — Added @RefreshScope for dynamic key rotation.
- * H-1/H-2 — Revoked JTIs persisted via {@link RevokedJwtJtiRepository}.
+ * 3.012 - Added @RefreshScope for dynamic key rotation.
+ * H-1/H-2 - Revoked JTIs persisted via {@link RevokedJwtJtiRepository}.
  */
 @Service
 @RefreshScope
@@ -114,7 +114,8 @@ public class JwtService {
         try {
             Claims cl = Jwts.parser().verifyWith(publicKey).build().parseSignedClaims(token).getPayload();
             persistRevokedJti(cl.getId(), cl.getExpiration());
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            logger.warn("JWT revocation failed to parse token (possible malformed/replayed token): {}", e.getMessage());
         }
     }
 

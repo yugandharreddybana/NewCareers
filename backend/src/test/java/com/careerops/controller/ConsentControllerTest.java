@@ -6,6 +6,7 @@ import com.careerops.exception.ApiException;
 import com.careerops.model.UserConsent;
 import com.careerops.model.UserConsent.ConsentType;
 import com.careerops.service.UserConsentService;
+import com.careerops.security.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,7 @@ class ConsentControllerTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+    @Autowired JwtService jwt;
 
     @MockBean UserConsentService consentService;
 
@@ -57,8 +59,7 @@ class ConsentControllerTest {
                         new ConsentTypeStatus(false, "v1.0", acceptedAt)));
 
         mockMvc.perform(get("/consents")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("GET", "/consents", new byte[0]))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID))
+                .header("Authorization", bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.essential.accepted").value(true))
                 .andExpect(jsonPath("$.aiProcessing.accepted").value(true))
@@ -90,8 +91,7 @@ class ConsentControllerTest {
                 "version", "v1.0",
                 "accepted", true));
         mockMvc.perform(post("/consents")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("POST", "/consents", marketingBody))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID)
+                .header("Authorization", bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(marketingBody))
                 .andExpect(status().isCreated())
@@ -124,8 +124,7 @@ class ConsentControllerTest {
                 "version", "v1.0",
                 "accepted", false));
         mockMvc.perform(post("/consents")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("POST", "/consents", aiBody))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID)
+                .header("Authorization", bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(aiBody))
                 .andExpect(status().isCreated())
@@ -145,8 +144,7 @@ class ConsentControllerTest {
                 "version", "v1.0",
                 "accepted", true));
         mockMvc.perform(post("/consents")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("POST", "/consents", essentialBody))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID)
+                .header("Authorization", bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(essentialBody))
                 .andExpect(status().isBadRequest());
@@ -159,10 +157,13 @@ class ConsentControllerTest {
                 "consentType", "MARKETING",
                 "version", "v1.0"));
         mockMvc.perform(post("/consents")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("POST", "/consents", missingAcceptedBody))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID)
+                .header("Authorization", bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(missingAcceptedBody))
                 .andExpect(status().isBadRequest());
+    }
+
+    private String bearer() {
+        return "Bearer " + jwt.issue(INTERNAL_USER_ID, "consent@careerops.test");
     }
 }

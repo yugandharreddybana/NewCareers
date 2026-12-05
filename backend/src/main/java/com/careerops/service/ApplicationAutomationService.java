@@ -81,7 +81,7 @@ public class ApplicationAutomationService {
 
     @Transactional(timeout = 10)
     public ApplicationRunResponse startRun(UUID userId, UUID userJobId, StartRunRequest req) {
-        // 3.053 — Check feature flag
+        // 3.053 - Check feature flag
         boolean enabled = flagRepo.findByFlagKey("auto_apply_enabled")
             .map(com.careerops.model.FeatureFlag::getEnabled)
             .orElse(false);
@@ -89,7 +89,7 @@ public class ApplicationAutomationService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Auto-apply feature is currently disabled for maintenance");
         }
 
-        // 3.054 — Simple synchronization to prevent race condition on double-click
+        // 3.054 - Simple synchronization to prevent race condition on double-click
         synchronized ( (userId.toString() + userJobId.toString()).intern() ) {
             if (runRepo.existsByUserIdAndUserJobIdAndStatusIn(userId, userJobId, List.of(com.careerops.model.ApplicationRunStatus.in_progress, com.careerops.model.ApplicationRunStatus.awaiting_approval))) {
                 throw new ApiException(HttpStatus.CONFLICT, "An application run is already active for this job");
@@ -131,7 +131,7 @@ public class ApplicationAutomationService {
             ).toList();
             stepRepo.saveAll(steps);
 
-            // Auto-complete steps 1–3 (simulated)
+            // Auto-complete steps 1-3 (simulated)
             List<ApplicationRunStep> saved = stepRepo.findByRunIdOrderByStepNumberAsc(runId);
             for (ApplicationRunStep s : saved) {
                 if (s.getStepNumber() <= 3) {
@@ -161,7 +161,7 @@ public class ApplicationAutomationService {
             return toRunResponse(runRepo.save(run), true);
         }
 
-        // 2.066 — Verify run state hash
+        // 2.066 - Verify run state hash
         String currentHash = calculateHash(run);
         if (req.runHash() == null || !req.runHash().equals(currentHash)) {
             throw new ApiException(HttpStatus.CONFLICT, "Run state mismatch. Please refresh and review again before approving.");

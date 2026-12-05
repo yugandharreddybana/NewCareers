@@ -380,7 +380,7 @@ export default function Onboarding() {
           clearPendingSignup,
           ensureFreshSession,
           updateProfile,
-          uploadCv: async file => { await profileApi.uploadCv(file); },
+          uploadCv: async file => { await profileApi.uploadCv(file, true); },
           addPortfolioItem: async body => { await profileApi.addPortfolioItem(body); },
           startDelivery: () => onboardingApi.startDelivery(),
           onPhase: setDeliveryStatus,
@@ -399,7 +399,7 @@ export default function Onboarding() {
         if (finishResult.reason === 'plan_limit') {
           toast.error(finishResult.message ?? GENERIC_ONBOARDING_PROFILE_ERROR);
           setMatchingOverlay(false);
-          navigate('/account/billing');
+          nav('/account/billing');
           return;
         }
         if (
@@ -586,9 +586,9 @@ export default function Onboarding() {
         rolesFound: parsed.rolesFound,
         educationFound: parsed.educationFound,
         projectsFound: parsed.projectsFound ?? 0,
-        extractedTechStack: extractedTech.length > 0 ? extractedTech : undefined,
-        extractedTargetRoles: extractedRoles.length > 0 ? extractedRoles : undefined,
-        parseSource: parsed.parseSource,
+        ...(extractedTech.length > 0 ? { extractedTechStack: extractedTech } : {}),
+        ...(extractedRoles.length > 0 ? { extractedTargetRoles: extractedRoles } : {}),
+        ...(parsed.parseSource !== undefined ? { parseSource: parsed.parseSource } : {}),
       });
 
       setCvParseSummary({
@@ -598,9 +598,12 @@ export default function Onboarding() {
       });
 
       if (parsed.parseSource === 'ai' && (parsed.rolesFound > 0 || parsed.educationFound > 0)) {
-        toast.success('Imported details from your CV — review the next steps.');
-      } else if (parsed.parseWarnings?.length) {
-        toast(parsed.parseWarnings[0], { icon: '??' });
+        toast.success('Imported details from your CV - review the next steps.');
+      } else {
+        const firstWarning = parsed.parseWarnings?.[0];
+        if (firstWarning) {
+          toast(firstWarning, { icon: 'ℹ️' });
+        }
       }
 
       if (parsed.rolesFound === 0) {

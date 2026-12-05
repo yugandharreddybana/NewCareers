@@ -111,7 +111,7 @@ export async function expectNewCareersVisible(page: Page): Promise<void> {
 }
 
 export async function expectLoginBrandVisible(page: Page): Promise<void> {
-  await expect(page.getByRole('link', { name: 'CareerOps' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'NewCareers' }).first()).toBeVisible();
 }
 
 export async function expectPageTitleContainsNewCareers(page: Page): Promise<void> {

@@ -1,4 +1,4 @@
-// Section 3.6 Task 74 — In-app checklist for first application success milestone
+// Section 3.6 Task 74 - In-app checklist for first application success milestone
 import React, { useEffect, useState } from 'react';
 import { api as axios } from '@/services/api';
 import { useOnboardingTracker } from '../../hooks/useOnboardingTracker';
@@ -13,7 +13,7 @@ interface ChecklistStep {
 }
 
 const INITIAL_STEPS: ChecklistStep[] = [
-  { key: 'profile_complete',  label: 'Complete your profile',          description: 'Add skills, experience and job preferences.',          href: '/profile' },
+  { key: 'profile_complete',  label: 'Complete your profile',          description: 'Add skills, experience and job preferences.',          href: '/account/profile' },
   { key: 'first_job_saved',   label: 'Save your first job',            description: 'Find a role and save it to your NewCareers board.',      href: '/' },
   { key: 'first_skill_run',   label: 'Run your first AI skill',        description: 'Generate a tailored CV or cover letter for that role.', href: '/' },
   { key: 'planner_viewed',    label: 'Check your Application Planner', description: 'Review auto-generated next steps for your job.',        href: '/' },
@@ -42,7 +42,7 @@ export const FirstApplicationChecklist: React.FC = () => {
 
   return (
     <div
-      className="bg-white border border-slate-200 rounded-2xl p-6 mb-6 shadow-sm animate-enter"
+      className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 mb-6 shadow-sm animate-enter"
       role="region"
       aria-label="Getting started checklist"
     >
@@ -52,13 +52,13 @@ export const FirstApplicationChecklist: React.FC = () => {
             {allDone ? '🎉' : '🚀'}
           </div>
           <div className="flex-1">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-base font-bold text-on-surface flex items-center gap-2">
               {allDone ? "You're all set!" : 'Onboarding Checklist: Get your first application out'}
-              <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-medium text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full">
                 {completedCount} / {steps.length} steps completed
               </span>
             </h3>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <p className="text-sm text-on-surface-variant mt-0.5">
               Follow these simple steps to supercharge your career search with AI.
             </p>
           </div>
@@ -66,14 +66,14 @@ export const FirstApplicationChecklist: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setCollapsed(c => !c)}
-            className="flex items-center gap-1 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl font-semibold text-xs border border-slate-200 transition-all select-none"
+            className="flex items-center gap-1 px-3 py-1.5 bg-surface-container-low hover:bg-surface-container text-on-surface-variant rounded-xl font-semibold text-xs border border-outline-variant transition-all select-none"
           >
             {collapsed ? 'Expand Checklist' : 'Collapse Checklist'}
           </button>
           {allDone && (
             <button
               onClick={() => { setDismissed(true); trackStep('first_application','completed'); }}
-              className="p-1.5 hover:bg-rose-50 text-slate-400 hover:text-rose-500 rounded-xl transition-all"
+              className="p-1.5 hover:bg-rose-50 text-on-surface-variant hover:text-rose-500 rounded-xl transition-all"
               aria-label="Dismiss checklist"
             >
               <X size={16} />
@@ -83,10 +83,10 @@ export const FirstApplicationChecklist: React.FC = () => {
       </div>
 
       {!collapsed && (
-        <div className="mt-6 pt-5 border-t border-slate-100 space-y-4">
+        <div className="mt-6 pt-5 border-t border-outline-variant space-y-4">
           {/* Progress bar */}
           <div className="flex items-center gap-3">
-            <div className="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div className="flex-1 bg-surface-container h-2 rounded-full overflow-hidden">
               <div
                 className="bg-emerald-500 h-full rounded-full transition-all duration-500"
                 style={{ width: `${(completedCount / steps.length) * 100}%` }}
@@ -105,7 +105,7 @@ export const FirstApplicationChecklist: React.FC = () => {
                 className={`p-3.5 rounded-xl border flex items-start gap-3 transition-all ${
                   step.completed
                     ? 'bg-emerald-50/30 border-emerald-100/60'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
+                    : 'bg-surface-container-lowest border-outline-variant hover:border-outline-variant'
                 }`}
               >
                 <div className="shrink-0 mt-0.5">
@@ -118,7 +118,7 @@ export const FirstApplicationChecklist: React.FC = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span className={`text-sm font-semibold truncate ${
-                      step.completed ? 'text-slate-500 line-through' : 'text-slate-800'
+                      step.completed ? 'text-on-surface-variant line-through' : 'text-on-surface'
                     }`}>
                       {step.label}
                     </span>
@@ -132,7 +132,7 @@ export const FirstApplicationChecklist: React.FC = () => {
                     )}
                   </div>
                   <p className={`text-xs mt-1 leading-relaxed ${
-                    step.completed ? 'text-slate-400' : 'text-slate-500'
+                    step.completed ? 'text-on-surface-variant' : 'text-on-surface-variant'
                   }`}>
                     {step.description}
                   </p>

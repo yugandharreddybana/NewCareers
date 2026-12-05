@@ -23,10 +23,10 @@ import java.util.concurrent.Executors;
  * Admin-only manual trigger for employment permit statistics ingestion.
  */
 @RestController
-@RequestMapping("/v1/admin")
+@RequestMapping({"/v1/admin", "/admin"})
 @RequiredArgsConstructor
 @Slf4j
-@Tag(name = "Admin — Permit ingestion")
+@Tag(name = "Admin - Permit ingestion")
 public class AdminPermitIngestionController {
 
     private final PermitIngestionService ingestionService;

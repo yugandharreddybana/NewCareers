@@ -23,12 +23,12 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Section 10 — Task 109
+ * Section 10 - Task 109
  *
  * Accepts a LinkedIn data export ZIP file and parses three CSVs:
- *   - Profile.csv   → first/last name, headline, location
- *   - Positions.csv → job titles mapped to target roles
- *   - Skills.csv    → skill names mapped to tech stack
+ * - Profile.csv   → first/last name, headline, location
+ * - Positions.csv → job titles mapped to target roles
+ * - Skills.csv    → skill names mapped to tech stack
  *
  * All updates are non-destructive: existing array values are merged,
  * not replaced, so the user does not lose manually entered data.

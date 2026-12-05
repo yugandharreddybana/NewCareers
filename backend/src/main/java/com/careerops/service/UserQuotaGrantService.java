@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /**
  * Resolves optional per-email or per-user-id quota grants configured in {@code careerops.quota-grants}.
- * Grants apply only to listed accounts — no other user is affected.
+ * Grants apply only to listed accounts - no other user is affected.
  */
 @Service
 public class UserQuotaGrantService {

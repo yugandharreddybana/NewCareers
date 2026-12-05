@@ -1,212 +1,114 @@
 <!DOCTYPE html>
-<html lang="{{DOC_LANG}}">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8"/>
   <title>{{NAME}} - CV</title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
+    /* Layout matches the letter CV: 10pt serif, blue small-caps name,
+       contact under the name, and a blue rule under each heading. */
     @page {
-      size: A4;
-      margin: 0.7in;
+      size: letter;
+      margin: 0.33in 0.53in 0.46in 0.53in;
     }
 
-    html, body {
-      background: #ffffff;
-    }
+    * { margin: 0; padding: 0; }
+
+    html, body { background: #ffffff; }
 
     body {
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 10.5pt;
-      line-height: 1.45;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 10pt;
+      line-height: 1.2;
       color: #111111;
-      max-width: 210mm;
-      margin: 0 auto;
-      padding: 0.7in;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
+      padding: 0.33in 0.53in 0.46in 0.53in;
     }
 
     @media print {
-      body {
-        padding: 0;
-        max-width: none;
-      }
-
-      .page-break {
-        page-break-before: always;
-      }
+      body { padding: 0; }
     }
 
-    .cv-header {
-      text-align: left;
-      margin-bottom: 14pt;
-      padding-bottom: 8pt;
-      border-bottom: 1pt solid #222222;
-    }
+    a { color: #111111; text-decoration: none; }
 
-    .cv-header h1,
+    .cv-header { text-align: center; margin: 0 0 1pt 0; }
+
     .cv-name {
-      font-size: 16pt;
-      font-weight: 700;
-      margin-bottom: 4pt;
-      letter-spacing: 0.2pt;
-    }
-
-    .contact-line,
-    .cv-role-line {
-      font-size: 10.25pt;
+      color: #0066CC;
+      font-size: 19pt;
+      line-height: 21pt;
       font-weight: 400;
-      color: #222222;
-      line-height: 1.4;
-      margin-bottom: 4pt;
+      font-variant: small-caps;
+      letter-spacing: 0.04em;
     }
 
-    .header-preamble {
-      margin-top: 4pt;
-      font-size: 10pt;
-      color: #333333;
-      line-height: 1.45;
+    .header-preamble { margin-top: 1pt; }
+
+    .contact-row, .links-row {
+      font-size: 9pt;
+      line-height: 1.25;
+      text-align: center;
+      margin-top: 1pt;
     }
 
-    .header-preamble .contact-row,
-    .header-preamble .links-row {
-      margin-bottom: 2pt;
-    }
+    .contact-item { margin-right: 1.15em; }
+    .links-row a { margin-right: 1.15em; }
 
-    .header-preamble a {
-      color: #1155cc;
-      text-decoration: underline;
-    }
-
-    .section-content,
-    .summary,
-    .section-body,
-    .experience-bullets li,
-    .skill-line,
-    .edu-entry {
-      text-align: justify;
-    }
-
-    .section {
-      margin-top: 12pt;
-    }
+    .section { margin: 0; padding: 0; }
 
     .section h2 {
-      font-size: 11.5pt;
+      color: #0066CC;
+      font-size: 10.5pt;
+      line-height: 12pt;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.4pt;
-      border-bottom: 0.75pt solid #cfcfcf;
-      padding-bottom: 3pt;
-      margin-bottom: 7pt;
-      text-align: left;
+      border-bottom: 0.55pt solid #0066CC;
+      padding: 8pt 0 1.5pt 0;
+      margin: 0 0 3pt 0;
     }
 
-    .entry,
-    .experience-entry {
-      margin-bottom: 10pt;
-    }
-
-    .entry-header,
-    .experience-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12pt;
-      margin-bottom: 2pt;
-    }
-
-    .entry-title,
-    .experience-title {
-      font-size: 10.75pt;
-      font-weight: 700;
-      color: #111111;
-    }
-
-    .entry-dates,
-    .experience-dates {
-      font-size: 9.75pt;
-      font-weight: 400;
-      color: #444444;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .entry-subline,
-    .experience-company {
-      font-size: 10.25pt;
-      font-weight: 700;
-      color: #333333;
-      margin-bottom: 4pt;
-    }
-
-    .experience-bullets,
-    .entry ul {
+    .summary, .section-content p.summary {
+      text-align: justify;
       margin: 0;
-      padding-left: 18pt;
-      list-style-type: square;
     }
 
-    .experience-bullets li,
-    .entry li {
-      font-size: 10.25pt;
-      line-height: 1.4;
-      margin-bottom: 2pt;
+    ul {
+      margin: 1pt 0 0 0;
+      padding-left: 1.15em;
+      list-style-type: disc;
     }
 
-    .skills-grid {
-      font-size: 10.25pt;
-      line-height: 1.5;
+    li { margin: 0; padding: 0; line-height: 1.25; }
+
+    table.role-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 0 1pt 0;
     }
 
-    .skill-line,
-    .skills-category {
-      margin-bottom: 4pt;
+    table.role-table td {
+      padding: 0;
+      vertical-align: baseline;
+      font-size: 10pt;
     }
 
-    .skills-category strong {
-      font-weight: 700;
-    }
+    td.role-title, td.role-dates { font-weight: 700; }
+    td.role-dates, td.role-loc { text-align: right; white-space: nowrap; }
+    td.role-org, td.role-loc { font-style: italic; font-weight: 400; }
+    .role-title em, .role-title a, .project-sep { font-weight: 400; font-style: normal; }
+    .role-title em { font-style: italic; }
+    a.project-link { text-decoration: underline; }
 
-    .education-entry,
-    .edu-entry,
-    .cert-entry,
-    .project-entry {
-      margin-bottom: 7pt;
-      font-size: 10.25pt;
-      line-height: 1.45;
-    }
+    .entry { margin: 0 0 6pt 0; }
+    .project-entry { margin-bottom: 5pt; }
 
-    .education-entry strong,
-    .cert-entry strong,
-    .project-entry strong,
-    .degree {
-      font-weight: 700;
-      color: #111111;
-    }
-
-    .muted {
-      color: #444444;
-    }
-
-    .plain-text-block {
-      font-size: 10.25pt;
-      line-height: 1.5;
-      color: #222222;
-    }
+    .edu-entry { margin: 0 0 2pt 0; }
+    .edu-entry .degree { font-weight: 700; }
   </style>
 </head>
 <body>
-
   <header class="cv-header">
     <h1 class="cv-name">{{NAME}}</h1>
-    <div class="contact-line cv-role-line">{{CONTACT_LINE}}</div>
     {{HEADER_PREAMBLE}}
   </header>
-
   {{SECTIONS_BODY}}
-
 </body>
 </html>

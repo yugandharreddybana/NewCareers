@@ -20,7 +20,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /**
- * Issue 2.047 — Idempotency-Key support for POST endpoints.
+ * Issue 2.047 - Idempotency-Key support for POST endpoints.
  * Prevents double-processing of requests by caching the response for a given key.
  */
 @Component
@@ -53,8 +53,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             return;
         }
 
-        // We need the userId, but the InternalTrustFilter might not have run yet if we are before it.
-        // In SecurityConfig, we should place this AFTER InternalTrustFilter.
+        // JwtSessionFilter runs before this filter and sets the security context.
         UUID userId;
         try {
             userId = AuthUtil.currentUserId();

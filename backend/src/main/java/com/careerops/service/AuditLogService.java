@@ -14,9 +14,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Task 115 — Audit log service.
+ * Task 115 - Audit log service.
  * Called on every login, every skill run, every data export, and account deletion.
- * Never throws — logging failure must never block the primary action.
+ * Never throws - logging failure must never block the primary action.
  */
 @Service
 public class AuditLogService {
@@ -45,7 +45,7 @@ public class AuditLogService {
 
             Map<String, Object> meta = metadata != null ? new HashMap<>(metadata) : new HashMap<>();
             
-            // 3.035 — Mask sensitive keys before persisting to DB
+            // 3.035 - Mask sensitive keys before persisting to DB
             maskSecrets(meta);
 
             AuditLog entry = AuditLog.builder()
@@ -79,12 +79,12 @@ public class AuditLogService {
         }
     }
 
-    /** Convenience overload — no HttpServletRequest (e.g. scheduled/cron contexts). */
+    /** Convenience overload - no HttpServletRequest (e.g. scheduled/cron contexts). */
     public void log(@Nullable UUID userId, String action, @Nullable Map<String, Object> metadata) {
         log(userId, action, null, metadata);
     }
 
-    /** Convenience overload — no metadata. */
+    /** Convenience overload - no metadata. */
     public void log(@Nullable UUID userId, String action, @Nullable HttpServletRequest request) {
         log(userId, action, request, null);
     }

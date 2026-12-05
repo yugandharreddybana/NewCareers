@@ -12,9 +12,21 @@ const MARKDOWN_H1 = /^#\s+(.+)$/;
 const BULLET = /^(\d+[.)])\s+(.+)$/;
 const DASH_BULLET = /^[-*•]\s+(.+)$/;
 const SECTION_HEADING = /^([A-Za-z][A-Za-z0-9\s/&'-]{2,48}):\s*$/;
-const INLINE_SECTION_LABEL =
-  /^((?:Salary|Compensation|Pay|Hybrid|Remote|On-site|On site|Location|About(?: the)?(?: role| us| company)?|Responsibilities|Requirements|Must have|Nice to have|Tech(?:nology)? stack|Benefits|What you(?:'|')?ll do|What we offer|Key skills|Qualifications|The role|Your role|Job description|Overview))\s*:\s*(.+)$/i;
-const INLINE_SECTION_BREAK = /\s+(?=(?:Salary|Compensation|Pay|Hybrid|Remote|On-site|On site|Location|About(?: the)?(?: role| us| company)?|Responsibilities|Requirements|Must have|Nice to have|Tech(?:nology)? stack|Benefits|What you(?:'|')?ll do|What we offer|Key skills|Qualifications|The role|Your role|Job description|Overview)\s*:)/gi;
+const SECTION_LABELS =
+  'Salary|Compensation|Pay|Hybrid|Remote|On-site|On site|Location|Headquarters|Company Description|Company overview|About(?: the)?(?: role| us| company)?|Responsibilities|Requirements|Must have|Nice to have|Tech(?:nology)? stack|Benefits|What you(?:\'|\')?ll do|What we offer|Key skills|Qualifications|The role|Your role|Job description|Overview';
+const INLINE_SECTION_LABEL = new RegExp(
+  `^((?:${SECTION_LABELS}))\\s*:\\s*(.+)$`,
+  'i',
+);
+const INLINE_SECTION_BREAK = new RegExp(
+  `\\s+(?=(?:${SECTION_LABELS})\\s*:)`,
+  'gi',
+);
+/** Stuck labels with no colon/space before the next capitalised word (scraped walls). */
+const STUCK_SECTION_LABEL = new RegExp(
+  `\\b(Headquarters|Company Description|Company overview|About the company)(?=[A-Z])`,
+  'gi',
+);
 const INLINE_BULLET = /\s+([•\-*])\s+/g;
 const INLINE_NUMBERED = /\s+(\d+[.)])\s+/g;
 const ALL_CAPS_HEADING = /^[A-Z][A-Z0-9\s/&,'()-]{3,58}$/;
@@ -71,8 +83,10 @@ export function splitLongParagraphText(text: string, sentencesPerChunk = 2): str
 export function preprocessJobDescription(plain: string): string {
   let text = cleanJobDescriptionText(plain);
   if (!text) return text;
-  if (!text.includes('\n') && text.length > 200) {
-    text = text.replace(INLINE_SECTION_BREAK, '\n\n');
+  text = text.replace(STUCK_SECTION_LABEL, '\n\n$1:\n');
+  // Always break labelled sections (including after stuck-label rewrites insert newlines).
+  text = text.replace(INLINE_SECTION_BREAK, '\n\n');
+  if (text.length > 200) {
     text = text.replace(INLINE_BULLET, '\n$1 ');
     text = text.replace(INLINE_NUMBERED, '\n$1 ');
   }

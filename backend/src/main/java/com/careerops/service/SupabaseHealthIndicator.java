@@ -5,7 +5,7 @@ import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.stereotype.Component;
 
 /**
- * 3.086 — Actuator Health Indicator for Supabase.
+ * 3.086 - Actuator Health Indicator for Supabase.
  * Verifies that the storage layer is reachable and authorized.
  */
 @Component

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Copy, CheckCircle2, FileText, FileDown } from 'lucide-react';
-import { formatSkillTokens } from '@/lib/formatSkillTokens';
+import { formatSkillTokens, formatTokenBreakdown } from '@/lib/formatSkillTokens';
 
 interface CoverLetterOutput {
   letter: string;
@@ -8,6 +8,9 @@ interface CoverLetterOutput {
   personalisationHighlights?: string[];
   wordCount?: number;
   tokensUsed?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  subject?: string;
 }
 
 interface Props {
@@ -28,6 +31,7 @@ export function CoverLetterPanel({ data, tokensUsed, onDownloadPdf }: Props) {
 
   const resolvedTokens = tokensUsed ?? data.tokensUsed;
   const tokenLabel = formatSkillTokens(resolvedTokens);
+  const tokenTitle = formatTokenBreakdown(resolvedTokens, data.inputTokens, data.outputTokens);
   const paragraphs = splitParagraphs(data.letter);
 
   const copyLetter = () => {
@@ -46,12 +50,16 @@ export function CoverLetterPanel({ data, tokensUsed, onDownloadPdf }: Props) {
           </span>
         )}
         {data.toneIndicator && (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-low border border-outline-variant text-on-surface-variant text-xs font-semibold">
             🎯 {data.toneIndicator}
           </span>
         )}
         {tokenLabel && (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-xs font-semibold">
+          <span
+            className="inline-flex items-center px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-xs font-semibold"
+            title={tokenTitle ?? tokenLabel}
+            aria-label={tokenTitle ?? tokenLabel}
+          >
             {tokenLabel}
           </span>
         )}
@@ -60,7 +68,7 @@ export function CoverLetterPanel({ data, tokensUsed, onDownloadPdf }: Props) {
           <button
             onClick={copyLetter}
             type="button"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-300 text-xs font-semibold transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-brand-600 hover:border-brand-300 text-xs font-semibold transition-all"
           >
             {copied ? <CheckCircle2 size={12} className="text-emerald-500" /> : <Copy size={12} />}
             {copied ? 'Copied!' : 'Copy Letter'}
@@ -80,7 +88,7 @@ export function CoverLetterPanel({ data, tokensUsed, onDownloadPdf }: Props) {
       </div>
 
       {/* Letter body */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 text-sm text-slate-800 leading-relaxed font-sans space-y-4">
+      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5 text-sm text-on-surface leading-relaxed font-sans space-y-4">
         {paragraphs.map((paragraph, index) => (
           <p key={index} className="m-0 whitespace-pre-line">
             {paragraph}
@@ -91,12 +99,12 @@ export function CoverLetterPanel({ data, tokensUsed, onDownloadPdf }: Props) {
       {/* Personalisation highlights */}
       {(data.personalisationHighlights?.length ?? 0) > 0 && (
         <div>
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+          <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
             What makes this personal
           </p>
           <ul className="space-y-1">
             {data.personalisationHighlights!.map((h, i) => (
-              <li key={i} className="flex items-start gap-2 text-xs text-slate-600">
+              <li key={i} className="flex items-start gap-2 text-xs text-on-surface-variant">
                 <span className="mt-0.5 text-emerald-500 shrink-0">✓</span>
                 {h}
               </li>

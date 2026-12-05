@@ -22,7 +22,7 @@ interface Props { data: SkillsGapOutput; }
 const PRIORITY_STYLE: Record<string, string> = {
   high:   'bg-rose-50 text-rose-700 border-rose-200',
   medium: 'bg-amber-50 text-amber-700 border-amber-200',
-  low:    'bg-slate-50 text-slate-500 border-slate-200',
+  low:    'bg-surface-container-low text-on-surface-variant border-outline-variant',
 };
 
 export function SkillsGapPlanPanel({ data }: Props) {
@@ -30,7 +30,7 @@ export function SkillsGapPlanPanel({ data }: Props) {
     <div className="space-y-5">
       {/* Summary */}
       {data.summary && (
-        <p className="text-sm text-slate-600 italic bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 leading-relaxed">
+        <p className="text-sm text-on-surface-variant italic bg-surface-container-low border border-outline-variant rounded-xl px-4 py-2.5 leading-relaxed">
           🗺️ {data.summary}
         </p>
       )}
@@ -44,25 +44,25 @@ export function SkillsGapPlanPanel({ data }: Props) {
 
       {/* Gap cards */}
       {data.gaps?.map((gap, i) => (
-        <div key={i} className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div key={i} className="border border-outline-variant rounded-xl overflow-hidden shadow-sm">
           {/* Header */}
-          <div className="px-4 py-3 bg-white flex items-center justify-between border-b border-slate-100">
+          <div className="px-4 py-3 bg-surface-container-lowest flex items-center justify-between border-b border-outline-variant">
             <div className="flex items-center gap-2">
-              <Target size={14} className="text-slate-400" />
-              <span className="font-semibold text-sm text-slate-900">{gap.skill}</span>
+              <Target size={14} className="text-on-surface-variant" />
+              <span className="font-semibold text-sm text-on-surface">{gap.skill}</span>
               <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${PRIORITY_STYLE[gap.priority] ?? PRIORITY_STYLE.low}`}>
                 {gap.priority}
               </span>
             </div>
             {gap.weeklyHours != null && (
-              <span className="text-xs text-slate-400 font-medium">{gap.weeklyHours} h/wk</span>
+              <span className="text-xs text-on-surface-variant font-medium">{gap.weeklyHours} h/wk</span>
             )}
           </div>
 
           {/* Course */}
           {gap.course && (
-            <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-slate-500 font-semibold">{gap.course.platform}</span>
+            <div className="px-4 py-2 bg-surface-container-low border-b border-outline-variant flex items-center gap-2 flex-wrap">
+              <span className="text-xs text-on-surface-variant font-semibold">{gap.course.platform}</span>
               {gap.course.url ? (
                 <a
                   href={gap.course.url}
@@ -73,16 +73,16 @@ export function SkillsGapPlanPanel({ data }: Props) {
                   {gap.course.title} <ExternalLink size={10} />
                 </a>
               ) : (
-                <span className="text-xs text-slate-600">{gap.course.title}</span>
+                <span className="text-xs text-on-surface-variant">{gap.course.title}</span>
               )}
               {gap.course.durationHours != null && (
-                <span className="text-xs text-slate-400 ml-auto">{gap.course.durationHours}h total</span>
+                <span className="text-xs text-on-surface-variant ml-auto">{gap.course.durationHours}h total</span>
               )}
             </div>
           )}
 
           {/* 30/60/90 milestones */}
-          <div className="grid grid-cols-3 divide-x divide-slate-100">
+          <div className="grid grid-cols-3 divide-x divide-outline-variant">
             {[
               { label: '30 days', value: gap.milestone30, accent: 'text-amber-600 bg-amber-50' },
               { label: '60 days', value: gap.milestone60, accent: 'text-indigo-600 bg-indigo-50' },
@@ -92,7 +92,7 @@ export function SkillsGapPlanPanel({ data }: Props) {
                 <p className={`text-[10px] font-bold uppercase tracking-wide mb-1 px-1.5 py-0.5 rounded inline-block ${m.accent}`}>
                   {m.label}
                 </p>
-                <p className="text-xs text-slate-600 leading-snug mt-1">{m.value}</p>
+                <p className="text-xs text-on-surface-variant leading-snug mt-1">{m.value}</p>
               </div>
             ) : null)}
           </div>

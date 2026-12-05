@@ -1,5 +1,5 @@
 /**
- * types/skills-data.ts — specific interfaces for SkillRunResponse.data payloads
+ * types/skills-data.ts - specific interfaces for SkillRunResponse.data payloads
  */
 
 export interface CompareRow {

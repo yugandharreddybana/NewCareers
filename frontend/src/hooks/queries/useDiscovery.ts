@@ -11,7 +11,7 @@ export function useRecommendedJobs(options?: { enabled?: boolean }) {
   });
 }
 
-/** Server-side pipeline search — only runs when explicitly enabled (submit / pagination). */
+/** Server-side pipeline search - only runs when explicitly enabled (submit / pagination). */
 export function useJobSearch(params: SearchParams, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.discovery.search(params),

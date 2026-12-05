@@ -28,14 +28,14 @@ describe('jobPostingMeta', () => {
   });
 
   it('formatSalaryDisplay falls back to parsed salary', () => {
-    const label = formatSalaryDisplay(job({ salaryMin: undefined, salaryMax: undefined }));
+    const label = formatSalaryDisplay(job());
     expect(label).toContain('€60,000');
     expect(label).not.toBe('Competitive');
   });
 
   it('formatSalaryDisplay prefers structured salary fields', () => {
     const label = formatSalaryDisplay(job({ salaryMin: 70000, salaryMax: 90000, currency: 'EUR' }));
-    expect(label).toBe('€70k – €90k');
+    expect(label).toBe('€70k - €90k');
   });
 
   it('parses bare EUR range without Salary label', () => {
@@ -46,6 +46,51 @@ describe('jobPostingMeta', () => {
     );
     expect(label).toContain('55,000');
     expect(label).not.toBe('Competitive');
+  });
+
+  it('parses hyphen salary range €60,000 - €75,000', () => {
+    const label = formatSalaryDisplay(
+      job({ description: 'Salary: €60,000 - €75,000 DOE\nRequirements: Java' }),
+    );
+    expect(label).toContain('€60,000');
+    expect(label).toContain('€75,000');
+  });
+
+  it('parses compact EUR 60k-75k', () => {
+    const label = formatSalaryDisplay(
+      job({ description: 'Package EUR 60k-75k plus bonus. Hybrid role.' }),
+    );
+    expect(label.toLowerCase()).toMatch(/60k/);
+    expect(label.toLowerCase()).toMatch(/75k/);
+  });
+
+  it('parses €50,000 to €65,000', () => {
+    const label = formatSalaryDisplay(
+      job({ description: 'Compensation: €50,000 to €65,000 per annum' }),
+    );
+    expect(label).toContain('€50,000');
+    expect(label).toContain('€65,000');
+  });
+
+  it('parses en-dash salary after sanitize without throwing', () => {
+    const enDash = '\u2013';
+    expect(() =>
+      formatSalaryDisplay(
+        job({ description: `Salary: €60,000 ${enDash} €75,000 DOE` }),
+      ),
+    ).not.toThrow();
+    const label = formatSalaryDisplay(
+      job({ description: `Salary: €60,000 ${enDash} €75,000 DOE` }),
+    );
+    expect(label).toContain('€60,000');
+    expect(label).toContain('€75,000');
+  });
+
+  it('returns empty string when no salary is listed', () => {
+    const label = formatSalaryDisplay(
+      job({ description: 'About the role: Build great products. Requirements: Java.' }),
+    );
+    expect(label).toBe('');
   });
 
   it('returns empty string when salary is only competitive placeholder', () => {

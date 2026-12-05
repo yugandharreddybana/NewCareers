@@ -7,8 +7,8 @@ import {
   resetApiLoading,
 } from './apiLoading';
 
-function mockConfig(url = '/profile'): InternalAxiosRequestConfig {
-  return { url, method: 'get' } as InternalAxiosRequestConfig;
+function mockConfig(url = '/profile', method = 'post'): InternalAxiosRequestConfig {
+  return { url, method } as InternalAxiosRequestConfig;
 }
 
 describe('apiLoading', () => {
@@ -21,6 +21,12 @@ describe('apiLoading', () => {
     startApiLoading(config);
     expect(getApiLoadingSnapshot().active).toBe(true);
     endApiLoading(config);
+    expect(getApiLoadingSnapshot().active).toBe(false);
+  });
+
+  it('does not track GET requests (in-page loaders own those)', () => {
+    const config = mockConfig('/jobs', 'get');
+    startApiLoading(config);
     expect(getApiLoadingSnapshot().active).toBe(false);
   });
 
@@ -41,7 +47,7 @@ describe('apiLoading', () => {
   });
 
   it('getApiLoadingSnapshot uses last message without Array.at', () => {
-    startApiLoading({ url: '/profile', method: 'get', loaderMessage: 'First' } as InternalAxiosRequestConfig);
+    startApiLoading({ url: '/profile', method: 'post', loaderMessage: 'First' } as InternalAxiosRequestConfig);
     startApiLoading({ url: '/jobs/fetch', method: 'post' } as InternalAxiosRequestConfig);
     const snap = getApiLoadingSnapshot();
     expect(snap.active).toBe(true);

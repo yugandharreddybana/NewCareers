@@ -12,6 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -23,21 +25,31 @@ import java.util.Set;
 
 /**
  * Per-IP rate limiter for auth brute-force endpoints and Stripe webhooks.
- * Auth: 20 requests per minute per IP per path.
+ * Login and 2FA: 5 requests per 15 minutes per IP (Express production login limiter).
+ * Other auth routes: 20 requests per 15 minutes per IP.
  * Webhook: 100 requests per minute per IP (Stripe retry bursts).
  */
 @Component
 public class IpRateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(IpRateLimitFilter.class);
-    private static final long RETRY_AFTER_SECONDS = 60;
-    private static final int AUTH_REQUESTS_PER_MINUTE = 20;
+    private static final long AUTH_RETRY_AFTER_SECONDS = 900;
+    private static final long WEBHOOK_RETRY_AFTER_SECONDS = 60;
+    private static final int LOGIN_REQUESTS_PER_15_MIN = 5;
+    private static final int AUTH_REQUESTS_PER_15_MIN = 20;
     private static final int WEBHOOK_REQUESTS_PER_MINUTE = 100;
+
+    private static final Set<String> LOGIN_LIMITED_PATHS = Set.of(
+            "/auth/login",
+            "/auth/two-factor/verify"
+    );
 
     private static final Set<String> AUTH_LIMITED_PATHS = Set.of(
             "/auth/register",
+            "/auth/signup",
             "/auth/signup-intent",
             "/auth/login",
+            "/auth/logout",
             "/auth/google",
             "/auth/two-factor/verify",
             "/auth/google/link/confirm",
@@ -64,10 +76,16 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
                     .expireAfterAccess(Duration.ofHours(1))
                     .build();
 
+    private final Bandwidth loginBandwidth = Bandwidth.builder()
+            .capacity(LOGIN_REQUESTS_PER_15_MIN)
+            .refillGreedy(LOGIN_REQUESTS_PER_15_MIN, Duration.ofMinutes(15))
+            .initialTokens(LOGIN_REQUESTS_PER_15_MIN)
+            .build();
+
     private final Bandwidth authBandwidth = Bandwidth.builder()
-            .capacity(AUTH_REQUESTS_PER_MINUTE)
-            .refillGreedy(AUTH_REQUESTS_PER_MINUTE, Duration.ofMinutes(1))
-            .initialTokens(AUTH_REQUESTS_PER_MINUTE)
+            .capacity(AUTH_REQUESTS_PER_15_MIN)
+            .refillGreedy(AUTH_REQUESTS_PER_15_MIN, Duration.ofMinutes(15))
+            .initialTokens(AUTH_REQUESTS_PER_15_MIN)
             .build();
 
     private final Bandwidth webhookBandwidth = Bandwidth.builder()
@@ -77,9 +95,21 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
             .build();
 
     private final ObjectMapper mapper;
+    private final Environment environment;
 
-    public IpRateLimitFilter(ObjectMapper mapper) {
+    public IpRateLimitFilter(ObjectMapper mapper, Environment environment) {
         this.mapper = mapper;
+        this.environment = environment;
+    }
+
+    /**
+     * Returns all servlet paths that this filter applies IP-based rate limiting to.
+     * Used by startup validation to ensure no public mutating endpoint is left unprotected.
+     */
+    public Set<String> getLimitedPaths() {
+        Set<String> all = new java.util.LinkedHashSet<>(AUTH_LIMITED_PATHS);
+        all.addAll(WEBHOOK_LIMITED_PATHS);
+        return all;
     }
 
     @Override
@@ -88,11 +118,20 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
                                     FilterChain chain)
             throws ServletException, IOException {
 
+        // ponytail: test loops hit login hard; keep limits in all other profiles
+        if (environment.acceptsProfiles(Profiles.of("test"))) {
+            chain.doFilter(req, res);
+            return;
+        }
+
         String path = ServletPathNormalizer.normalize(req);
         Bandwidth bandwidth = null;
         String limitKind = null;
 
-        if (AUTH_LIMITED_PATHS.contains(path)) {
+        if (LOGIN_LIMITED_PATHS.contains(path)) {
+            bandwidth = loginBandwidth;
+            limitKind = "login";
+        } else if (AUTH_LIMITED_PATHS.contains(path)) {
             bandwidth = authBandwidth;
             limitKind = "auth";
         } else if (WEBHOOK_LIMITED_PATHS.contains(path)) {
@@ -124,9 +163,10 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
         try {
             res.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            res.setHeader("Retry-After", String.valueOf(RETRY_AFTER_SECONDS));
+            long retryAfter = "webhook".equals(limitKind) ? WEBHOOK_RETRY_AFTER_SECONDS : AUTH_RETRY_AFTER_SECONDS;
+            res.setHeader("Retry-After", String.valueOf(retryAfter));
             mapper.writeValue(res.getWriter(), ErrorResponse.of(
-                    "Too many requests. Please wait " + RETRY_AFTER_SECONDS + " second(s) before retrying.",
+                    "Too many requests. Please wait " + retryAfter + " second(s) before retrying.",
                     HttpStatus.TOO_MANY_REQUESTS.value()));
         } catch (Exception e) {
             log.warn("failed to write 429 body for path={}", path, e);

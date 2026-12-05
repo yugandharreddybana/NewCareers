@@ -12,7 +12,8 @@ import { clearAuthState, E2E_API_URL, requireLiveStack } from './helpers/stack';
 
 const API_HEADERS = { 'X-Requested-With': 'XMLHttpRequest' };
 
-test.describe('H-14 — Google consent sheet (UI)', () => {
+// Google sign-in removed from /login; consent sheet is no longer reachable there.
+test.describe.skip('H-14 — Google consent sheet (UI)', () => {
   test.beforeEach(async ({ page }) => {
     await clearAuthState(page);
     await page.goto('/login?e2e=google-consent');
@@ -63,7 +64,7 @@ test.describe('H-14 — Google consent sheet (UI)', () => {
   });
 });
 
-test.describe('N-1 — middleware forwards Google consents', () => {
+test.describe('N-1 — Google login accepts consents', () => {
   test('POST /auth/google with consents does not fail on missing terms', async ({ request }) => {
     await requireLiveStack(request);
 

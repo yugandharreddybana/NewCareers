@@ -34,7 +34,7 @@ function asStringList(value: unknown): string[] {
         const summary = asString(item.summary);
         const dateHint = asString(item.dateHint);
         if (headline && summary) {
-          return dateHint ? `${headline} — ${summary} (${dateHint})` : `${headline} — ${summary}`;
+          return dateHint ? `${headline} - ${summary} (${dateHint})` : `${headline} - ${summary}`;
         }
         return headline ?? summary;
       }
@@ -77,7 +77,7 @@ function parseNews(value: unknown): NewsItem[] {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+      <h4 className="text-xs font-semibold text-on-surface-variant dark:text-on-surface-variant uppercase tracking-wide">
         {title}
       </h4>
       {children}
@@ -104,7 +104,7 @@ function BulletList({
   return (
     <ul className="space-y-1.5">
       {items.map((item, i) => (
-        <li key={i} className="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200 leading-relaxed">
+        <li key={i} className="flex items-start gap-2 text-sm text-on-surface dark:text-gray-200 leading-relaxed">
           <span className={`shrink-0 mt-0.5 ${iconClass}`}>{icon}</span>
           <span>{item}</span>
         </li>
@@ -139,23 +139,23 @@ export function ResearchCompanyOutput({ data }: Props) {
   return (
     <div className="space-y-5">
       {company && (
-        <p className="text-sm font-semibold text-gray-900 dark:text-white">{company}</p>
+        <p className="text-sm font-semibold text-on-surface dark:text-white">{company}</p>
       )}
 
       {summary && (
-        <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-4">
-          <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{summary}</p>
+        <div className="rounded-xl border border-outline-variant dark:border-gray-700 bg-surface-container-low dark:bg-gray-800/50 p-4">
+          <p className="text-sm text-on-surface dark:text-gray-300 leading-relaxed">{summary}</p>
         </div>
       )}
 
       {culture && (culture.overview || culture.workStyle || culture.positiveThemes?.length || culture.negativeThemes?.length) && (
         <Section title="Culture">
           {culture.overview && (
-            <p className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">{culture.overview}</p>
+            <p className="text-sm text-on-surface dark:text-gray-200 leading-relaxed">{culture.overview}</p>
           )}
           {culture.workStyle && (
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              <span className="font-medium text-gray-700 dark:text-gray-300">Work style: </span>
+            <p className="text-sm text-on-surface-variant dark:text-on-surface-variant">
+              <span className="font-medium text-on-surface dark:text-gray-300">Work style: </span>
               {culture.workStyle}
             </p>
           )}
@@ -178,11 +178,11 @@ export function ResearchCompanyOutput({ data }: Props) {
         <Section title="Recent news">
           <ul className="space-y-3">
             {news.map((item, i) => (
-              <li key={i} className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">
+              <li key={i} className="text-sm text-on-surface dark:text-gray-200 leading-relaxed">
                 {item.headline && <p className="font-medium">{item.headline}</p>}
-                {item.summary && <p className="text-gray-600 dark:text-gray-400 mt-0.5">{item.summary}</p>}
+                {item.summary && <p className="text-on-surface-variant dark:text-on-surface-variant mt-0.5">{item.summary}</p>}
                 {item.dateHint && (
-                  <p className="text-xs text-gray-400 mt-1">{item.dateHint}</p>
+                  <p className="text-xs text-on-surface-variant mt-1">{item.dateHint}</p>
                 )}
               </li>
             ))}
@@ -193,10 +193,10 @@ export function ResearchCompanyOutput({ data }: Props) {
       {(compensation?.signals || compensation?.salaryBandHint || salaryBenchmark) && (
         <Section title="Compensation">
           {compensation?.signals && (
-            <p className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">{compensation.signals}</p>
+            <p className="text-sm text-on-surface dark:text-gray-200 leading-relaxed">{compensation.signals}</p>
           )}
           {compensation?.salaryBandHint && (
-            <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
+            <p className="text-sm text-on-surface dark:text-gray-300 mt-1">
               <span className="font-medium">Typical band: </span>
               {compensation.salaryBandHint}
               {compensation.currency ? ` ${compensation.currency}` : ''}
@@ -207,10 +207,10 @@ export function ResearchCompanyOutput({ data }: Props) {
               {Object.entries(salaryBenchmark).map(([level, val]) => (
                 <div
                   key={level}
-                  className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-center"
+                  className="rounded-lg border border-outline-variant dark:border-gray-700 bg-surface-container-lowest dark:bg-gray-900 px-3 py-2 text-center"
                 >
-                  <div className="text-xs text-gray-400 capitalize">{level}</div>
-                  <div className="text-sm font-medium text-gray-900 dark:text-white mt-0.5">{String(val)}</div>
+                  <div className="text-xs text-on-surface-variant capitalize">{level}</div>
+                  <div className="text-sm font-medium text-on-surface dark:text-white mt-0.5">{String(val)}</div>
                 </div>
               ))}
             </div>
@@ -233,26 +233,26 @@ export function ResearchCompanyOutput({ data }: Props) {
       {(interview?.values || interview?.priorities || interviewStyle) && (
         <Section title="Interview intelligence">
           {interview?.values && (
-            <p className="text-sm text-gray-800 dark:text-gray-200">
+            <p className="text-sm text-on-surface dark:text-gray-200">
               <span className="font-medium">Values: </span>
               {interview.values}
             </p>
           )}
           {interview?.priorities && (
-            <p className="text-sm text-gray-800 dark:text-gray-200 mt-1">
+            <p className="text-sm text-on-surface dark:text-gray-200 mt-1">
               <span className="font-medium">Priorities: </span>
               {interview.priorities}
             </p>
           )}
           {interviewStyle && (
-            <p className="text-sm text-gray-800 dark:text-gray-200 mt-1">{interviewStyle}</p>
+            <p className="text-sm text-on-surface dark:text-gray-200 mt-1">{interviewStyle}</p>
           )}
         </Section>
       )}
 
       {((interview?.questionsToAsk?.length ?? 0) > 0 || legacyQuestions.length > 0) && (
         <Section title="Questions to ask them">
-          <ol className="space-y-1.5 list-decimal list-inside text-sm text-gray-800 dark:text-gray-200">
+          <ol className="space-y-1.5 list-decimal list-inside text-sm text-on-surface dark:text-gray-200">
             {(interview?.questionsToAsk ?? legacyQuestions).map((q, i) => (
               <li key={i}>{q}</li>
             ))}
@@ -261,7 +261,7 @@ export function ResearchCompanyOutput({ data }: Props) {
       )}
 
       {limitations && (
-        <p className="text-xs text-gray-500 dark:text-gray-400 italic border-t border-gray-200 dark:border-gray-700 pt-3">
+        <p className="text-xs text-on-surface-variant dark:text-on-surface-variant italic border-t border-outline-variant dark:border-gray-700 pt-3">
           {limitations}
         </p>
       )}

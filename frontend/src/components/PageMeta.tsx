@@ -1,5 +1,5 @@
 /**
- * PageMeta — sets the document <title> and meta description for each page.
+ * PageMeta - sets the document <title> and meta description for each page.
  */
 import { Helmet } from 'react-helmet-async';
 import { BRAND_NAME } from '@/lib/brand';

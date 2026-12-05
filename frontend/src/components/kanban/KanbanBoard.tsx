@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useKanbanPatchMutation } from '@/hooks/queries';
 import type { JobCard, KanbanColumn } from '@/types';
 import { formatPulledAt } from '@/lib/utils';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { JobSourceBadge } from '@/components/ui/JobSourceBadge';
 import AppliedCvModal from './AppliedCvModal';
 import toast from 'react-hot-toast';
 
-/** Saved jobs appear in Discovered with a bookmark badge — not a separate column. */
+/** Saved jobs appear in Discovered with a bookmark badge - not a separate column. */
 const DISPLAY_COLUMNS: KanbanColumn[] = ['Discovered', 'Applied', 'Interview', 'Offer', 'Rejected'];
 
 const COLUMN_META: Record<KanbanColumn, { label: string; dot: string }> = {
@@ -54,9 +55,21 @@ export const KanbanBoard: React.FC<Props> = ({ jobs: initialJobs, onJobClick, on
   const [overCol, setOverCol] = useState<KanbanColumn | null>(null);
   const [cvModal, setCvModal] = useState<{ userJobId: string; jobTitle: string } | null>(null);
   const patchInFlight = useRef<Set<string>>(new Set());
+  const [savingIds, setSavingIds] = useState<Set<string>>(() => new Set());
   const moveJobMutation = useKanbanPatchMutation();
 
   useEffect(() => { setJobs(initialJobs); }, [initialJobs]);
+
+  const markSaving = (userJobId: string, saving: boolean) => {
+    if (saving) patchInFlight.current.add(userJobId);
+    else patchInFlight.current.delete(userJobId);
+    setSavingIds(prev => {
+      const next = new Set(prev);
+      if (saving) next.add(userJobId);
+      else next.delete(userJobId);
+      return next;
+    });
+  };
 
   const byColumn = useCallback((col: KanbanColumn) => {
     if (col === 'Discovered') {
@@ -67,7 +80,7 @@ export const KanbanBoard: React.FC<Props> = ({ jobs: initialJobs, onJobClick, on
 
   const runMove = {
     mutate: ({ job, sourceCol, targetCol }: MoveJobPayload) => {
-      patchInFlight.current.add(job.userJobId);
+      markSaving(job.userJobId, true);
       setJobs(prev => prev.map(item =>
         item.userJobId === job.userJobId ? { ...item, kanbanColumn: targetCol } : item,
       ));
@@ -87,7 +100,7 @@ export const KanbanBoard: React.FC<Props> = ({ jobs: initialJobs, onJobClick, on
             toast.error('Failed to move card. Please try again.');
           },
           onSettled: () => {
-            patchInFlight.current.delete(job.userJobId);
+            markSaving(job.userJobId, false);
           },
         },
       );
@@ -193,7 +206,7 @@ export const KanbanBoard: React.FC<Props> = ({ jobs: initialJobs, onJobClick, on
                 {colJobs.map(job => (
                   <div
                     key={job.userJobId}
-                    draggable
+                    draggable={!savingIds.has(job.userJobId)}
                     onDragStart={e => handleDragStart(e, job)}
                     onClick={() => onJobClick?.(job)}
                     className={[
@@ -203,8 +216,14 @@ export const KanbanBoard: React.FC<Props> = ({ jobs: initialJobs, onJobClick, on
                       'hover:-translate-y-[2px] hover:border-primary',
                       'select-none relative',
                       col === 'Interview' ? 'border-l-4 border-l-primary' : '',
+                      savingIds.has(job.userJobId) ? 'opacity-70 pointer-events-none' : '',
                     ].join(' ')}
                   >
+                    {savingIds.has(job.userJobId) ? (
+                      <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/60">
+                        <AppLoader layout="inline" size="sm" />
+                      </div>
+                    ) : null}
                     <div className="flex justify-between items-start mb-3">
                       <div className="w-10 h-10 rounded-lg bg-secondary-fixed border border-outline-variant flex items-center justify-center text-[11px] font-bold text-on-secondary-fixed-variant">
                         {getCardInitial(job.company)}

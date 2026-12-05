@@ -18,13 +18,37 @@ import {
   formatEducationYearRange,
   formatWorkDateRange,
 } from '@/lib/profileDisplayFormat';
+import { splitDescriptionBullets } from '@/lib/profileTextFormat';
 
 export const EXPERIENCE_OPTIONS = [
-  { value: '0-2', label: '0–2 years' },
-  { value: '3-5', label: '3–5 years' },
-  { value: '6-10', label: '6–10 years' },
+  { value: '0-2', label: '0-2 years' },
+  { value: '3-5', label: '3-5 years' },
+  { value: '6-10', label: '6-10 years' },
   { value: '10+', label: '10+ years' },
 ] as const;
+
+export function BulletList({ text }: { text: string }) {
+  const items = splitDescriptionBullets(text);
+  if (items.length === 0) return null;
+  return (
+    <ul className="settings-snapshot-bullets">
+      {items.map(item => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function ProfileLink({ href, label }: { href: string; label: string }) {
+  const trimmed = href.trim();
+  if (!trimmed) return null;
+  const url = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return (
+    <a className="settings-profile-link" href={url} target="_blank" rel="noopener noreferrer">
+      {label}
+    </a>
+  );
+}
 
 export function SectionHeader({
   icon,
@@ -61,7 +85,7 @@ function SnapshotField({
   value: string;
   fullWidth?: boolean;
 }) {
-  const display = value.trim() || '—';
+  const display = value.trim() || '-';
   return (
     <div className={`settings-snapshot-field${fullWidth ? ' settings-snapshot-field--full' : ''}`}>
       <dt className="settings-snapshot-field__label">{label}</dt>
@@ -156,7 +180,7 @@ export function SettingsSavedSnapshot({
             <SnapshotField label="Availability" value={form.availability} />
             <SnapshotField
               label="Salary"
-              value={`${form.salaryCurrency} ${form.salaryMinK}k – ${form.salaryMaxK}k`}
+              value={`${form.salaryCurrency} ${form.salaryMinK}k - ${form.salaryMaxK}k`}
             />
             <SnapshotField
               label="Minimum match"
@@ -216,9 +240,7 @@ export function SettingsSavedSnapshot({
                       {meta ? (
                         <span className="settings-snapshot-list__meta">{meta}</span>
                       ) : null}
-                      {w.description.trim() ? (
-                        <p className="settings-snapshot-list__body">{w.description.trim()}</p>
-                      ) : null}
+                      {w.description.trim() ? <BulletList text={w.description} /> : null}
                     </li>
                   );
                 })}
@@ -251,18 +273,17 @@ export function SettingsSavedSnapshot({
             {projectRows.length > 0 && (
               <ul className="settings-snapshot-list settings-snapshot-list--spaced">
                 {projectRows.map(item => {
-                  const meta = [item.location?.trim(), item.url?.trim()]
-                    .filter(Boolean)
-                    .join(' · ');
+                  const meta = item.location?.trim() ?? '';
                   return (
                     <li key={item.id}>
                       <span className="settings-snapshot-list__title">{item.title}</span>
                       {meta ? (
                         <span className="settings-snapshot-list__meta">{meta}</span>
                       ) : null}
-                      {item.description?.trim() ? (
-                        <p className="settings-snapshot-list__body">{item.description.trim()}</p>
+                      {item.url?.trim() ? (
+                        <ProfileLink href={item.url} label={item.url.trim()} />
                       ) : null}
+                      {item.description?.trim() ? <BulletList text={item.description} /> : null}
                       {(item.techTags ?? []).length > 0 ? (
                         <div className="settings-snapshot-chip-row settings-snapshot-chip-row--tight">
                           {(item.techTags ?? []).map(tag => (
@@ -539,7 +560,7 @@ export function SettingsPreferencesSection({
     list.includes(value) ? list.filter(v => v !== value) : [...list, value];
   const salaryLabel = useMemo(() => {
     const sym = form.salaryCurrency === 'USD' ? '$' : form.salaryCurrency === 'GBP' ? '£' : '€';
-    return `${sym}${form.salaryMinK}k – ${sym}${form.salaryMaxK}k`;
+    return `${sym}${form.salaryMinK}k - ${sym}${form.salaryMaxK}k`;
   }, [form.salaryCurrency, form.salaryMinK, form.salaryMaxK]);
   const patchWorkSettings = (patchWs: Partial<WorkSettings>) =>
     patch({ workSettings: { ...form.workSettings, ...patchWs } });

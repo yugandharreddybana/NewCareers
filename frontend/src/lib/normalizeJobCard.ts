@@ -97,7 +97,7 @@ export function normalizeJobDetail(raw: Partial<JobDetail>): JobDetail {
   return detail;
 }
 
-/** Route param for job detail — always the user_jobs row id. */
+/** Route param for job detail - always the user_jobs row id. */
 export function jobDetailPath(userJobId: string): string {
   return `/jobs/${userJobId}`;
 }

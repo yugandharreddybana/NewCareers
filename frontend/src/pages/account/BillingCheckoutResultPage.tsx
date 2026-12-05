@@ -10,7 +10,7 @@ type Variant = 'success' | 'cancel';
 const COPY: Record<Variant, { title: string; body: string; icon: string; tone: string }> = {
   success: {
     title: 'Subscription updated',
-    body: 'Your payment was successful. Your plan is now active — you can manage billing anytime from account settings.',
+    body: 'Your payment was successful. Your plan is now active - you can manage billing anytime from account settings.',
     icon: 'check_circle',
     tone: 'text-primary',
   },

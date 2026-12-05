@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 
 /**
- * Issue 2.074 — Structural validation.
+ * Issue 2.074 - Structural validation.
  * Configures Jackson to FAIL_ON_UNKNOWN_PROPERTIES so that clients cannot send
  * extra fields in request bodies, enforcing strict schema compliance at the edge.
  */
@@ -20,7 +20,7 @@ public class JacksonConfig {
     @Bean
     @Primary
     public ObjectMapper objectMapper(Jackson2ObjectMapperBuilder builder) {
-        // Issue 2.077 — Prevent OOM from deeply nested JSON
+        // Issue 2.077 - Prevent OOM from deeply nested JSON
         com.fasterxml.jackson.core.JsonFactory factory = com.fasterxml.jackson.core.JsonFactory.builder()
                 .streamReadConstraints(com.fasterxml.jackson.core.StreamReadConstraints.builder()
                         .maxNestingDepth(20) // Set a reasonable limit for this app

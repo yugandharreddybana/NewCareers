@@ -1,21 +1,21 @@
 /**
- * useJobs.ts — Batch 5 (production-hardened)
+ * useJobs.ts - Batch 5 (production-hardened)
  *
  * Production fixes over initial Batch 5 commit:
- *   P1 – useInfiniteJobsFeed now also updates the *infinite* query cache in
+ *   P1 - useInfiniteJobsFeed now also updates the *infinite* query cache in
  *        useKanbanPatchMutation and useJobFavoriteMutation (previously only
  *        the flat list cache was updated, so optimistic changes were invisible
  *        in the virtualised feed).
- *   P2 – placeholderData is typed correctly (keepPreviousData pattern for
- *        TanStack v5 — the function form).
- *   P3 – FEED_PAGE_SIZE exposed so PipelineDashboard can display
+ *   P2 - placeholderData is typed correctly (keepPreviousData pattern for
+ *        TanStack v5 - the function form).
+ *   P3 - FEED_PAGE_SIZE exposed so PipelineDashboard can display
  *        "X more to load" accurately.
- *   P4 – jobsApi.list() already returns a superset of InfiniteJobsPage so we
+ *   P4 - jobsApi.list() already returns a superset of InfiniteJobsPage so we
  *        derive hasMore / nextPage from the API's own hasMore flag rather than
  *        comparing items.length to FEED_PAGE_SIZE (avoids off-by-one on last
  *        page).
- *   P5 – ensurePipelineSkillsSynced guard reset only on hard error (network),
- *        not on soft API errors — avoids infinite re-sync loops.
+ *   P5 - ensurePipelineSkillsSynced guard reset only on hard error (network),
+ *        not on soft API errors - avoids infinite re-sync loops.
  */
 import {
   useMutation,
@@ -44,7 +44,7 @@ export function resetPipelineSkillsSync(): void {
   lastRefreshSkillsFailureAt = 0;
 }
 
-/** After profile/CV edits that affect match scores — force re-sync on next feed load. */
+/** After profile/CV edits that affect match scores - force re-sync on next feed load. */
 export function invalidatePipelineAfterProfileChange(): void {
   resetPipelineSkillsSync();
   void queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all });
@@ -65,7 +65,7 @@ async function ensurePipelineSkillsSynced(): Promise<void> {
 const infiniteFeedKey = (filters: Record<string, unknown> = {}) =>
   [...queryKeys.jobs.list(), 'infinite', filters] as const;
 
-// ── B5.020 – Infinite paginated feed ─────────────────────────────────────
+// ── B5.020 - Infinite paginated feed ─────────────────────────────────────
 export type InfiniteJobsPage = {
   items: JobCard[];
   /** null means no more pages */
@@ -88,7 +88,7 @@ export function useInfiniteJobsFeed(
       const res = await jobsApi.list(pageParam as number, FEED_PAGE_SIZE);
       return {
         items:      res.items,
-        // P4 – use the API's own hasMore flag
+        // P4 - use the API's own hasMore flag
         nextPage:   res.hasMore ? (pageParam as number) + 1 : null,
         totalCount: res.totalCount ?? res.items.length,
         dailyCount: res.dailyCount ?? 0,
@@ -100,7 +100,7 @@ export function useInfiniteJobsFeed(
     getNextPageParam: (lastPage: InfiniteJobsPage) => lastPage.nextPage ?? undefined,
     enabled: options.enabled ?? true,
     staleTime: 60_000,
-    // P2 – correct TanStack v5 keepPreviousData pattern
+    // P2 - correct TanStack v5 keepPreviousData pattern
     placeholderData: keepPreviousData,
   });
 }
@@ -189,7 +189,7 @@ export function useFetchIrishJobsMutation() {
 }
 
 // ── Helper: patch a job card in the infinite feed cache ───────────────────
-// P1 – Both kanban + favorite mutations now update the infinite cache.
+// P1 - Both kanban + favorite mutations now update the infinite cache.
 function patchInfiniteCache(
   qc: ReturnType<typeof useQueryClient>,
   userJobId: string,
@@ -219,7 +219,7 @@ function patchInfiniteCache(
   );
 }
 
-// ── B5.021 – Kanban patch with optimistic update ──────────────────────────
+// ── B5.021 - Kanban patch with optimistic update ──────────────────────────
 export function useKanbanPatchMutation() {
   const qc = useQueryClient();
   return useMutation({
@@ -262,7 +262,7 @@ export function useKanbanPatchMutation() {
   });
 }
 
-// ── B5.022 – Favorite toggle with optimistic update ───────────────────────
+// ── B5.022 - Favorite toggle with optimistic update ───────────────────────
 export function useJobFavoriteMutation() {
   const qc = useQueryClient();
   return useMutation({

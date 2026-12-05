@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Loads candidate jobs from the canonical {@code careerops.jobs} pool only — no external HTTP.
+ * Loads candidate jobs from the canonical {@code careerops.jobs} pool only - no external HTTP.
  */
 @Service
 public class CachedJobPoolService {

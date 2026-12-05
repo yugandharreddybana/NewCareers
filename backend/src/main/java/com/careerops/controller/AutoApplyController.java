@@ -18,7 +18,7 @@ import java.util.UUID;
  * - Exposed: X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After
  */
 @RestController
-@RequestMapping("/applications/auto")
+@RequestMapping({"/applications/auto", "/auto-apply"})
 @io.micrometer.core.annotation.Timed
 public class AutoApplyController {
 

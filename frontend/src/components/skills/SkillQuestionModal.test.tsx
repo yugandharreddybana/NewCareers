@@ -1,5 +1,5 @@
 /**
- * Task 147 — SkillQuestionModal tests
+ * Task 147 - SkillQuestionModal tests
  *
  *  ✓ Opens when pending_answer (open=true)
  *  ✓ Submit button disabled when input is empty

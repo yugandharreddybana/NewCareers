@@ -1,5 +1,5 @@
 /**
- * skillsApi.ts — single source of truth for the AI-skills HTTP layer.
+ * skillsApi.ts - single source of truth for the AI-skills HTTP layer.
  */
 import { api, ensureFreshSession } from './api';
 import type {
@@ -120,15 +120,30 @@ export const skillsApi = {
     skillName: string,
     runId?: string,
   ): Promise<void> => {
-    const params = runId ? { runId } : undefined;
-    const response = await withFreshSessionRetry(() =>
-      api.get(`/skills/pdf/${userJobId}/${skillName}`, {
-        params,
-        responseType: 'blob',
-        timeout: PDF_TIMEOUT_MS,
-      }),
-    );
-    triggerDownload(asPdfBlob(response.data), `${skillName}-report.pdf`);
+    try {
+      const params = runId ? { runId } : undefined;
+      const response = await withFreshSessionRetry(() =>
+        api.get(`/skills/pdf/${userJobId}/${skillName}`, {
+          params,
+          responseType: 'blob',
+          timeout: PDF_TIMEOUT_MS,
+        }),
+      );
+      const blob = asPdfBlob(response.data);
+      const header = await readBlobPrefix(blob, 5);
+      if (!hasPdfMagicBytes(blob.size, header)) {
+        throw new Error(await pdfDownloadErrorMessage({ response: { data: response.data } }));
+      }
+      triggerDownload(
+        blob,
+        filenameFromDisposition(response.headers?.['content-disposition'], `${skillName}-report.pdf`),
+      );
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message && !('response' in err)) {
+        throw err;
+      }
+      throw new Error(await pdfDownloadErrorMessage(err));
+    }
   },
 
   downloadEvaluationReportPdf: async (
@@ -170,31 +185,62 @@ export const skillsApi = {
   },
 
   downloadResumePdf: async (userJobId: string): Promise<void> => {
-    const response = await withFreshSessionRetry(() =>
-      api.get(
-        `/skills/pdf/${userJobId}/resume`,
-        { responseType: 'blob', timeout: PDF_TIMEOUT_MS },
-      ),
-    );
-    triggerDownload(asPdfBlob(response.data), 'tailored-resume.pdf');
+    try {
+      const response = await withFreshSessionRetry(() =>
+        api.get(
+          `/skills/pdf/${userJobId}/resume`,
+          { responseType: 'blob', timeout: PDF_TIMEOUT_MS },
+        ),
+      );
+      const blob = asPdfBlob(response.data);
+      const header = await readBlobPrefix(blob, 5);
+      if (!hasPdfMagicBytes(blob.size, header)) {
+        throw new Error(await pdfDownloadErrorMessage({ response: { data: response.data } }));
+      }
+      triggerDownload(
+        blob,
+        filenameFromDisposition(response.headers?.['content-disposition'], 'CV.pdf'),
+      );
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message && !('response' in err)) {
+        throw err;
+      }
+      throw new Error(await pdfDownloadErrorMessage(err));
+    }
   },
 
   downloadResumeDocx: async (userJobId: string): Promise<void> => {
-    const response = await withFreshSessionRetry(() =>
-      api.get(
-        `/skills/docx/${userJobId}/resume`,
-        {
-          responseType: 'blob',
-          timeout: PDF_TIMEOUT_MS,
-        },
-      ),
-    );
-    const blob = response.data instanceof Blob
-      ? response.data
-      : new Blob([response.data as BlobPart], {
-          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        });
-    triggerDownload(blob, 'tailored-resume.docx');
+    try {
+      const response = await withFreshSessionRetry(() =>
+        api.get(
+          `/skills/docx/${userJobId}/resume`,
+          {
+            responseType: 'blob',
+            timeout: PDF_TIMEOUT_MS,
+          },
+        ),
+      );
+      const raw = response.data instanceof Blob
+        ? response.data
+        : new Blob([response.data as BlobPart]);
+      const header = await readBlobPrefix(raw, 2);
+      // DOCX is a zip archive.
+      if (raw.size < 4 || header[0] !== 0x50 || header[1] !== 0x4b) {
+        throw new Error(await pdfDownloadErrorMessage({ response: { data: raw } }));
+      }
+      const blob = new Blob([raw], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      });
+      triggerDownload(
+        blob,
+        filenameFromDisposition(response.headers?.['content-disposition'], 'CV.docx'),
+      );
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message && !('response' in err)) {
+        throw err;
+      }
+      throw new Error(await pdfDownloadErrorMessage(err));
+    }
   },
 
   getResumePreview: async (userJobId: string) => {
@@ -226,6 +272,48 @@ export const skillsApi = {
   last:          (userJobId: string, skill: string)        => skillsApi.getLastRun(userJobId, skill),
 };
 
+function hasPdfMagicBytes(size: number, prefix: Uint8Array): boolean {
+  return (
+    size >= 5 &&
+    prefix.length >= 4 &&
+    prefix[0] === 0x25 &&
+    prefix[1] === 0x50 &&
+    prefix[2] === 0x44 &&
+    prefix[3] === 0x46
+  );
+}
+
+async function readBlobPrefix(blob: Blob, length: number): Promise<Uint8Array> {
+  const slice = blob.slice(0, length);
+  if (typeof slice.arrayBuffer === 'function') {
+    return new Uint8Array(await slice.arrayBuffer());
+  }
+  if (typeof FileReader !== 'undefined') {
+    return await new Promise<Uint8Array>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read file'));
+      reader.readAsArrayBuffer(slice);
+    });
+  }
+  return new Uint8Array(await new Response(slice).arrayBuffer());
+}
+
+async function readBlobText(blob: Blob): Promise<string> {
+  if (typeof blob.text === 'function') {
+    return blob.text();
+  }
+  if (typeof FileReader !== 'undefined') {
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read text'));
+      reader.readAsText(blob);
+    });
+  }
+  return new Response(blob).text();
+}
+
 function asPdfBlob(data: unknown): Blob {
   if (data instanceof Blob) {
     return data.type === 'application/pdf' ? data : new Blob([data], { type: 'application/pdf' });
@@ -238,7 +326,7 @@ async function pdfDownloadErrorMessage(err: unknown): Promise<string> {
   const data = ax.response?.data;
   if (data instanceof Blob) {
     try {
-      const text = await data.text();
+      const text = await readBlobText(data);
       const json = JSON.parse(text) as { error?: string; message?: string };
       if (json.error || json.message) {
         return json.error ?? json.message ?? 'Could not generate the PDF.';
@@ -248,13 +336,13 @@ async function pdfDownloadErrorMessage(err: unknown): Promise<string> {
     }
   }
   if (ax.response?.status === 400) {
-    return 'PDF request was rejected — refresh the page, restart the Java backend if you recently updated, then try again.';
+    return 'PDF request was rejected - refresh the page, restart the Java backend if you recently updated, then try again.';
   }
   if (ax.response?.status === 404) {
-    return 'PDF download is not available — restart the Java backend and middleware, then try again.';
+    return 'PDF download is not available - restart the Java backend, then try again.';
   }
   if (ax.response?.status === 500) {
-    return 'Could not generate the PDF — restart the Java backend and try again.';
+    return 'Could not generate the PDF - restart the Java backend and try again.';
   }
   if (ax.response?.status === 401) {
     return 'Sign in again to download your evaluation PDF.';
@@ -263,9 +351,16 @@ async function pdfDownloadErrorMessage(err: unknown): Promise<string> {
     return 'Download was blocked by auth/session checks. Please retry once; if it persists, sign in again.';
   }
   if (ax.response?.status === 502) {
-    return 'Backend unavailable — ensure Java and middleware are running.';
+    return 'Backend unavailable - ensure the Java backend is running.';
   }
   return 'Could not generate the PDF. Try again.';
+}
+
+function filenameFromDisposition(header: unknown, fallback: string): string {
+  if (typeof header !== 'string' || header.trim() === '') return fallback;
+  const quoted = /filename="([^"]+)"/i.exec(header);
+  const name = quoted?.[1]?.trim();
+  return name && name.length > 0 ? name : fallback;
 }
 
 function triggerDownload(blob: Blob, filename: string): void {

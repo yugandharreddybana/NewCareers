@@ -57,7 +57,8 @@ public final class BillingDtos {
             boolean canManageBilling,
             UsageThisMonth usageThisMonth,
             PlanLimitsResponse limits,
-            long cvUploadsTotal) {}
+            long cvUploadsTotal,
+            List<String> allowedSkills) {}
 
     public record PlanResponse(
             String id,

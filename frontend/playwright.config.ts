@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Playwright entrypoint — run from frontend/ so @playwright/test resolves from node_modules.
- * Tests live in ../e2e/
+ * Tests live in ./e2e/
  */
 export default defineConfig({
   testDir: './e2e',

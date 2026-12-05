@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Section 10 — Task 105
+ * Section 10 - Task 105
  * Added: portfolioItems (JSONB), goal_title, goal_salary_min, goal_salary_max,
  *        goal_location, open_to_remote
  */

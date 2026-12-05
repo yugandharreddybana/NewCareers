@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { PageMeta } from '@/components/PageMeta';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { sourceLabel } from '@/lib/jobSource';
 import { kanbanApi } from '@/services/api';
 import { JobDescriptionSection } from '@/components/job-detail/JobDescriptionSection';
@@ -16,7 +16,9 @@ type JobDetailTab = 'overview' | 'skills';
 import { JobDetailSkillsTab } from '@/components/job-detail/JobDetailSkillsTab';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { MatchSkillsLegend } from '@/components/job-detail/MatchSkillsLegend';
-import { SKILL_COUNT } from '@/lib/skillCatalog';
+import { jobDetailSkillsForPlan } from '@/lib/skillCatalog';
+import { pipelineStageForSkills } from '@/lib/skillVisibility';
+import { useSubscription } from '@/hooks/useSubscription';
 import {
   hasActionableCvTips,
   isHeuristicPlaceholderEvaluation,
@@ -37,8 +39,9 @@ const JobDetail: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const { data: jobData, isLoading: loading, isError, error, refetch } = useJobDetail(id);
+  const { data: jobData, isLoading: loading, isFetching, isError, error, refetch } = useJobDetail(id);
   const { data: profile } = useProfileQuery();
+  const { effectivePlan, subscription } = useSubscription();
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState<JobDetailTab>('overview');
@@ -136,9 +139,7 @@ const JobDetail: React.FC = () => {
   if (loading) {
     return (
       <div className="job-detail-page min-h-screen bg-surface-container-low flex flex-col">
-        <div className="flex flex-1 items-center justify-center py-24">
-          <LoadingSpinner size="lg" />
-        </div>
+        <AppLoader layout="block" label="Loading job details..." className="flex-1" />
       </div>
     );
   }
@@ -160,8 +161,10 @@ const JobDetail: React.FC = () => {
             <button
               type="button"
               onClick={() => void refetch()}
-              className="text-primary text-sm font-label-md hover:underline"
+              disabled={isFetching}
+              className="inline-flex items-center gap-2 text-primary text-sm font-label-md hover:underline disabled:opacity-50"
             >
+              {isFetching ? <AppLoader layout="inline" size="sm" /> : null}
               Retry
             </button>
           ) : null}
@@ -302,7 +305,13 @@ const JobDetail: React.FC = () => {
                 </span>
                 AI Skills
                 <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded text-[10px] font-bold">
-                  {SKILL_COUNT}
+                  {
+                    jobDetailSkillsForPlan(
+                      pipelineStageForSkills(job.kanbanColumn),
+                      effectivePlan ?? 'FREE',
+                      subscription?.allowedSkills,
+                    ).length
+                  }
                 </span>
               </button>
             </div>
@@ -369,7 +378,7 @@ const JobDetail: React.FC = () => {
                 <h2 className="font-headline-sm text-headline-sm mb-4 text-on-surface">CV Improvement Tips</h2>
                 <ul className="list-disc list-outside ml-5 space-y-2 text-on-surface-variant font-body-md text-body-md">
                   {job.cvImprovementTips!.map((tip, i) => (
-                    <li key={i}>{tip}</li>
+                    <li key={i} className="whitespace-pre-line">{tip}</li>
                   ))}
                 </ul>
               </div>
@@ -406,7 +415,7 @@ const JobDetail: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleApply}
-                  className="w-full bg-primary hover:bg-primary-container text-on-primary py-4 rounded-lg font-label-md text-label-md font-bold shadow-lg shadow-primary/20 transition-all active:scale-95"
+                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-4 rounded-lg font-label-md text-label-md font-bold shadow-lg shadow-emerald-700/25 transition-all active:scale-95"
                 >
                   Apply Now
                 </button>
@@ -416,12 +425,16 @@ const JobDetail: React.FC = () => {
                   disabled={saving || isSaved}
                   className="w-full bg-surface-container-lowest border border-outline text-on-surface py-4 rounded-lg font-label-md text-label-md font-medium hover:bg-surface-container transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <span
-                    className="material-symbols-outlined text-xl"
-                    style={isSaved ? { fontVariationSettings: "'FILL' 1" } : undefined}
-                  >
-                    bookmark
-                  </span>
+                  {saving ? (
+                    <AppLoader layout="inline" size="sm" />
+                  ) : (
+                    <span
+                      className="material-symbols-outlined text-xl"
+                      style={isSaved ? { fontVariationSettings: "'FILL' 1" } : undefined}
+                    >
+                      bookmark
+                    </span>
+                  )}
                   {isSaved ? 'Saved' : 'Save for Later'}
                 </button>
                 <button
@@ -430,7 +443,11 @@ const JobDetail: React.FC = () => {
                   disabled={deleting}
                   className="w-full bg-error-container border border-error/20 text-on-error-container py-4 rounded-lg font-label-md text-label-md font-medium hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <span className="material-symbols-outlined text-xl">delete</span>
+                  {deleting ? (
+                    <AppLoader layout="inline" size="sm" />
+                  ) : (
+                    <span className="material-symbols-outlined text-xl">delete</span>
+                  )}
                   Delete Job
                 </button>
               </div>
@@ -555,25 +572,27 @@ const JobDetail: React.FC = () => {
         </div>
       </main>
 
-      <footer className="mt-auto bg-surface-container-low border-t border-outline-variant py-12">
+      <footer className="mt-auto bg-surface-container-low border-t border-outline-variant py-12 pb-24 md:pb-12">
         <div className="w-full app-shell flex flex-col md:flex-row justify-between items-center gap-base">
           <div className="flex flex-col items-center md:items-start gap-2">
             <span className="font-headline-sm text-headline-sm font-bold text-on-surface">NewCareers AI</span>
-            <p className="font-body-sm text-body-sm text-secondary">© 2024 NewCareers AI. Empowering momentum.</p>
+            <p className="font-body-sm text-body-sm text-secondary">
+              © {new Date().getFullYear()} NewCareers AI. Empowering momentum.
+            </p>
           </div>
-          <div className="flex flex-wrap gap-6 justify-center">
+          <div className="flex flex-wrap gap-6 justify-center pr-20 md:pr-24">
             <Link className="font-body-sm text-body-sm text-secondary hover:text-primary underline transition-all" to="/privacy">
               Privacy Policy
             </Link>
             <Link className="font-body-sm text-body-sm text-secondary hover:text-primary underline transition-all" to="/terms">
               Terms of Service
             </Link>
-            <a className="font-body-sm text-body-sm text-secondary hover:text-primary underline transition-all" href="#">
+            <Link className="font-body-sm text-body-sm text-secondary hover:text-primary underline transition-all" to="/help">
               Contact Support
-            </a>
-            <a className="font-body-sm text-body-sm text-secondary hover:text-primary underline transition-all" href="#">
+            </Link>
+            <Link className="font-body-sm text-body-sm text-secondary hover:text-primary underline transition-all" to="/help">
               Career Advice
-            </a>
+            </Link>
           </div>
         </div>
       </footer>

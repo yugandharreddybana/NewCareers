@@ -15,7 +15,7 @@ class CompanyCareerRegistryTest {
     @Test
     void detectAutoStrategy_eyUsesPlaywright() {
         assertThat(CompanyCareerRegistry.detectAutoStrategy("https://careers.ey.com/ey/search/"))
-            .isEqualTo(CompanyCareerRegistry.Strategy.PLAYWRIGHT);
+            .isEqualTo(CompanyCareerRegistry.Strategy.FIRECRAWL);
     }
 
     @Test
@@ -23,7 +23,7 @@ class CompanyCareerRegistryTest {
         CompanyCareerRegistry registry = new CompanyCareerRegistry();
         assertThat(registry.find("EY")).isPresent();
         assertThat(registry.find("EY").orElseThrow().strategy())
-            .isEqualTo(CompanyCareerRegistry.Strategy.PLAYWRIGHT);
+            .isEqualTo(CompanyCareerRegistry.Strategy.FIRECRAWL);
         assertThat(registry.find("Intercom")).isPresent();
         assertThat(registry.find("Intercom").orElseThrow().strategy())
             .isEqualTo(CompanyCareerRegistry.Strategy.GREENHOUSE);

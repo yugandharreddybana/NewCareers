@@ -25,29 +25,29 @@ import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 /**
- * Batch 3 — Parallel job evaluation engine (updated).
+ * Batch 3 - Parallel job evaluation engine (updated).
  *
  * Changes in this batch:
  *
  * 1. LIGHT vs DEEP split:
- *    - evaluateAllLight()  → used on the initial feed. Runs a cheap, fast scoring prompt
+ * - evaluateAllLight()  → used on the initial feed. Runs a cheap, fast scoring prompt
  *      (matchPercent only, no PDF, no detailed breakdown). Results are cached.
- *    - evaluateDeep()      → triggered when the user opens a job card or requests a PDF.
+ * - evaluateDeep()      → triggered when the user opens a job card or requests a PDF.
  *      Runs the full StructuredJobEvaluationBuilder and caches the result.
  *
- * 2. Cache (Prompt 2 — fully wired):
- *    - Both light and deep paths check cache.get() BEFORE any AI call.
- *    - ai.eval.cache.hit{type=LIGHT_SCORE} and ai.eval.cache.hit{type=DEEP_EVAL} counters
- *      increment on every cache hit — observable via /actuator/metrics.
- *    - safeCachePut() wraps all writes: inner AiEvalCacheService.put() already swallows
+ * 2. Cache (Prompt 2 - fully wired):
+ * - Both light and deep paths check cache.get() BEFORE any AI call.
+ * - ai.eval.cache.hit{type=LIGHT_SCORE} and ai.eval.cache.hit{type=DEEP_EVAL} counters
+ *      increment on every cache hit - observable via /actuator/metrics.
+ * - safeCachePut() wraps all writes: inner AiEvalCacheService.put() already swallows
  *      errors; outer guard here ensures cache failures NEVER propagate to callers.
- *    - Corrupt deep cache entries (bad JSON in DB) fall through to full re-evaluation
+ * - Corrupt deep cache entries (bad JSON in DB) fall through to full re-evaluation
  *      instead of throwing.
- *    - Dual-write after deep eval: DEEP_EVAL + LIGHT_SCORE both written so feed score
+ * - Dual-write after deep eval: DEEP_EVAL + LIGHT_SCORE both written so feed score
  *      stays consistent after a job card is opened.
  *
  * 3. Provider routing:
- *    - All AI calls go via AiProviderRouter (NVIDIA → Claude fallback).
+ * - All AI calls go via AiProviderRouter (NVIDIA → Claude fallback).
  *
  * Concurrency model unchanged: Java 21 virtual threads per task.
  */
@@ -60,7 +60,7 @@ public class ParallelJobEvaluationService {
     private static final String EVAL_TYPE_LIGHT = "LIGHT_SCORE";
     private static final String EVAL_TYPE_DEEP  = "DEEP_EVAL";
 
-    // Light score prompt — cheap, fast, no JSON schema required
+    // Light score prompt - cheap, fast, no JSON schema required
     private static final String LIGHT_SCORE_PROMPT = """
             You are a job-matching engine. Given the user's CV summary and a job description,
             return ONLY a JSON object with one field: {"matchPercent": <integer 0-100>}.
@@ -86,7 +86,7 @@ public class ParallelJobEvaluationService {
     private final ObjectMapper                      mapper;
     private final AiEvalCacheService                cache;
     private final AiProviderRouter                  router;
-    private final MeterRegistry                     meterRegistry;  // NEW — Prompt 2
+    private final MeterRegistry                     meterRegistry;  // NEW - Prompt 2
 
     @Value("${jobs.parallel.eval.pool.size:15}")
     private int evalPoolSize;
@@ -151,7 +151,7 @@ public class ParallelJobEvaluationService {
 
     /**
      * Evaluate all jobs with a LIGHT (cheap, fast) score.
-     * Only computes matchPercent — no full breakdown, no PDF.
+     * Only computes matchPercent - no full breakdown, no PDF.
      * Used for the initial job feed so the UI is fast and AI costs are low.
      *
      * Cache: reads from cache first; writes to cache on new evaluations.
@@ -216,7 +216,7 @@ public class ParallelJobEvaluationService {
         Job job = rankedJob.job();
         UUID jobId = job.getId();
 
-        // Cache hit — read via primitive, deserialise, emit metric
+        // Cache hit - read via primitive, deserialise, emit metric
         String cachedJson = cache.get(userId, jobId, EVAL_TYPE_DEEP);
         if (cachedJson != null) {
             try {
@@ -228,13 +228,13 @@ public class ParallelJobEvaluationService {
                         userId, jobId, matchPercent);
                 return new ScoredResult(job, cached, matchPercent);
             } catch (Exception e) {
-                // Corrupt entry in DB — fall through to full re-evaluation
+                // Corrupt entry in DB - fall through to full re-evaluation
                 log.debug("[Parallel eval DEEP] Corrupt cache entry for jobId={}, re-evaluating: {}",
                         jobId, e.getMessage());
             }
         }
 
-        // Cache miss — run full evaluation with retries
+        // Cache miss - run full evaluation with retries
         String cvText = cvService.activeCvText(userId);
         ScoredResult result = evaluateWithRetry(rankedJob, profile, userId, cvText, sourceTag);
 
@@ -257,7 +257,7 @@ public class ParallelJobEvaluationService {
 
     /**
      * Legacy entry point (kept for backward-compat with JobDeliveryService).
-     * Delegates to evaluateAllLight() — upgrade callers gradually.
+     * Delegates to evaluateAllLight() - upgrade callers gradually.
      */
     public List<ScoredResult> evaluateAllInParallel(
             List<JobMatchingService.ScoredJob> jobs,
@@ -277,7 +277,7 @@ public class ParallelJobEvaluationService {
         Job job = rankedJob.job();
         UUID jobId = job.getId();
 
-        // Cache hit — read via primitive, emit metric
+        // Cache hit - read via primitive, emit metric
         String cachedJson = cache.get(userId, jobId, EVAL_TYPE_LIGHT);
         if (cachedJson != null) {
             meterRegistry.counter("ai.eval.cache.hit", "type", "LIGHT_SCORE").increment();
@@ -287,7 +287,7 @@ public class ParallelJobEvaluationService {
             return lightResult(job, matchPercent);
         }
 
-        // Cache miss — build and execute light prompt via provider router
+        // Cache miss - build and execute light prompt via provider router
         String jd = job.getDescription() != null ? job.getDescription() : job.getTitle();
         String prompt = String.format(LIGHT_SCORE_PROMPT, cvSummary, job.getTitle(), jd);
 
@@ -404,7 +404,7 @@ public class ParallelJobEvaluationService {
             }
         }
 
-        log.warn("[Deep eval] All retries exhausted for job '{}' — using fallback",
+        log.warn("[Deep eval] All retries exhausted for job '{}' - using fallback",
                 job.getTitle());
         progressStore.recordJobEvaluated(userId, job.getSourceName());
         return ScoredResult.failed(job, mapper);

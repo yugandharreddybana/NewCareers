@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Profile } from '@/types';
 import {
   buildAtsKeywords,
-  highlightAtsInText,
   partitionAtsKeywords,
 } from '@/lib/atsKeywords';
 import {
@@ -24,27 +23,12 @@ type Props = {
   workModel?: string;
 };
 
-function inlineHighlighted(text: string, keywords: string[], keyPrefix: string): ReactNode[] {
-  return highlightAtsInText(text, keywords).map((span, i) => (
-    <span
-      key={`${keyPrefix}-${i}`}
-      className={span.tone === 'match' ? 'ats-keyword ats-keyword--match' : undefined}
-    >
-      {span.text}
-    </span>
-  ));
-}
-
-function renderBlock(
-  block: JobDescBlock,
-  keywords: string[],
-  key: string,
-): ReactNode {
+function renderBlock(block: JobDescBlock, key: string): ReactNode {
   if (block.type === 'heading') {
     const Tag = block.level === 2 ? 'h3' : 'h4';
     return (
       <Tag key={key} className={block.level === 2 ? 'job-desc-heading' : 'job-desc-subheading'}>
-        {inlineHighlighted(block.text, keywords, key)}
+        {block.text}
       </Tag>
     );
   }
@@ -53,14 +37,14 @@ function renderBlock(
     return (
       <Tag key={key} className="job-desc-list">
         {block.items.map((item, i) => (
-          <li key={i}>{inlineHighlighted(item, keywords, `${key}-li-${i}`)}</li>
+          <li key={i}>{item}</li>
         ))}
       </Tag>
     );
   }
   return (
     <p key={key} className="job-desc-paragraph">
-      {inlineHighlighted(block.text, keywords, key)}
+      {block.text}
     </p>
   );
 }
@@ -80,10 +64,10 @@ export function JobDescriptionView({
   const plainDescription = useMemo(() => plainJobDescription(description), [description]);
   const bodyText = useMemo(
     () => stripPostingMetaFromDescription(plainDescription, {
-      jobTitle: title,
-      salaryLabel: salary,
-      locationLabel: location,
-      workArrangement: workModel,
+      ...(title !== undefined ? { jobTitle: title } : {}),
+      ...(salary !== undefined ? { salaryLabel: salary } : {}),
+      ...(location !== undefined ? { locationLabel: location } : {}),
+      ...(workModel !== undefined ? { workArrangement: workModel } : {}),
     }),
     [plainDescription, title, salary, location, workModel],
   );
@@ -129,8 +113,8 @@ export function JobDescriptionView({
             ))}
           </div>
           <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
-            <span className="ats-keyword ats-keyword--match">Green highlights</span> mark your skills that appear in
-            the description.{' '}
+            <span className="ats-chip ats-chip--match">Green chips</span> mark your profile skills found in this
+            posting.{' '}
             <span className="ats-chip ats-chip--gap">Red chips</span> are profile skills not found in this posting.
           </p>
         </div>
@@ -144,7 +128,7 @@ export function JobDescriptionView({
           .filter(Boolean)
           .join(' ')}
       >
-        {visibleBlocks.map((block, i) => renderBlock(block, keywords, `b-${i}`))}
+        {visibleBlocks.map((block, i) => renderBlock(block, `b-${i}`))}
       </div>
 
       {canCollapse && (

@@ -16,7 +16,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Free RemoteOK public API (no key) — remote tech jobs feed.
+ * Free RemoteOK public API (no key) - remote tech jobs feed.
  */
 @Component
 public class RemoteOkSource implements JobSource {

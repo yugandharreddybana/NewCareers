@@ -2,6 +2,7 @@ package com.careerops.service;
 
 import org.jspecify.annotations.Nullable;
 
+import com.careerops.dto.AuthDtos.OnboardingCvParseResponse;
 import com.careerops.dto.ProfileDtos.*;
 import com.careerops.exception.ApiException;
 import com.careerops.model.UserCv;
@@ -27,7 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Task 125 (Section 11 fix) — AuditLogService injected.
+ * Task 125 (Section 11 fix) - AuditLogService injected.
  * Audit events emitted on: upsert (PROFILE_UPDATE / ONBOARDING_COMPLETE),
  * addPortfolioItem / updatePortfolioItem / deletePortfolioItem (PORTFOLIO_CHANGE).
  *
@@ -89,7 +90,7 @@ public class ProfileService {
         var profile = loadWritableProfile(userId);
         validateVersion(profile, ifMatch);
 
-        // 3.037 — Validate salary ranges (min <= max)
+        // 3.037 - Validate salary ranges (min <= max)
         Integer min = req.salaryMin() != null ? req.salaryMin() : profile.getSalaryMin();
         Integer max = req.salaryMax() != null ? req.salaryMax() : profile.getSalaryMax();
         if (min != null && max != null && min > max) {
@@ -161,7 +162,7 @@ public class ProfileService {
 
         profile = reloadProfile(userId);
 
-        // Task 125 — audit
+        // Task 125 - audit
         audit.log(userId, "PROFILE_UPDATE", Map.of("action", "upsert"));
         if (completingOnboarding) {
             String role = (req.targetRoles() != null && req.targetRoles().length > 0)
@@ -169,6 +170,17 @@ public class ProfileService {
             audit.log(userId, "ONBOARDING_COMPLETE", Map.of("targetRole", role));
         }
 
+        return toResponse(profile, activeCv(userId).orElse(null));
+    }
+
+    @Transactional(timeout = 10)
+    @CacheEvict(value = "user-profile", key = "#userId", beforeInvocation = true)
+    public ProfileResponse applyCvParse(UUID userId, OnboardingCvParseResponse parsed) {
+        UserProfile profile = loadWritableProfile(userId);
+        CvParseProfileMerger.apply(profile, parsed);
+        profiles.save(profile);
+        audit.log(userId, "PROFILE_UPDATE", Map.of("action", "cv_import"));
+        profile = reloadProfile(userId);
         return toResponse(profile, activeCv(userId).orElse(null));
     }
 
@@ -212,7 +224,7 @@ public class ProfileService {
             }
         }
         
-        // 3.038 — Prevent duplicate URLs in portfolio
+        // 3.038 - Prevent duplicate URLs in portfolio
         if (req.url() != null && !req.url().isBlank()) {
             if (items.stream().anyMatch(i -> req.url().equalsIgnoreCase(i.getUrl()))) {
                 throw new ApiException(HttpStatus.CONFLICT, "This project URL is already in your portfolio");
@@ -257,7 +269,7 @@ public class ProfileService {
             }
         }
 
-        // 3.038 — Ensure URL uniqueness on update
+        // 3.038 - Ensure URL uniqueness on update
         if (req.url() != null && !req.url().isBlank()) {
             if (items.stream().anyMatch(i -> !itemId.equals(i.getId()) && req.url().equalsIgnoreCase(i.getUrl()))) {
                 throw new ApiException(HttpStatus.CONFLICT, "This project URL is already in your portfolio");
@@ -267,7 +279,7 @@ public class ProfileService {
         boolean found = false;
         for (PortfolioItem item : items) {
             if (itemId.equals(item.getId())) {
-                // 3.039 — Protect integrity: don't allow nulling out required fields
+                // 3.039 - Protect integrity: don't allow nulling out required fields
                 if (req.title()       != null && !req.title().isBlank()) item.setTitle(req.title());
                 if (req.url()         != null && !req.url().isBlank())   item.setUrl(req.url());
                 if (req.description() != null) item.setDescription(req.description());
@@ -317,7 +329,7 @@ public class ProfileService {
             });
     }
 
-    /** Fresh managed row for writes — never a cached/detached instance. */
+    /** Fresh managed row for writes - never a cached/detached instance. */
     private UserProfile loadWritableProfile(UUID userId) {
         var profile = requireProfile(userId);
         if (profile.getVersion() != null) {
@@ -414,7 +426,7 @@ public class ProfileService {
     }
 
     /**
-     * Simple completeness score (0–100) based on how many key fields are filled.
+     * Simple completeness score (0-100) based on how many key fields are filled.
      * Each filled field = 10 points; capped at 100.
      */
     private int computeCompleteness(UserProfile p) {

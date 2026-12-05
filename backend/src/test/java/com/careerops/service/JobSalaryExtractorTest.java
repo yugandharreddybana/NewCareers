@@ -8,9 +8,17 @@ class JobSalaryExtractorTest {
 
     @Test
     void parseLabeledSalaryRange() {
-        var info = JobSalaryExtractor.parse("Salary: €60,000 – €85,000 per annum\n\nRole details...");
+        var info = JobSalaryExtractor.parse("Salary: €60,000 - €85,000 per annum\n\nRole details...");
         assertThat(info.min()).isEqualTo(60_000);
         assertThat(info.max()).isEqualTo(85_000);
+        assertThat(info.currency()).isEqualTo("EUR");
+    }
+
+    @Test
+    void parseLabeledSalaryRangeWithEnDash() {
+        var info = JobSalaryExtractor.parse("Salary: €60,000 \u2013 €75,000 per annum\n\nRole details...");
+        assertThat(info.min()).isEqualTo(60_000);
+        assertThat(info.max()).isEqualTo(75_000);
         assertThat(info.currency()).isEqualTo("EUR");
     }
 
@@ -19,6 +27,34 @@ class JobSalaryExtractorTest {
         var info = JobSalaryExtractor.parse("We offer €55,000 to €70,000 DOE for this hybrid role.");
         assertThat(info.min()).isEqualTo(55_000);
         assertThat(info.max()).isEqualTo(70_000);
+    }
+
+    @Test
+    void parseCompactEurKRange() {
+        var info = JobSalaryExtractor.parse("Package EUR 60k-75k plus bonus.");
+        assertThat(info.min()).isEqualTo(60_000);
+        assertThat(info.max()).isEqualTo(75_000);
+    }
+
+    @Test
+    void parseFiftyToSixtyFive() {
+        var info = JobSalaryExtractor.parse("Compensation: €50,000 to €65,000 per annum");
+        assertThat(info.min()).isEqualTo(50_000);
+        assertThat(info.max()).isEqualTo(65_000);
+    }
+
+    @Test
+    void parseMissingSalaryReturnsEmpty() {
+        var info = JobSalaryExtractor.parse("About the role: Build great products. Requirements: Java.");
+        assertThat(info.hasStructured()).isFalse();
+        assertThat(info.hasDisplay()).isFalse();
+    }
+
+    @Test
+    void parseNullSafe() {
+        var info = JobSalaryExtractor.parse(null);
+        assertThat(info.hasStructured()).isFalse();
+        assertThat(info.hasDisplay()).isFalse();
     }
 
     @Test

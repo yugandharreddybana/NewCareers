@@ -3,7 +3,7 @@ package com.careerops.email;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * Onboarding email verification OTP — sent when a new user completes profile setup.
+ * Onboarding email verification OTP - sent when a new user completes profile setup.
  */
 public final class OnboardingEmailVerificationOtpEmail {
 

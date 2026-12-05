@@ -1,13 +1,13 @@
 /**
- * ExperimentContext — A/B experiment variant loader
+ * ExperimentContext - A/B experiment variant loader
  *
  * B1 fix: was importing from '../api/axiosInstance' (a separate Axios instance
  * that has NO interceptors). This meant:
- *   - 401s on experiment fetches were never caught and silently swallowed
- *   - The silent-refresh interceptor in api.ts was bypassed
- *   - No X-CSRF-Token header was attached
+ * - 401s on experiment fetches were never caught and silently swallowed
+ * - The silent-refresh interceptor in api.ts was bypassed
+ * - No X-CSRF-Token header was attached
  *
- * Now imports { api } from '@/services/api' — the same configured Axios
+ * Now imports { api } from '@/services/api' - the same configured Axios
  * instance used everywhere else, with the full interceptor chain.
  */
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -49,7 +49,7 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         data.forEach(v => { map[v.key] = v.variant; });
         setVariants(map);
       })
-      .catch(() => {}) // non-fatal — defaults to 'control' for all keys
+      .catch(() => {}) // non-fatal - defaults to 'control' for all keys
       .finally(() => setLoading(false));
   }, [user, authLoading]);
 

@@ -35,6 +35,7 @@ class PdfExportServiceCoverLetterTest {
     @Mock UserProfileRepository profiles;
     @Mock UserRepository users;
     @Mock CoverLetterNormalizer coverLetterNormalizer;
+    @Mock TailorResumeBuilderService tailorResumeBuilder;
 
     PdfExportService pdfService;
     ObjectMapper mapper = new ObjectMapper();
@@ -47,7 +48,7 @@ class PdfExportServiceCoverLetterTest {
     void setUp() {
         pdfService = new PdfExportService(
                 sessionRepo, userJobRepo, jobRepo, skillRunRepo, docxExporter, profiles, users,
-                coverLetterNormalizer);
+                coverLetterNormalizer, tailorResumeBuilder);
     }
 
     @Test

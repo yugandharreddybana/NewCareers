@@ -1,13 +1,13 @@
 /**
- * useScrollPrefetch.ts — Batch 5
+ * useScrollPrefetch.ts - Batch 5
  *
  * A thin hook that bridges the VirtualJobFeed's onNearBottom callback with
  * TanStack Query's fetchNextPage.
  *
  * Design:
- *   – Guards with a ref so fetchNextPage is only called once per "near bottom"
+ * - Guards with a ref so fetchNextPage is only called once per "near bottom"
  *     event, even if the VirtualJobFeed fires multiple scroll events quickly.
- *   – Automatically resets the guard when isFetchingNextPage goes back to
+ * - Automatically resets the guard when isFetchingNextPage goes back to
  *     false (i.e. the page has loaded), so the user can trigger further pages.
  *
  * Usage:

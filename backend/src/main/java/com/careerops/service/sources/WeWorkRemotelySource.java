@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * WeWorkRemotely RSS job source — pulls multiple category feeds for volume.
+ * WeWorkRemotely RSS job source - pulls multiple category feeds for volume.
  */
 @Component
 public class WeWorkRemotelySource implements JobSource {

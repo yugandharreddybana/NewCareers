@@ -25,7 +25,7 @@ public class WorkspaceController {
 
     private final WorkspaceService workspaceService;
 
-    // Task 49 — POST /workspaces
+    // Task 49 - POST /workspaces
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public WorkspaceDTO.WorkspaceResponse create(
@@ -34,14 +34,14 @@ public class WorkspaceController {
         return workspaceService.createWorkspace(userId, req);
     }
 
-    // GET /workspaces — list all accessible workspaces
+    // GET /workspaces - list all accessible workspaces
     @GetMapping
     public List<WorkspaceDTO.WorkspaceResponse> listMine() {
         UUID userId = AuthUtil.currentUserId();
         return workspaceService.getMyWorkspaces(userId);
     }
 
-    // Task 51 — GET /workspaces/:id
+    // Task 51 - GET /workspaces/:id
     @GetMapping("/{id}")
     public WorkspaceDTO.WorkspaceResponse get(
             @PathVariable UUID id) {
@@ -49,7 +49,7 @@ public class WorkspaceController {
         return workspaceService.getWorkspace(id, userId);
     }
 
-    // Task 50 — POST /workspaces/:id/invite
+    // Task 50 - POST /workspaces/:id/invite
     @PostMapping("/{id}/invite")
     @ResponseStatus(HttpStatus.CREATED)
     public WorkspaceDTO.MemberResponse invite(
@@ -71,7 +71,7 @@ public class WorkspaceController {
         return workspaceService.acceptInvite(req.token(), userId);
     }
 
-    // Task 52 — POST /workspaces/:id/notes
+    // Task 52 - POST /workspaces/:id/notes
     @PostMapping("/{id}/notes")
     @ResponseStatus(HttpStatus.CREATED)
     public WorkspaceDTO.NoteResponse addNote(

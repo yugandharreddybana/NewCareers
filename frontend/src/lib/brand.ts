@@ -1,5 +1,5 @@
 /**
- * NewCareers — single source of truth for product branding in the UI.
+ * NewCareers - single source of truth for product branding in the UI.
  */
 export const BRAND_NAME = 'NewCareers';
 

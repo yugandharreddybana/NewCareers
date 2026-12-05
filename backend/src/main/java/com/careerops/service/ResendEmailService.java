@@ -73,7 +73,7 @@ public class ResendEmailService {
     public void sendJobDigest(String to, String userName,
                               List<DigestJob> jobs, String appBaseUrl) {
         if (isDevMode()) {
-            log.info("[DEV] Digest for {} — {} jobs", to, jobs.size());
+            log.info("[DEV] Digest for {} - {} jobs", to, jobs.size());
             return;
         }
         if (jobs.isEmpty()) return;
@@ -97,7 +97,7 @@ public class ResendEmailService {
         UserContact contact = resolveContact(userId);
         if (contact == null) return;
         if (isDevMode()) {
-            log.info("[DEV] Skill-complete email for {} — skill='{}' job='{}'",
+            log.info("[DEV] Skill-complete email for {} - skill='{}' job='{}'",
                      contact.email(), skillName, jobTitle);
             return;
         }
@@ -109,7 +109,7 @@ public class ResendEmailService {
         UserContact contact = resolveContact(userId);
         if (contact == null) return;
         if (isDevMode()) {
-            log.info("[DEV] Interview reminder for {} — job='{}' company='{}'",
+            log.info("[DEV] Interview reminder for {} - job='{}' company='{}'",
                      contact.email(), jobTitle, companyName);
             return;
         }
@@ -131,11 +131,11 @@ public class ResendEmailService {
         UserContact contact = resolveContact(referrerId);
         if (contact == null) return;
         if (isDevMode()) {
-            log.info("[DEV] Referral success email for {} — referee='{}'",
+            log.info("[DEV] Referral success email for {} - referee='{}'",
                      contact.email(), refereeName);
             return;
         }
-        String subject = refereeName + " joined NewCareers — you've earned a reward!";
+        String subject = refereeName + " joined NewCareers - you've earned a reward!";
         send(contact.email(), subject, buildReferralSuccessHtml(contact.firstName(), refereeName));
     }
 
@@ -149,14 +149,14 @@ public class ResendEmailService {
     }
 
     private boolean isDevMode() {
-        // 3.036 — Explicit dev-mode flag or placeholder key
+        // 3.036 - Explicit dev-mode flag or placeholder key
         return devMode || key == null || key.isBlank() || key.contains("YOUR_RESEND_KEY");
     }
 
     @CircuitBreaker(name = "resendEmail", fallbackMethod = "sendFallback")
     void send(String to, String subject, String html) {
         try {
-            // 3.038 — Generate plain-text alternative to improve deliverability
+            // 3.038 - Generate plain-text alternative to improve deliverability
             String text = Jsoup.parse(html).text();
  
             meterRegistry.timer("email.resend.send").record(() ->

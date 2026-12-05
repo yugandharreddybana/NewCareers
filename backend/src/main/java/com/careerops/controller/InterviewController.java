@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Phase 3.1 — Interview Command Center
+ * Phase 3.1 - Interview Command Center
  *
  * CORS Policy:
  * - Allowed Origins: from ${cors.allowed.origins}

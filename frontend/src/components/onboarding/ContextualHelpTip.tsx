@@ -1,4 +1,4 @@
-// Section 3.6 Task 72 — Contextual help tips
+// Section 3.6 Task 72 - Contextual help tips
 // Lightweight tooltip triggered on hover/focus for any UI element.
 // Use: <ContextualHelpTip tip="What this does..." placement="right" />
 import React, { useState } from 'react';
@@ -50,12 +50,12 @@ export const ContextualHelpTip: React.FC<ContextualHelpTipProps> = ({
   );
 };
 
-// Pre-defined tips for common surfaces — import and use directly
+// Pre-defined tips for common surfaces - import and use directly
 export const HELP_TIPS = {
   matchScore:
     'Match score is calculated by comparing your profile skills, experience, and preferences against the job requirements. 80%+ is a strong match.',
   skillRun:
-    'Running a skill generates a tailored asset for this specific role — your CV, cover letter, or interview prep will reference the actual job description.',
+    'Running a skill generates a tailored asset for this specific role - your CV, cover letter, or interview prep will reference the actual job description.',
   atsScore:
     'ATS score estimates how well your CV will pass automated screening. Aim for 70%+ to reach a human reviewer.',
   coverLetterTone:
@@ -63,5 +63,5 @@ export const HELP_TIPS = {
   plannerTask:
     'These tasks are auto-generated based on your application status. Mark them complete as you go to keep your tracker accurate.',
   streakCount:
-    'Your streak counts consecutive days you log in and take at least one action — reviewing a job, submitting an application, or running a skill.',
+    'Your streak counts consecutive days you log in and take at least one action - reviewing a job, submitting an application, or running a skill.',
 };

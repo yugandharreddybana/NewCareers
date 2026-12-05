@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
 import { SkillResultModal } from '@/components/ui/SkillResultModal';
 import { skillsApi } from '@/services/skillsApi';
@@ -64,9 +65,8 @@ export function OutreachDraftModal({ open, onClose, job }: Props) {
       </p>
 
       {loading && (
-        <div className="flex items-center gap-3 py-8 justify-center" data-testid="outreach-draft-loading">
-          <span className="material-symbols-outlined text-primary animate-spin">progress_activity</span>
-          <span>Drafting outreach…</span>
+        <div data-testid="outreach-draft-loading">
+          <AppLoader layout="block" label="Drafting outreach…" />
         </div>
       )}
 

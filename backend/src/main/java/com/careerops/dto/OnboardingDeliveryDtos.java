@@ -3,7 +3,7 @@ package com.careerops.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
- * First-run onboarding job delivery — polled by the frontend loader.
+ * First-run onboarding job delivery - polled by the frontend loader.
  */
 public final class OnboardingDeliveryDtos {
 

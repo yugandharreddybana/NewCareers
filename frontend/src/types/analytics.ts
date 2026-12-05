@@ -1,5 +1,5 @@
 /**
- * analytics.ts — shared analytics domain types
+ * analytics.ts - shared analytics domain types
  *
  * D5 fix: analyticsApi.ts defined SkillUsageItem, AnalyticsSummary,
  * FunnelStage, and TimeSeriesPoint locally. Moving them here prevents

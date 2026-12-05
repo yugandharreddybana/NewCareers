@@ -41,7 +41,7 @@ export function usePermitCompanies(
   });
 }
 
-/** Debounced typeahead search — runs when query length ≥ 2. */
+/** Debounced typeahead search - runs when query length ≥ 2. */
 export function usePermitSearch(query: string) {
   const [debouncedQuery, setDebouncedQuery] = useState(query);
 

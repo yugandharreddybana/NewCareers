@@ -1,5 +1,9 @@
 # Profile Schema Reference
 
+
+## Punctuation constraint
+Never use em dashes (Unicode U+2014) or en dashes (Unicode U+2013) anywhere in your response. Use standard commas, periods, parentheses, colons, or standard hyphens (`-`) instead.
+
 This documents every field in `data/profile.yml`. Users can edit this file
 directly or use the `/career-ops:setup` command to fill it conversationally.
 

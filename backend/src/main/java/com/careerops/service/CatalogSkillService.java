@@ -28,7 +28,7 @@ public class CatalogSkillService {
     public static final Set<String> CATALOG_SKILLS = Set.of("help", "track");
 
     private static final List<SkillEntry> DIRECTORY = List.of(
-        new SkillEntry("evaluate", "Score a job against your CV (A–F + rubric)", "Evaluate this role"),
+        new SkillEntry("evaluate", "Score a job against your CV (A-F + rubric)", "Evaluate this role"),
         new SkillEntry("tailor-resume", "ATS-optimized resume for a role", "Tailor my resume"),
         new SkillEntry("scan", "Search company career pages", "Scan {company} for jobs"),
         new SkillEntry("triage", "Quick-score your saved pipeline", "Triage my pipeline"),
@@ -153,7 +153,7 @@ public class CatalogSkillService {
             return "Fetch jobs from the dashboard or paste a JD to evaluate a posting.";
         }
         if (jobCount < 3) {
-            return "You have " + jobCount + " saved roles — fetch more matches or evaluate another posting.";
+            return "You have " + jobCount + " saved roles - fetch more matches or evaluate another posting.";
         }
         return "Open the Kanban board to update statuses, or run evaluate/tailor-resume on a top match.";
     }

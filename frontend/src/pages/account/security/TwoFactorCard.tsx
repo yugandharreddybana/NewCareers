@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import QRCode from 'qrcode';
 import { OtpInput } from '@/components/auth/OtpInput';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { getUserFacingErrorMessage } from '@/lib/userFacingError';
 import { securityApi } from '@/services/securityApi';
 import { SectionHeader } from '../accountSettingsShared';
@@ -100,7 +101,9 @@ export function TwoFactorCard() {
 
         <div className="security-twofa-footer">
           <span />
-          {enabled ? (
+          {isLoading ? (
+            <AppLoader layout="inline" size="sm" />
+          ) : enabled ? (
             <button
               type="button"
               className="security-btn-outline"
@@ -116,7 +119,7 @@ export function TwoFactorCard() {
               title={!rolloutEnabled ? 'Two-factor authentication is rolling out soon.' : undefined}
               onClick={() => setupMutation.mutate()}
             >
-              {setupMutation.isPending ? 'Starting…' : 'Enable 2FA'}
+              {setupMutation.isPending ? <AppLoader layout="inline" size="sm" /> : 'Enable 2FA'}
             </button>
           )}
         </div>
@@ -130,7 +133,7 @@ export function TwoFactorCard() {
           onClick={() => !enableMutation.isPending && setModalOpen(false)}
         >
           <div
-            className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 border border-outline-variant"
+            className="bg-surface-container-lowest rounded-lg shadow-xl max-w-md w-full p-6 border border-outline-variant"
             onClick={e => e.stopPropagation()}
           >
             <h3 className="font-label-lg text-on-surface mb-2">Set up authenticator app</h3>
@@ -174,7 +177,7 @@ export function TwoFactorCard() {
                   disabled={verifyCode.length !== 6 || enableMutation.isPending}
                   onClick={() => enableMutation.mutate(verifyCode)}
                 >
-                  {enableMutation.isPending ? 'Verifying…' : 'Confirm & enable'}
+                  {enableMutation.isPending ? <AppLoader layout="inline" size="sm" /> : 'Confirm & enable'}
                 </button>
               </>
             )}
@@ -190,7 +193,7 @@ export function TwoFactorCard() {
           onClick={() => !disableMutation.isPending && setDisableOpen(false)}
         >
           <div
-            className="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 border border-outline-variant"
+            className="bg-surface-container-lowest rounded-lg shadow-xl max-w-sm w-full p-6 border border-outline-variant"
             onClick={e => e.stopPropagation()}
           >
             <h3 className="font-label-lg text-on-surface mb-2">Disable two-factor authentication</h3>
@@ -210,7 +213,7 @@ export function TwoFactorCard() {
               disabled={!disablePassword || disableMutation.isPending}
               onClick={() => disableMutation.mutate(disablePassword)}
             >
-              {disableMutation.isPending ? 'Disabling…' : 'Disable 2FA'}
+              {disableMutation.isPending ? <AppLoader layout="inline" size="sm" /> : 'Disable 2FA'}
             </button>
           </div>
         </div>

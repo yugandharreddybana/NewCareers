@@ -62,7 +62,7 @@ public class ApplyAssistService {
             + """
 
             ## Apply Assistant (single-question API)
-            Follow apply SKILL.md rules for custom questions. Return ONLY the answer text — no JSON, no headings.
+            Follow apply SKILL.md rules for custom questions. Return ONLY the answer text - no JSON, no headings.
             Never auto-submit. Use ONLY facts from the CV and profile.
             """;
         String userPrompt = contextBuilder.buildUserMessage("apply", userId, userJobId, null)
@@ -137,11 +137,11 @@ public class ApplyAssistService {
             + ", I would answer as follows. " + question + "\n\n"
             + "In my experience, " + snippet.trim()
             + " I focus on measurable outcomes, clear communication under pressure, and aligning with "
-            + safe(job.getCompany()) + "'s expectations for this role. (AI engine offline — refine this draft.)";
+            + safe(job.getCompany()) + "'s expectations for this role. (AI engine offline - refine this draft.)";
     }
 
     private static String safe(String s) {
-        return s == null || s.isBlank() ? "—" : s;
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     private static String truncate(String s, int max) {

@@ -27,7 +27,7 @@ import java.util.UUID;
  *   GET  /plan/result/{jobId} → poll for result
  */
 @RestController
-@RequestMapping("/api/v1/planner")
+@RequestMapping({"/api/v1/planner", "/planner"})
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Application Planner", description = "AI-powered application strategy planner")
@@ -41,7 +41,7 @@ public class ApplicationPlannerController {
     @PreAuthorize("isAuthenticated()")
     @PlanGated("ai_skill_run")
     @Operation(summary = "Generate application plan (synchronous)",
-               description = "Blocking call — use /plan/async for long-running plans to avoid gateway timeouts.")
+               description = "Blocking call - use /plan/async for long-running plans to avoid gateway timeouts.")
     public ResponseEntity<PlanResponse> generatePlan(
             @Valid @RequestBody PlanRequest request) {
         UUID userId = AuthUtil.currentUserId();

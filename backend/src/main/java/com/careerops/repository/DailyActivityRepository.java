@@ -14,7 +14,7 @@ import java.util.UUID;
 public interface DailyActivityRepository extends JpaRepository<DailyActivity, DailyActivity.DailyActivityId> {
 
     /**
-     * Issue 2.067 — Idempotent insert of daily activity.
+     * Issue 2.067 - Idempotent insert of daily activity.
      * Returns 1 if inserted, 0 if already exists.
      */
     @Modifying

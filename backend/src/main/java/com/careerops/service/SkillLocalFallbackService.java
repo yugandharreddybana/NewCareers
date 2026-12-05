@@ -95,7 +95,7 @@ public class SkillLocalFallbackService {
         out.put("humanScore", Math.min(85, 55 + matched.size() * 4));
 
         ArrayNode warnings = mapper.createArrayNode();
-        warnings.add("Generated without live AI — review and edit before applying. Set NVIDIA_API_KEY for full tailoring.");
+        warnings.add("Generated without live AI - review and edit before applying. Set NVIDIA_API_KEY for full tailoring.");
         if (unmatched.size() > 3) {
             warnings.add("Consider addressing gaps: " + String.join(", ", unmatched.subList(0, Math.min(5, unmatched.size()))));
         }
@@ -135,7 +135,7 @@ public class SkillLocalFallbackService {
         out.put("mode", "local_fallback");
         out.put("skill", skill);
         out.put("message",
-            "AI engine unavailable — draft below is template-based from your CV and this job. "
+            "AI engine unavailable - draft below is template-based from your CV and this job. "
                 + "Configure NVIDIA_API_KEY for full " + skill.replace('-', ' ') + " output.");
 
         switch (skill) {
@@ -143,7 +143,7 @@ public class SkillLocalFallbackService {
                 String letter = buildCoverLetterDraft(ctx);
                 out.put("letter", letter);
                 out.put("wordCount", letter.split("\\s+").length);
-                out.put("subject", "Application — " + safe(ctx.job() != null ? ctx.job().getTitle() : "Role"));
+                out.put("subject", "Application - " + safe(ctx.job() != null ? ctx.job().getTitle() : "Role"));
                 ArrayNode highlights = mapper.createArrayNode();
                 highlights.add("Uses your CV experience bullets");
                 highlights.add("References " + safe(ctx.job() != null ? ctx.job().getCompany() : "the company"));
@@ -170,7 +170,7 @@ public class SkillLocalFallbackService {
         out.put("skill", skill);
         out.put("summary",
             "Local guidance for " + skill.replace('-', ' ')
-                + " — AI unavailable. Configure NVIDIA_API_KEY for full agent output.");
+                + " - AI unavailable. Configure NVIDIA_API_KEY for full agent output.");
         if (ctx.job() != null) {
             out.put("jobTitle", ctx.job().getTitle());
             out.put("company", ctx.job().getCompany());
@@ -200,7 +200,7 @@ public class SkillLocalFallbackService {
             + "I am applying for the " + role + " position at " + company + ". "
             + "My background aligns with the requirements outlined in your posting, "
             + "and I am motivated to contribute from day one.\n\n"
-            + "In recent roles I have delivered outcomes that map directly to your needs — "
+            + "In recent roles I have delivered outcomes that map directly to your needs - "
             + "see my CV for quantified examples. "
             + "I would welcome the opportunity to discuss how my experience fits your team.\n\n"
             + "Kind regards";
@@ -269,7 +269,7 @@ public class SkillLocalFallbackService {
     }
 
     private static String safe(String s) {
-        return s == null || s.isBlank() ? "—" : s;
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     private record Context(UserProfile profile, String cvText, Job job) {}

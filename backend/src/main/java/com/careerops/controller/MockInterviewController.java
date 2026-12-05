@@ -28,7 +28,7 @@ import java.util.UUID;
  *   GET  /interview-kit/result/{jobId} → poll result
  */
 @RestController
-@RequestMapping("/api/v1/mock-interview")
+@RequestMapping({"/api/v1/mock-interview", "/mock-interview"})
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Mock Interview", description = "AI-generated mock interview kit")

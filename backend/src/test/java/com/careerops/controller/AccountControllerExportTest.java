@@ -1,5 +1,6 @@
 package com.careerops.controller;
 
+import com.careerops.security.JwtService;
 import com.careerops.service.AuthService;
 import com.careerops.service.GdprExportService;
 import com.careerops.service.GoogleOAuthService;
@@ -34,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AccountControllerExportTest {
 
     @Autowired MockMvc mockMvc;
+    @Autowired JwtService jwt;
 
     @MockBean GdprExportService gdprExportService;
     @MockBean UserRepository userRepository;
@@ -52,8 +54,7 @@ class AccountControllerExportTest {
                 .thenReturn(payload);
 
         mockMvc.perform(get("/account/export")
-                .with(com.careerops.security.InternalRequestHeaders.hmac("GET", "/account/export", new byte[0]))
-                .header("X-Internal-User-Id", INTERNAL_USER_ID))
+                .header("Authorization", "Bearer " + jwt.issue(INTERNAL_USER_ID, "export@careerops.test")))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"my-data.json\""))

@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { cn } from '@/lib/utils';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline' | 'success';
@@ -16,8 +16,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<Variant, string> = {
   primary:   'bg-brand-500 text-white hover:bg-brand-600 shadow-brand hover:shadow-brand-lg border-transparent',
-  secondary: 'bg-white text-text-primary border-border hover:bg-surface-raised hover:border-border-strong',
-  ghost:     'bg-transparent text-text-secondary border-transparent hover:bg-surface-overlay hover:text-text-primary',
+  secondary: 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container-low hover:border-outline',
+  ghost:     'bg-transparent text-on-surface-variant border-transparent hover:bg-surface-container-low hover:text-on-surface',
   danger:    'bg-danger-500 text-white border-transparent hover:bg-danger-600 shadow-sm',
   outline:   'bg-transparent text-brand-500 border-brand-300 hover:bg-brand-pale hover:border-brand-400',
   success:   'bg-success-500 text-white border-transparent hover:bg-success-600 shadow-sm',
@@ -48,7 +48,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       {...props}
     >
       {loading
-        ? <Loader2 size={14} className="animate-spin shrink-0" />
+        ? <AppLoader layout="inline" size="sm" className="gap-0 [&_span[aria-hidden]]:border-current [&_span[aria-hidden]]:border-t-transparent" />
         : leftIcon ? <span className="shrink-0 flex items-center">{leftIcon}</span> : null}
       {children && !['icon','icon-sm','icon-lg'].includes(size) && <span>{children}</span>}
       {children && ['icon','icon-sm','icon-lg'].includes(size) && <>{children}</>}
