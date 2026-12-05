@@ -177,7 +177,7 @@ public class JobDeliveryService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Complete your profile first");
         }
         Instant started = Instant.now();
-        int stored = assignFromPool(userId);
+        int stored = assignFromPool(userId, 1);
         if (stored <= 0) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                 "No live jobs available from any source right now.");
@@ -287,7 +287,7 @@ public class JobDeliveryService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Complete onboarding first");
         if (limits.remaining(userId) <= 0)
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, JobFetchSettings.dailyLimitMessage());
-        int delivered = assignFromPool(userId);
+        int delivered = assignFromPool(userId, desiredCount);
         return new FetchSummary(delivered, limits.getCount(userId), limits.maxForUser(userId), limits.remaining(userId));
     }
 
@@ -297,20 +297,29 @@ public class JobDeliveryService {
     }
 
     /**
-     * Assigns scored rows from the shared pool. matchPercent is the deterministic score.
+     * Assigns scored rows from the shared pool, up to the daily remaining cap.
+     * matchPercent is the deterministic score.
      * Does not call NVIDIA, scoreStoredJobs, or parallelEval.
      */
     public int assignFromPool(UUID userId) {
+        return assignFromPool(userId, limits.remaining(userId));
+    }
+
+    /**
+     * Inserts at most {@code min(maxInserts, remaining)} successful rows.
+     * Still ranks the whole pool via {@code topN(pool, profile, pool.size())}.
+     */
+    public int assignFromPool(UUID userId, int maxInserts) {
         UserProfile profile = profiles.findByUserId(userId)
                 .orElseThrow(() -> new RuntimeException("Profile not found: " + userId));
-        int remaining = limits.remaining(userId);
-        if (remaining <= 0) return 0;
+        int cap = Math.min(maxInserts, limits.remaining(userId));
+        if (cap <= 0) return 0;
         List<Job> pool = cachedJobPool.loadCandidates(profile, 50);
         List<JobMatchingService.ScoredJob> ranked = matcher.topN(pool, profile, pool.size());
         int stored = 0;
         for (JobMatchingService.ScoredJob candidate : ranked) {
             if (!JobProfileMatchPolicy.meetsMinMatch(candidate.score(), profile)) continue;
-            if (stored >= remaining) break;
+            if (stored >= cap) break;
             boolean inserted = transactionTemplate.execute(
                     status -> insertHeuristicUserJob(userId, candidate.job(), candidate.score()));
             if (Boolean.TRUE.equals(inserted)) stored++;
@@ -584,19 +593,28 @@ public class JobDeliveryService {
 
     // ── FIX DB-001: Atomic upsert ────────────────────────────────────────────
 
-    /** Inserts heuristic pre-rank only — scoreBreakdown left null for Phase 2 AI scoring. */
+    private ObjectNode heuristicScoreBreakdown(int matchPercent) {
+        ObjectNode node = mapper.createObjectNode();
+        node.put("matchPercent", matchPercent);
+        node.put("source", "heuristic");
+        return node;
+    }
+
+    /** Heuristic assign only — no evaluate skill. scoreBreakdown is a small marker so callers can count it. */
     private boolean insertHeuristicUserJob(UUID userId, Job job, int matchPercent) {
         UUID jobId = job.getId();
         if (userJobs.findByUserIdAndJobId(userId, jobId).isPresent()) {
             return false;
         }
+        ObjectNode breakdown = heuristicScoreBreakdown(matchPercent);
         if (userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(userId, jobId).isPresent()) {
             userJobs.reactivateSoftDeleted(userId, jobId);
             Optional<UserJob> restored = userJobs.findByUserIdAndJobId(userId, jobId);
             if (restored.isPresent()) {
                 UserJob uj = restored.get();
                 uj.setMatchPercent(matchPercent);
-                uj.setScoreBreakdown(null);
+                uj.setScoreBreakdown(breakdown);
+                uj.setDeliveredAt(Instant.now());
                 userJobs.save(uj);
                 return true;
             }
@@ -606,7 +624,8 @@ public class JobDeliveryService {
                 .userId(userId)
                 .jobId(jobId)
                 .matchPercent(matchPercent)
-                .scoreBreakdown(null)
+                .scoreBreakdown(breakdown)
+                .deliveredAt(Instant.now())
                 .build();
             userJobs.save(uj);
             return true;

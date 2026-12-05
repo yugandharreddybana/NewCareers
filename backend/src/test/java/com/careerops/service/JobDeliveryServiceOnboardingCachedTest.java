@@ -129,7 +129,6 @@ class JobDeliveryServiceOnboardingCachedTest {
         when(nvidia.generateJson(anyString(), anyString(), eq(userId), eq("job-match"))).thenReturn(aiJson);
         when(evaluationValidator.normalizeOrPartial(eq(aiJson), anyString()))
             .thenReturn(new EvaluationReportValidator.NormalizationResult(aiJson, true, null));
-        when(evaluationEnrichment.isCompleteReport(aiJson)).thenReturn(true);
         when(evaluationEnrichment.ensureComplete(eq(userId), eq(job), eq(profile), anyString(), eq(aiJson), anyString()))
             .thenReturn(aiJson);
         when(userJobs.findByUserIdAndJobId(userId, job.getId())).thenReturn(Optional.empty());

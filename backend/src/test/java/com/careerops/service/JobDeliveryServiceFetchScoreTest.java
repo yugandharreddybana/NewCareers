@@ -8,6 +8,7 @@ import com.careerops.repository.UserJobRepository;
 import com.careerops.repository.UserProfileRepository;
 import com.careerops.service.sources.*;
 import com.careerops.service.sources.company.CompanyCareerSource;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import org.springframework.transaction.support.AbstractPlatformTransactionManage
 import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.springframework.transaction.TransactionDefinition;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -124,7 +126,7 @@ class JobDeliveryServiceFetchScoreTest {
     }
 
     @Test
-    void fetchAndStoreOnly_persistsHeuristicMatchWithoutScoreBreakdown() {
+    void fetchAndStoreOnly_persistsHeuristicScoreBreakdown() {
         UserProfile profile = onboardedProfile();
         Job job = sampleJob("Backend Engineer", "Acme Corp");
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
@@ -141,7 +143,7 @@ class JobDeliveryServiceFetchScoreTest {
 
         delivery.fetchAndStoreOnly(userId);
 
-        assertThat(saved.getValue().getScoreBreakdown()).isNull();
+        assertHeuristicBreakdown(saved.getValue().getScoreBreakdown(), 72);
         assertThat(saved.getValue().getMatchPercent()).isEqualTo(72);
         verify(scrape, never()).fetchRaw(any());
         verify(limits, never()).increment(any(), any(Integer.class));
@@ -200,7 +202,7 @@ class JobDeliveryServiceFetchScoreTest {
         assertThat(saved.getAllValues()).hasSize(1);
         assertThat(saved.getValue().getMatchPercent()).isEqualTo(72);
         assertThat(saved.getValue().getJobId()).isEqualTo(keep.getId());
-        assertThat(saved.getValue().getScoreBreakdown()).isNull();
+        assertHeuristicBreakdown(saved.getValue().getScoreBreakdown(), 72);
         verify(cachedJobPool).loadCandidates(profile, 50);
         org.mockito.Mockito.verifyNoInteractions(parallelEval);
         verify(scrape, never()).fetchRaw(any());
@@ -250,6 +252,109 @@ class JobDeliveryServiceFetchScoreTest {
         assertThat(delivery.assignFromPool(userId)).isZero();
         verify(cachedJobPool, never()).loadCandidates(any(), anyInt());
         org.mockito.Mockito.verifyNoInteractions(parallelEval);
+    }
+
+    @Test
+    void deliver_countOne_insertsExactlyOneAndDoesNotScrape() {
+        UserProfile profile = onboardedProfile();
+        Job first = sampleJob("Backend Engineer", "Acme Corp");
+        Job second = sampleJob("Platform Engineer", "Beta Ltd");
+        List<Job> pool = List.of(first, second);
+        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(limits.remaining(userId)).thenReturn(10);
+        when(limits.getCount(userId)).thenReturn(0);
+        when(limits.maxForUser(userId)).thenReturn(20);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(pool);
+        when(matcher.topN(any(), eq(profile), eq(pool.size()))).thenReturn(List.of(
+            new JobMatchingService.ScoredJob(first, 80, List.of("Java"), List.of()),
+            new JobMatchingService.ScoredJob(second, 74, List.of("Java"), List.of())));
+        when(userJobs.findByUserIdAndJobId(eq(userId), any())).thenReturn(Optional.empty());
+        when(userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(eq(userId), any()))
+            .thenReturn(Optional.empty());
+
+        ArgumentCaptor<UserJob> saved = ArgumentCaptor.forClass(UserJob.class);
+        when(userJobs.save(saved.capture())).thenAnswer(inv -> inv.getArgument(0));
+
+        var summary = delivery.deliver(userId, 1);
+
+        assertThat(summary.delivered()).isEqualTo(1);
+        assertThat(saved.getAllValues()).hasSize(1);
+        assertThat(saved.getValue().getJobId()).isEqualTo(first.getId());
+        org.mockito.Mockito.verifyNoInteractions(scrape);
+    }
+
+    @Test
+    void deliverOneLiveMatch_insertsAtMostOneAndReturnsThatJob() {
+        UserProfile profile = onboardedProfile();
+        Job first = sampleJob("Backend Engineer", "Acme Corp");
+        Job second = sampleJob("Platform Engineer", "Beta Ltd");
+        List<Job> pool = List.of(first, second);
+        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(limits.remaining(userId)).thenReturn(10);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(pool);
+        when(matcher.topN(any(), eq(profile), eq(pool.size()))).thenReturn(List.of(
+            new JobMatchingService.ScoredJob(first, 80, List.of("Java"), List.of()),
+            new JobMatchingService.ScoredJob(second, 74, List.of("Java"), List.of())));
+        when(userJobs.findByUserIdAndJobId(eq(userId), any())).thenReturn(Optional.empty());
+        when(userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(eq(userId), any()))
+            .thenReturn(Optional.empty());
+        when(jobs.findById(first.getId())).thenReturn(Optional.of(first));
+
+        ArgumentCaptor<UserJob> saved = ArgumentCaptor.forClass(UserJob.class);
+        when(userJobs.save(saved.capture())).thenAnswer(inv -> inv.getArgument(0));
+        when(userJobs.findActiveDeliveredSince(eq(userId), any())).thenAnswer(inv -> {
+            Instant since = inv.getArgument(1);
+            return saved.getAllValues().stream()
+                .filter(uj -> uj.getDeliveredAt() != null && !uj.getDeliveredAt().isBefore(since))
+                .toList();
+        });
+
+        var card = delivery.deliverOneLiveMatch(userId);
+
+        assertThat(saved.getAllValues()).hasSize(1);
+        assertThat(saved.getValue().getJobId()).isEqualTo(first.getId());
+        assertThat(card.jobId()).isEqualTo(first.getId());
+        assertThat(card.title()).isEqualTo("Backend Engineer");
+        org.mockito.Mockito.verifyNoInteractions(scrape);
+    }
+
+    @Test
+    void assignFromPool_reactivatedRowRefreshesDeliveredAtAndScoreBreakdown() {
+        UserProfile profile = onboardedProfile();
+        Job job = sampleJob("Backend Engineer", "Acme Corp");
+        UserJob restored = UserJob.builder()
+            .userId(userId)
+            .jobId(job.getId())
+            .matchPercent(11)
+            .deliveredAt(Instant.parse("2020-01-01T00:00:00Z"))
+            .build();
+        when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(limits.remaining(userId)).thenReturn(4);
+        when(cachedJobPool.loadCandidates(profile, 50)).thenReturn(List.of(job));
+        when(matcher.topN(any(), eq(profile), eq(1))).thenReturn(List.of(
+            new JobMatchingService.ScoredJob(job, 72, List.of("Java"), List.of())));
+        when(userJobs.findByUserIdAndJobId(userId, job.getId()))
+            .thenReturn(Optional.empty(), Optional.of(restored));
+        when(userJobs.findRowIdByUserIdAndJobIdIncludingDeleted(userId, job.getId()))
+            .thenReturn(Optional.of(UUID.randomUUID()));
+        when(userJobs.save(restored)).thenReturn(restored);
+
+        Instant before = Instant.now();
+        int stored = delivery.assignFromPool(userId);
+
+        assertThat(stored).isEqualTo(1);
+        assertThat(restored.getMatchPercent()).isEqualTo(72);
+        assertThat(restored.getDeliveredAt()).isAfterOrEqualTo(before);
+        assertHeuristicBreakdown(restored.getScoreBreakdown(), 72);
+        verify(userJobs).reactivateSoftDeleted(userId, job.getId());
+        org.mockito.Mockito.verifyNoInteractions(parallelEval);
+    }
+
+    private static void assertHeuristicBreakdown(JsonNode node, int score) {
+        assertThat(node).isNotNull();
+        assertThat(node.path("matchPercent").asInt()).isEqualTo(score);
+        assertThat(node.path("source").asText()).isEqualTo("heuristic");
+        assertThat(node.size()).isEqualTo(2);
     }
 
     private UserProfile onboardedProfile() {
