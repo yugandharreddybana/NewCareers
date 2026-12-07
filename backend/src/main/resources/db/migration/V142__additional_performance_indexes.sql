@@ -1,4 +1,7 @@
--- V100__additional_performance_indexes.sql
+-- V142__additional_performance_indexes.sql
+-- Renumbered from a second V100. GitHub main already applied
+-- V100__permit_analytics_full.sql as version 100 (that checksum must stay).
+-- This script was never applied on those databases; Flyway rejects the duplicate.
 -- Additional performance indexes for hot-path queries identified in codebase audit.
 -- All indexes are idempotent (IF NOT EXISTS) and column-aware.
 SET search_path TO careerops;
