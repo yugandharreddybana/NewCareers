@@ -63,6 +63,7 @@ const PipelineDashboard    = withPreload(() => import('./pages/PipelineDashboard
 const JobDetail            = withPreload(() => import('./pages/JobDetail'));
 const AccountSettingsLayout   = withPreload(() => import('./pages/account/AccountSettingsLayout'));
 const AccountProfilePage      = withPreload(() => import('./pages/account/AccountProfilePage'));
+const ProfileImportPage       = withPreload(() => import('./pages/account/profile/ProfileImportPage'));
 const AccountSecurityPage     = withPreload(() => import('./pages/account/AccountSecurityPage'));
 const AccountNotificationsPage = withPreload(() => import('./pages/account/AccountNotificationsPage'));
 const AccountBillingPage      = withPreload(() => import('./pages/account/AccountBillingPage'));
@@ -176,11 +177,16 @@ export const App: React.FC = () => (
                   <Route path="/pipeline"        element={<RouteWithBoundary label="Job pipeline"><PipelineDashboard /></RouteWithBoundary>} />
                   <Route path="/jobs/:id"         element={<RouteWithBoundary label="Job detail"><JobDetail /></RouteWithBoundary>} />
                   <Route path="/profile"          element={<Navigate to="/account/profile" replace />} />
+                  <Route path="/profile/import"   element={<Navigate to="/account/profile/import" replace />} />
                   <Route path="/billing/success" element={<RouteWithBoundary label="Checkout complete"><BillingCheckoutSuccessPage /></RouteWithBoundary>} />
                   <Route path="/billing/cancel"  element={<RouteWithBoundary label="Checkout cancelled"><BillingCheckoutCancelPage /></RouteWithBoundary>} />
                   <Route path="/account" element={<RouteWithBoundary label="Account settings"><AccountSettingsLayout /></RouteWithBoundary>}>
                     <Route index element={<Navigate to="profile" replace />} />
-                    <Route path="profile"       element={<RouteWithBoundary label="Profile settings"><AccountProfilePage /></RouteWithBoundary>} />
+                    {/* Nested so /account/profile/import matches (flat sibling path was 404). */}
+                    <Route path="profile">
+                      <Route index element={<RouteWithBoundary label="Profile settings"><AccountProfilePage /></RouteWithBoundary>} />
+                      <Route path="import" element={<RouteWithBoundary label="Import resume"><ProfileImportPage /></RouteWithBoundary>} />
+                    </Route>
                     <Route path="security"      element={<RouteWithBoundary label="Security settings"><AccountSecurityPage /></RouteWithBoundary>} />
                     <Route path="notifications" element={<RouteWithBoundary label="Notification settings"><AccountNotificationsPage /></RouteWithBoundary>} />
                     <Route path="billing"       element={<RouteWithBoundary label="Billing settings"><AccountBillingPage /></RouteWithBoundary>} />
@@ -235,7 +241,7 @@ export const App: React.FC = () => (
 export const lazyPages = {
   Home, Login, Signup, ForgotPasswordPage, ResetPasswordPage, Onboarding,
   Dashboard, WelcomeDashboard, PipelineDashboard, JobDetail,
-  AccountSettingsLayout, AccountProfilePage, AccountSecurityPage, AccountNotificationsPage,
+  AccountSettingsLayout, AccountProfilePage, ProfileImportPage, AccountSecurityPage, AccountNotificationsPage,
   AccountBillingPage, AccountDangerZonePage,
   InterviewHistoryPage, InterviewPage, NetworkingPage, WorkspacePage,
   ProgressPage, ExperimentDashboard, SaasDashboard, Kanban, CvManager, Skills, Analytics,

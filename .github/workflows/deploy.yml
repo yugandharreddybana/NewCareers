@@ -43,7 +43,6 @@ jobs:
         env:
           VITE_API_URL: ${{ github.ref == 'refs/heads/main' && secrets.VITE_API_URL_PROD || secrets.VITE_API_URL_STAGING }}
           VITE_RECAPTCHA_SITE_KEY: ${{ secrets.VITE_RECAPTCHA_SITE_KEY }}
-          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
           VITE_STRIPE_PUBLIC_KEY: ${{ github.ref == 'refs/heads/main' && secrets.VITE_STRIPE_PUBLIC_KEY_PROD || secrets.VITE_STRIPE_PUBLIC_KEY_STAGING }}
 
   build-docker:

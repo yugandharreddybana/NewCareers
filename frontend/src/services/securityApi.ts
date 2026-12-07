@@ -28,17 +28,6 @@ export interface SecurityActivityResponse {
   size: number;
 }
 
-export interface TwoFactorStatus {
-  enabled: boolean;
-  rolloutEnabled: boolean;
-  enabledAt: string | null;
-}
-
-export interface TwoFactorSetup {
-  otpauthUri: string;
-  secretBase32: string;
-}
-
 export const securityApi = {
   changePassword: async (body: {
     currentPassword: string;
@@ -62,16 +51,4 @@ export const securityApi = {
     api
       .get<SecurityActivityResponse>('/account/security/activity', { params: { page, size } })
       .then(r => r.data),
-
-  getTwoFactorStatus: (): Promise<TwoFactorStatus> =>
-    api.get<TwoFactorStatus>('/account/two-factor/status').then(r => r.data),
-
-  setupTwoFactor: (): Promise<TwoFactorSetup> =>
-    api.post<TwoFactorSetup>('/account/two-factor/setup', {}).then(r => r.data),
-
-  enableTwoFactor: (code: string): Promise<{ backupCodes: string[] }> =>
-    api.post<{ backupCodes: string[] }>('/account/two-factor/enable', { code }).then(r => r.data),
-
-  disableTwoFactor: (currentPassword: string): Promise<void> =>
-    api.post('/account/two-factor/disable', { currentPassword }).then(() => undefined),
 };

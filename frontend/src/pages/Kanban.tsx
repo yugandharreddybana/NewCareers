@@ -202,7 +202,7 @@ const Kanban: React.FC = () => {
 
   return (
     <>
-      <PageMeta title="Job Tracker | NewCareers" />
+      <PageMeta title="Job Tracker | Landrole" />
       <div className="bg-background text-on-background flex flex-col flex-1 min-h-0">
         <main className="flex-1 flex flex-col app-shell gap-gutter w-full pt-6 md:pt-8 min-h-0">
           <section className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -472,9 +472,9 @@ const Kanban: React.FC = () => {
         <footer className="bg-surface-container-lowest border-t border-outline-variant mt-auto pb-20 md:pb-8">
           <div className="w-full py-8 app-shell flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex flex-col items-center md:items-start gap-2">
-              <span className="font-label-md text-label-md font-bold text-primary">NewCareers Premium</span>
+              <span className="font-label-md text-label-md font-bold text-primary">Landrole Premium</span>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                © {new Date().getFullYear()} NewCareers Premium. All rights reserved.
+                © {new Date().getFullYear()} Landrole Premium. All rights reserved.
               </p>
             </div>
             <nav className="flex gap-6 flex-wrap justify-center pr-20 md:pr-24">

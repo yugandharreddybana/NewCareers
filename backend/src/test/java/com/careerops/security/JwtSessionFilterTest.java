@@ -104,21 +104,4 @@ class JwtSessionFilterTest {
         assertThat(request.getAttribute("userId")).isEqualTo(USER_ID);
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
-
-    @Test
-    @DisplayName("two-factor challenge tokens are not session tokens")
-    void rejectsTwoFactorChallenge() throws Exception {
-        when(jwt.validate(anyString())).thenReturn(
-                Jwts.claims().subject(USER_ID).add("purpose", "2fa_challenge").build());
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/profile");
-        request.setServletPath("/profile");
-        request.addHeader("Authorization", "Bearer challenge");
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        MockFilterChain chain = new MockFilterChain();
-
-        filter.doFilter(request, response, chain);
-
-        assertThat(chain.getRequest()).isNull();
-        assertThat(response.getStatus()).isEqualTo(401);
-    }
 }

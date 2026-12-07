@@ -297,7 +297,7 @@ const OutreachPage = () => {
 
   return (
     <>
-      <PageMeta title="Outreach - NewCareers" />
+      <PageMeta title="Outreach - Landrole" />
       {showModal && (
         <CreateCampaignModal
           templates={templates}

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NewCareers — Command Surface home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #121417;
+      --card: #1A1E24;
+      --card2: #22272F;
+      --ink: #ECEFF3;
+      --dim: #9AA3AD;
+      --mute: #8B949E;
+      --line: rgba(255,255,255,0.08);
+      --accent: #E8EEF5;
+      --accent-ink: #121417;
+      --brand: #005EB8;
+      --live: #3DB8A8;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ui: "DM Sans", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--ui); }
+    a { color: inherit; text-decoration: none; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      height: 56px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; gap: 16px;
+      background: color-mix(in srgb, #121417 94%, black);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 600; font-size: 15px; letter-spacing: -0.02em; }
+    .links { display: flex; gap: 16px; align-items: center; font-size: 13px; color: var(--dim); }
+    .links a:hover { color: var(--ink); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 40px; padding: 0 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-ghost { color: var(--dim); }
+    .hero {
+      max-width: 1180px; margin: 0 auto;
+      display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px;
+      align-items: center; padding: 72px 24px 40px;
+    }
+    .kicker {
+      font-family: var(--mono); font-size: 11px; color: var(--mute);
+      margin: 0 0 12px; letter-spacing: 0.02em;
+    }
+    h1 {
+      margin: 0 0 14px; font-size: clamp(34px, 4.6vw, 48px);
+      line-height: 1.05; letter-spacing: -0.035em; font-weight: 500;
+    }
+    h1 em { font-style: normal; color: var(--ink); }
+    .intro { margin: 0 0 24px; color: var(--dim); font-size: 15px; line-height: 1.5; max-width: 38ch; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .note { margin: 16px 0 0; font-size: 12px; color: var(--mute); font-family: var(--mono); }
+    .console {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    }
+    .console-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; border-bottom: 1px solid var(--line);
+      font-family: var(--mono); font-size: 11px; color: var(--mute);
+    }
+    .live { color: var(--live); }
+    .board {
+      display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; padding: 14px;
+    }
+    .col { background: var(--card2); border-radius: 12px; padding: 10px; min-height: 210px; }
+    .col h4 {
+      margin: 0 0 8px; font-size: 11px; font-weight: 500; color: var(--mute);
+      display: flex; justify-content: space-between; font-family: var(--mono);
+    }
+    .job {
+      background: #1A1E24; border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px; margin-bottom: 8px;
+    }
+    .job strong { display: block; font-size: 13px; font-weight: 500; }
+    .job span { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+    .meta {
+      display: flex; gap: 8px; align-items: center; margin-top: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--mute);
+    }
+    .hi { outline: 1px solid rgba(0,94,184,0.55); background: #1C2838; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--live); display: inline-block; }
+    .strip {
+      max-width: 1180px; margin: 0 auto 32px; padding: 0 24px;
+      display: flex; flex-wrap: wrap; gap: 8px 20px;
+      font-family: var(--mono); font-size: 11px; color: var(--mute);
+      border-top: 1px solid var(--line); padding-top: 16px;
+    }
+    .section {
+      max-width: 1180px; margin: 0 auto; padding: 24px 24px 56px;
+    }
+    .section h2 { margin: 0 0 8px; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
+    .section > p { margin: 0 0 20px; color: var(--dim); font-size: 14px; max-width: 48ch; }
+    .rows { display: grid; gap: 0; border-top: 1px solid var(--line); }
+    .row {
+      display: grid; grid-template-columns: 48px 1fr; gap: 14px;
+      padding: 16px 0; border-bottom: 1px solid var(--line);
+    }
+    .idx { font-family: var(--mono); font-size: 12px; color: var(--mute); padding-top: 2px; }
+    .row h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
+    .row p { margin: 0; font-size: 13px; color: var(--dim); line-height: 1.45; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+      .board { grid-template-columns: 1fr; }
+      .links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="Main">
+    <div class="brand">NewCareers</div>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#">Pricing</a>
+      <a href="#">Help</a>
+    </div>
+    <div class="links">
+      <a class="btn btn-ghost" href="#">Log in</a>
+      <a class="btn btn-primary" href="#">Start free</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <p class="kicker">OPS · IRELAND · PUBLIC</p>
+      <h1>Run the search like an operation</h1>
+      <p class="intro">
+        Dense, precise, no theatre. Match scores, permit flags, and every application stage on one command surface.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#">Open the desk</a>
+        <a class="btn btn-ghost" href="#features">Explore the desk ↓</a>
+      </div>
+      <p class="note">Built for job seekers in Ireland</p>
+    </div>
+    <div class="console" aria-label="Pipeline preview">
+      <div class="console-bar">
+        <span>pipeline.today</span>
+        <span class="live">● 5 active</span>
+      </div>
+      <div class="board">
+        <div class="col">
+          <h4><span>FOUND</span><span>2</span></h4>
+          <div class="job hi"><strong>Product Designer</strong><span>Stripe · Dublin</span><div class="meta"><i class="dot"></i> Permit · 92%</div></div>
+          <div class="job"><strong>Frontend Eng</strong><span>Intercom</span><div class="meta">78%</div></div>
+        </div>
+        <div class="col">
+          <h4><span>APPLD</span><span>2</span></h4>
+          <div class="job"><strong>Data Analyst</strong><span>HubSpot</span><div class="meta"><i class="dot"></i> Permit · 88%</div></div>
+          <div class="job"><strong>PM, Growth</strong><span>Workday</span><div class="meta"><i class="dot"></i> 81%</div></div>
+        </div>
+        <div class="col">
+          <h4><span>INTRVW</span><span>1</span></h4>
+          <div class="job"><strong>SWE II</strong><span>Microsoft</span><div class="meta"><i class="dot"></i> Permit · 95%</div></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="strip">
+    <span>Keep the whole search in view</span>
+    <span>Tailor each application</span>
+    <span>Check permit fit early</span>
+  </div>
+
+  <section class="section" id="features">
+    <h2>Everything on one desk</h2>
+    <p>Replace the spreadsheet pile with a pipeline, targeted CVs, and permit checks before you apply.</p>
+    <div class="rows">
+      <article class="row"><div class="idx">01</div><div><h3>Skill runs</h3><p>Map your CV against a job description. See missing keywords and get tailored bullet points.</p></div></article>
+      <article class="row"><div class="idx">02</div><div><h3>Application pipeline</h3><p>Move every role through stages from Found to Offer on one board.</p></div></article>
+      <article class="row"><div class="idx">03</div><div><h3>Work permit intel</h3><p>Filter roles that sponsor international talent against Irish visa rules.</p></div></article>
+      <article class="row"><div class="idx">04</div><div><h3>Interview prep</h3><p>Practice against the role you are targeting. Feedback on pacing and content.</p></div></article>
+    </div>
+  </section>
+</body>
+</html>

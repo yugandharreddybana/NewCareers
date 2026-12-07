@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/authCtx';
-import { BRAND_NAME } from '@/lib/brand';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export type MarketingActiveLink = 'home' | 'pricing' | 'features' | 'blog';
 
@@ -77,12 +77,7 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
   return (
     <div className="fixed top-[var(--status-banner-height,0px)] w-full z-50 flex flex-col bg-[color:var(--home-bg,#f7f4ee)]/90 backdrop-blur-md border-b border-[color:var(--home-hairline,rgba(31,27,22,0.08))] transition-[top] duration-200">
       <nav className="flex justify-between items-center px-6 md:px-12 h-16 max-w-container-max mx-auto w-full">
-        <Link
-          className="text-[17px] leading-none font-medium tracking-tight text-[var(--home-ink,#1f1b16)]"
-          to="/"
-        >
-          {BRAND_NAME}
-        </Link>
+        <BrandLogo className="h-8 w-auto" variant="dark" />
 
         <div className="hidden md:flex gap-gutter items-center">
           {navItems.map((item) =>

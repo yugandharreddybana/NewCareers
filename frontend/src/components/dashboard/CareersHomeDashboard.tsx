@@ -141,7 +141,7 @@ function nextStepCopy(args: {
       title: 'No roles tracked yet',
       detail: 'Run matching or find jobs to fill your pipeline.',
       actionLabel: 'Find jobs',
-      actionTo: '#top-matches',
+      actionTo: '/jobs',
     };
   }
   return {
@@ -359,7 +359,7 @@ export function CareersHomeDashboard({ celebrate = false, beforeFastTrack, profi
 
   return (
     <div className="bg-background font-body-md text-on-background min-h-screen flex flex-col overflow-x-hidden">
-      <PageMeta title={showCelebrate ? "You're all set | NewCareers" : 'Dashboard | NewCareers'} />
+      <PageMeta title={showCelebrate ? "You're all set | Landrole" : 'Dashboard | Landrole'} />
 
       {tourActive && (
         <ProductTour

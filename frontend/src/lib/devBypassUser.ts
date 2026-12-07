@@ -1,13 +1,16 @@
 import type { User } from '@/types';
 
-/** Synthetic session when VITE_DEV_BYPASS_GUARDS=true (dev only). */
+/**
+ * Synthetic placeholder while VITE_DEV_BYPASS_GUARDS seed-login is in flight.
+ * Must match h2-dev-seed / V110 so a real session can replace this cleanly.
+ */
 export const DEV_BYPASS_USER: User = {
-  id: 'dev-bypass-user',
+  id: '00000000-0000-0000-0000-000000000001',
   name: 'Dev User',
   username: 'devuser',
-  email: 'dev@localhost',
+  email: 'dev@careerops.ie',
   onboarded: true,
   role: 'ADMIN',
-  planName: 'Dev',
+  planName: 'FREE',
   passwordLoginEnabled: true,
 };

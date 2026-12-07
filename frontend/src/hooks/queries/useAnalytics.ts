@@ -8,6 +8,7 @@ export function useAnalyticsSummary(options?: { enabled?: boolean }) {
     queryFn: () => analyticsApi.getSummary(),
     enabled: options?.enabled ?? true,
     staleTime: 60_000,
+    retry: 1,
   });
 }
 
@@ -17,5 +18,6 @@ export function useAnalyticsTimeSeries(weeks = 8, options?: { enabled?: boolean 
     queryFn: () => analyticsApi.getTimeSeries(weeks),
     enabled: options?.enabled ?? true,
     staleTime: 120_000,
+    retry: 1,
   });
 }

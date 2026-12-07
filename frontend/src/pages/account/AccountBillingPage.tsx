@@ -308,8 +308,12 @@ export default function AccountBillingPage() {
                 {formatPlanPrice(displayPlan, plansQuery.data)} / month
               </span>
             </div>
-            {subscriptionLoading ? (
+            {subscriptionLoading && !subscriptionError ? (
               <AppLoader layout="block" label="Loading plan details…" />
+            ) : subscriptionError ? (
+              <p className="font-body-md text-body-md text-on-surface-variant mb-stack-lg">
+                Plan details unavailable until subscription loads.
+              </p>
             ) : (
               <p className="font-body-md text-body-md text-on-surface-variant mb-stack-lg">
                 {cancelAtPeriodEnd

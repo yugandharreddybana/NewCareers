@@ -48,6 +48,8 @@ export function useSubscription() {
 
     enabled: !!user,
 
+    retry: 1,
+
   });
 
 

@@ -145,7 +145,7 @@ export function SkillQuestionModal({
 
         {/* Hint */}
         <p className="mt-3 text-xs text-on-surface-variant text-center">
-          You can skip this question - NewCareers will continue with available information.
+          You can skip this question - Landrole will continue with available information.
         </p>
       </div>
     </div>

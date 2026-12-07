@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 
 const CHECKLIST = ['Basic Identity', 'Experience Mapping', 'Strategic Preferences'] as const;
 
@@ -95,16 +95,8 @@ export function OnboardingSidebar({
   return (
     <aside className="onboarding-shell__sidebar">
       <div className="mb-12">
-        <div className="flex items-center gap-2 text-primary mb-8">
-          <span className="material-symbols-outlined text-3xl onboarding-sidebar-icon" aria-hidden="true">
-            rocket_launch
-          </span>
-          <Link
-            to="/"
-            className="font-headline-lg text-headline-lg tracking-tight text-primary hover:opacity-90 transition-opacity"
-          >
-            CareerOps
-          </Link>
+        <div className="mb-8">
+          <BrandLogo className="h-9 w-auto" variant="light" />
         </div>
 
         <div className="space-y-8">

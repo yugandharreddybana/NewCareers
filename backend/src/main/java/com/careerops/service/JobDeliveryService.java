@@ -32,7 +32,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -252,7 +251,7 @@ public class JobDeliveryService {
             Scored scored = structuredScore(userId, j, candidate, p, cvText, minPct, sourceTag);
 
             if (!passesProfileMinMatch(scored.match(), p)) continue;
-            if (!titleMatchesDesiredRoles(p, j)) continue;
+            if (!titleMatchesDesiredRolesRelaxed(p, j)) continue;
 
             boolean inserted = upsertUserJob(userId, scored);
             if (!inserted) continue;
@@ -287,8 +286,26 @@ public class JobDeliveryService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Complete onboarding first");
         if (limits.remaining(userId) <= 0)
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, JobFetchSettings.dailyLimitMessage());
+
         int delivered = assignFromPool(userId, desiredCount);
-        return new FetchSummary(delivered, limits.getCount(userId), limits.maxForUser(userId), limits.remaining(userId));
+        String scrapeWarning = null;
+
+        // If the cached pool didn't yield enough, scrape external sources and AI-score them.
+        if (delivered < desiredCount && limits.remaining(userId) > 0) {
+            try {
+                int remaining = desiredCount - delivered;
+                List<Job> raw = scrape.fetchRaw(p);
+                if (!raw.isEmpty()) {
+                    FetchSummary scored = deliverScored(userId, p, raw, remaining, "user_fetch");
+                    delivered += scored.delivered();
+                }
+            } catch (Exception e) {
+                log.warn("Real-time scrape fallback failed for user {}: {}", userId, e.getMessage());
+                scrapeWarning = "Some external job sources were unavailable. Results may be limited.";
+            }
+        }
+
+        return new FetchSummary(delivered, limits.getCount(userId), limits.maxForUser(userId), limits.remaining(userId), null, scrapeWarning);
     }
 
     /** Leftover callers assign from the shared pool. Does not scrape. */
@@ -324,6 +341,7 @@ public class JobDeliveryService {
                     status -> insertHeuristicUserJob(userId, candidate.job(), candidate.score()));
             if (Boolean.TRUE.equals(inserted)) stored++;
         }
+        if (stored > 0) limits.increment(userId, stored);
         return stored;
     }
 
@@ -374,6 +392,15 @@ public class JobDeliveryService {
         return job != null && JobDeliveryFilters.titleMatchesDesiredRoles(profile, job.getTitle());
     }
 
+    /** Like {@link #titleMatchesDesiredRoles} but returns true when the profile has no role preference. */
+    private static boolean titleMatchesDesiredRolesRelaxed(UserProfile profile, Job job) {
+        if (job == null || job.getTitle() == null) return false;
+        if (profile == null || profile.getTargetRoles() == null || profile.getTargetRoles().length == 0) {
+            return true;
+        }
+        return JobDeliveryFilters.titleMatchesDesiredRoles(profile, job.getTitle());
+    }
+
     private static boolean passesProfileMinMatch(int matchPercent, UserProfile profile) {
         return JobProfileMatchPolicy.meetsMinMatch(matchPercent, profile);
     }
@@ -410,7 +437,7 @@ public class JobDeliveryService {
         int minPct = profileMinMatchFloor(p);
 
         List<JobMatchingService.ScoredJob> filteredCandidates = preRankedCandidates.stream()
-            .filter(c -> titleMatchesDesiredRoles(p, c.job()))
+            .filter(c -> titleMatchesDesiredRolesRelaxed(p, c.job()))
             .filter(c -> userJobs.findByUserIdAndJobId(userId, c.job().getId()).isEmpty())
             .limit(target * 3)
             .toList();
@@ -473,7 +500,27 @@ public class JobDeliveryService {
         if (cvService.activeCvText(userId).isBlank())
             throw new ApiException(HttpStatus.BAD_REQUEST, "Upload your CV before job matching");
 
-        return assignFromPool(userId);
+        // First try the cached job pool
+        int fromPool = assignFromPool(userId, targetCount);
+        onProgress.accept(new OnboardingDeliveryProgress(
+                com.careerops.dto.OnboardingDeliveryDtos.Stage.evaluating_jobs,
+                "Matched " + fromPool + " roles from today's job pool…",
+                fromPool, targetCount, minRequired, fromPool, null));
+        if (fromPool >= targetCount) return fromPool;
+
+        // Scrape external sources for the remainder
+        int remaining = targetCount - fromPool;
+        onProgress.accept(new OnboardingDeliveryProgress(
+                com.careerops.dto.OnboardingDeliveryDtos.Stage.fetching_jobs,
+                "Searching job boards for more matches…",
+                fromPool, targetCount, minRequired, fromPool, null));
+        List<Job> raw = scrape.fetchRaw(p);
+        if (!raw.isEmpty()) {
+            int fromScrape = deliverForOnboardingFromPool(
+                    userId, p, raw, remaining, minRequired, onProgress, false);
+            return fromPool + fromScrape;
+        }
+        return fromPool;
     }
 
     private int deliverForOnboardingFromPool(
@@ -541,7 +588,7 @@ public class JobDeliveryService {
 
         for (JobMatchingService.ScoredJob rankedJob : ranked) {
             if (evaluated >= targetCount) break;
-            if (!titleMatchesDesiredRoles(p, rankedJob.job())) continue;
+            if (!titleMatchesDesiredRolesRelaxed(p, rankedJob.job())) continue;
             Job j = rankedJob.job();
             onProgress.accept(new OnboardingDeliveryProgress(
                 com.careerops.dto.OnboardingDeliveryDtos.Stage.evaluating_jobs,
@@ -778,9 +825,8 @@ public class JobDeliveryService {
         int cap = Math.max(1, discoveryPoolCap);
         List<JobMatchingService.ScoredJob> ranked = matcher.topN(candidates, p, Math.min(cap, candidates.size()));
 
-        // Parallel fan-out - evaluate up to 8 concurrently
+        // Parallel fan-out - evaluate up to 8 concurrently using shared executor
         int concurrency = Math.min(8, ranked.size());
-        ExecutorService pool = Executors.newFixedThreadPool(concurrency);
 
         List<CompletableFuture<Scored>> futures = ranked.stream()
             .map(rankedJob -> CompletableFuture.supplyAsync(() -> {
@@ -788,7 +834,7 @@ public class JobDeliveryService {
                 JsonNode report = evaluationBuilder.build(
                     userId, j, p, cvText, rankedJob, "onboarding_pool", "complete_local");
                 return toScored(j, report, "onboarding_pool");
-            }, pool)
+            }, parallelEval.getEvalExecutor())
             .orTimeout(25, TimeUnit.SECONDS)
             .exceptionally(ex -> {
                 log.warn("Discovery pool eval failed for job {}: {}", rankedJob.job().getId(), ex.getMessage());
@@ -797,7 +843,6 @@ public class JobDeliveryService {
             .toList();
 
         CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-        pool.shutdown();
 
         int saved = 0;
         for (CompletableFuture<Scored> future : futures) {
@@ -805,7 +850,7 @@ public class JobDeliveryService {
                 Scored scored = future.join();
                 if (scored == null) continue;
                 if (!passesProfileMinMatch(scored.match(), p)) continue;
-                if (!titleMatchesDesiredRoles(p, scored.job())) continue;
+                if (!titleMatchesDesiredRolesRelaxed(p, scored.job())) continue;
                 boolean inserted = transactionTemplate.execute(
                     status -> upsertUserJob(userId, scored));
                 if (Boolean.TRUE.equals(inserted)) saved++;

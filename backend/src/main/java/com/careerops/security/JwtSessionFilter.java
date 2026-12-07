@@ -69,11 +69,6 @@ public class JwtSessionFilter extends OncePerRequestFilter {
             return;
         }
 
-        if ("2fa_challenge".equals(claims.get("purpose", String.class))) {
-            reject(res, "Invalid or expired session");
-            return;
-        }
-
         String userId = claims.getSubject();
         UUID parsed;
         try {

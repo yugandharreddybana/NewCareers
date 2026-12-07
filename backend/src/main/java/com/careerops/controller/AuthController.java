@@ -83,22 +83,10 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public Object login(@RequestBody @Valid LoginRequest req,
-                        HttpServletRequest httpRequest,
-                        HttpServletResponse httpResponse) {
-        LoginFlowResponse flow = auth.login(req, httpRequest);
-        if (Boolean.TRUE.equals(flow.requiresTwoFactor())) {
-            cookies.rememberFlag(httpResponse, cookies.resolveRememberMe(httpRequest, req.rememberMe()));
-            return new BrowserTwoFactorResponse(true, flow.challengeToken());
-        }
-        return sessionOnly(httpRequest, httpResponse, new AuthResponse(flow.token(), flow.refreshToken(), flow.user()), req.rememberMe());
-    }
-
-    @PostMapping("/two-factor/verify")
-    public BrowserSessionResponse verifyTwoFactor(@RequestBody @Valid com.careerops.dto.SecurityDtos.TwoFactorVerifyRequest req,
-                                                  HttpServletRequest httpRequest,
-                                                  HttpServletResponse httpResponse) {
-        return sessionOnly(httpRequest, httpResponse, auth.verifyTwoFactorLogin(req, httpRequest), null);
+    public BrowserSessionResponse login(@RequestBody @Valid LoginRequest req,
+                                        HttpServletRequest httpRequest,
+                                        HttpServletResponse httpResponse) {
+        return sessionOnly(httpRequest, httpResponse, auth.login(req, httpRequest), req.rememberMe());
     }
 
     @PostMapping("/google")

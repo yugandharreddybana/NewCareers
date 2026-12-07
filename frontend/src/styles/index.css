@@ -616,6 +616,25 @@ body {
   }
 }
 
+/* ── Third-party chat (Moxby) — keep drawer readable in dark mode ───────────
+   Injectors typically mount outside #root; force a usable surface + close hit area. */
+[id*='moxby' i],
+[class*='moxby' i],
+[data-moxby],
+iframe[src*='moxby' i] {
+  color-scheme: light;
+}
+[id*='moxby' i] *,
+[class*='moxby' i] * {
+  color: inherit;
+}
+body > [id*='moxby' i],
+body > [class*='moxby' i],
+body > div:has(> [class*='moxby' i]) {
+  background: #fff !important;
+  color: #0f172a !important;
+}
+
 /* ── Dark mode: remap light-only Tailwind palette ──────────────────────────
    Scoped to #root so third-party injectors (e.g. Moxby chat drawer) keep their
    own surfaces. Opt out with !bg-white / !text-slate-900 when needed. */

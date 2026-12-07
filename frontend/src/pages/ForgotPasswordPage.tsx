@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
     <AuthPageShell
       footer={
         <footer className="flex flex-col sm:flex-row items-center justify-between gap-4 text-on-surface-variant font-label-sm text-label-sm border-t border-outline-variant/50 pt-6">
-          <span>© {new Date().getFullYear()} NewCareers AI. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Landrole AI. All rights reserved.</span>
           <div className="flex gap-4">
             <Link to={legalPaths.privacy} className="hover:text-on-surface transition-colors">
               Privacy Policy

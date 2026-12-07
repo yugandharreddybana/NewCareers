@@ -71,11 +71,9 @@ class IpRateLimitFilterTest {
     }
 
     @Test
-    @DisplayName("2FA and Google link confirmation callbacks use auth per-IP limits")
+    @DisplayName("Google link confirmation callback uses auth per-IP limits")
     void stepUpCallbackRateLimits() throws Exception {
-        assertLoginPathLimited("/auth/two-factor/verify", "192.0.2.20");
         assertAuthPathLimited("/auth/google/link/confirm", "192.0.2.21");
-        assertLoginPathLimited("/v1/auth/two-factor/verify", "192.0.2.22");
         assertAuthPathLimited("/v1/auth/google/link/confirm", "192.0.2.23");
     }
 

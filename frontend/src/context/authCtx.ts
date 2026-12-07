@@ -79,11 +79,6 @@ export interface AuthCtxValue {
     password: string,
     options?: { rememberMe?: boolean; captchaToken?: string },
   ) => Promise<User>;
-  completeTwoFactor: (
-    challengeToken: string,
-    code: string,
-    rememberMe?: boolean,
-  ) => Promise<User>;
   signInWithGoogle: (
     idToken: string,
     rememberMe?: boolean,

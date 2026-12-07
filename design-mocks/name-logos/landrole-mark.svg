@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Landrole mark">
+  <rect width="512" height="512" rx="96" fill="#121417"/>
+  <!-- Progress lanes: short → medium → active long with blue lead + teal goal -->
+  <rect x="112" y="156" width="148" height="40" rx="20" fill="#F4F1EC"/>
+  <rect x="112" y="236" width="220" height="40" rx="20" fill="#F4F1EC"/>
+  <rect x="112" y="316" width="168" height="40" rx="20" fill="#F4F1EC"/>
+  <rect x="268" y="316" width="96" height="40" rx="20" fill="#005EB8"/>
+  <circle cx="392" cy="336" r="18" fill="#3DB8A8"/>
+</svg>

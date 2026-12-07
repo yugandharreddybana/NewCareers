@@ -161,7 +161,7 @@ function applySkillResponse(
 }
 
 /**
- * useSkill - state machine hook for running NewCareers skills.
+ * useSkill - state machine hook for running Landrole skills.
  *
  * State transitions:
  *   idle → loading → done           (happy path)

@@ -34,7 +34,7 @@ public class NightlyJobCatchupService {
             CronJobService cronJobs,
             ShedlockLastRunProbe shedlock,
             @Lazy NightlyJobCatchupService self,
-            @Value("${jobs.nightly.catchup-on-startup:false}") boolean catchupEnabled) {
+            @Value("${jobs.nightly.catchup-on-startup:true}") boolean catchupEnabled) {
         this.cronJobs = cronJobs;
         this.shedlock = shedlock;
         this.self = self;

@@ -94,7 +94,6 @@ public class AuthService {
     private final Environment environment;
     private final OrgProvisioningService orgProvisioningService;
     private final AesFieldEncryptor fieldEncryptor;
-    private final TwoFactorService twoFactor;
 
     public AuthService(UserRepository users,
             UserProfileRepository profiles,
@@ -115,8 +114,7 @@ public class AuthService {
             OtpHashService otpHashService,
             Environment environment,
             OrgProvisioningService orgProvisioningService,
-            AesFieldEncryptor fieldEncryptor,
-            TwoFactorService twoFactor) {
+            AesFieldEncryptor fieldEncryptor) {
         this.users = users;
         this.profiles = profiles;
         this.resets = resets;
@@ -137,7 +135,6 @@ public class AuthService {
         this.environment = environment;
         this.orgProvisioningService = orgProvisioningService;
         this.fieldEncryptor = fieldEncryptor;
-        this.twoFactor = twoFactor;
     }
 
     // ─── Signup ────────────────────────────────────────────────────────────────
@@ -389,7 +386,7 @@ public class AuthService {
     private static final String DUMMY_HASH = "$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGGa31S.";
 
     @Transactional(timeout = 10)
-    public LoginFlowResponse login(LoginRequest req, @Nullable HttpServletRequest httpRequest) {
+    public AuthResponse login(LoginRequest req, @Nullable HttpServletRequest httpRequest) {
         String lookupEmail = normalizeEmail(req.email());
         User u = users.findByEmail(lookupEmail).orElse(null);
 
@@ -443,39 +440,15 @@ public class AuthService {
         users.resetFailedAttempts(u.getEmail());
 
         boolean rememberMe = Boolean.TRUE.equals(req.rememberMe());
-        if (twoFactor.isEnabled(u.getId())) {
-            String challenge = twoFactor.issueChallengeToken(u.getId(), rememberMe);
-            return new LoginFlowResponse(true, challenge, null, null, null);
-        }
-
         audit.log(u.getId(), "LOGIN", httpRequest);
-        AuthResponse auth = createAuthResponse(u, httpRequest, rememberMe);
-        return toLoginFlow(auth);
-    }
-
-    @Transactional(timeout = 10)
-    public AuthResponse verifyTwoFactorLogin(com.careerops.dto.SecurityDtos.TwoFactorVerifyRequest req,
-                                             @Nullable HttpServletRequest httpRequest) {
-        TwoFactorService.TwoFactorLoginVerification verified =
-                twoFactor.verifyLoginCode(req.challengeToken(), req.code());
-        UUID userId = verified.userId();
-        boolean rememberMe = verified.rememberMe();
-        User u = users.findById(userId)
-                .orElseThrow(() -> ApiException.unauthorized(GENERIC_LOGIN_FAILURE));
-        assertAccountActive(u);
-        audit.log(userId, "LOGIN", httpRequest);
         return createAuthResponse(u, httpRequest, rememberMe);
-    }
-
-    private static LoginFlowResponse toLoginFlow(AuthResponse auth) {
-        return new LoginFlowResponse(false, null, auth.token(), auth.refreshToken(), auth.user());
     }
 
     /**
      * Step-up re-authentication: verifies the user's current password without
      * issuing a new session. Used by the frontend before sensitive actions
-     * (account deletion, email change, 2FA disable) to confirm the user is
-     * still present. Returns a step-up validity window of 5 minutes.
+     * (account deletion, email change) to confirm the user is still present.
+     * Returns a step-up validity window of 5 minutes.
      */
     @Transactional(readOnly = true)
     public com.careerops.dto.AuthDtos.ReauthResponse reauth(
@@ -526,7 +499,7 @@ public class AuthService {
      * Overload kept for backward-compat where HttpServletRequest is not available.
      */
     @Transactional(timeout = 10)
-    public LoginFlowResponse login(LoginRequest req) {
+    public AuthResponse login(LoginRequest req) {
         return login(req, null);
     }
 

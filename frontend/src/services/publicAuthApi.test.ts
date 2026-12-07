@@ -12,7 +12,6 @@ describe('public auth API helpers', () => {
   it('recognises pre-auth onboarding paths', () => {
     expect(PUBLIC_AUTH_API_PATHS.has('/auth/signup-intent')).toBe(true);
     expect(PUBLIC_AUTH_API_PATHS.has('/auth/google')).toBe(true);
-    expect(PUBLIC_AUTH_API_PATHS.has('/auth/two-factor/verify')).toBe(true);
     expect(PUBLIC_AUTH_API_PATHS.has('/auth/google/link/confirm')).toBe(true);
     expect(PUBLIC_AUTH_API_PATHS.has('/auth/refresh')).toBe(true);
     expect(PUBLIC_AUTH_API_PATHS.has('/auth/onboarding/check-email')).toBe(true);
@@ -20,7 +19,6 @@ describe('public auth API helpers', () => {
     expect(isPublicAuthApiPath('/auth/onboarding/parse-cv')).toBe(true);
     expect(isPublicAuthApiPath('/api/v1/auth/onboarding/check-email')).toBe(true);
     expect(isPublicAuthApiPath('/api/v1/auth/onboarding/check-password')).toBe(true);
-    expect(isPublicAuthApiPath('/api/v1/auth/two-factor/verify')).toBe(true);
     expect(isPublicAuthApiPath('/api/v1/auth/google/link/confirm')).toBe(true);
     expect(isPublicAuthApiPath('/auth/me')).toBe(false);
   });

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NewCareers — 5 public UI directions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --picker-bg: #111113;
+      --picker-ink: #f4f4f5;
+      --picker-muted: #a1a1aa;
+      --picker-line: rgba(255,255,255,0.1);
+      --blue: #005EB8;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--picker-bg);
+      color: var(--picker-ink);
+    }
+    .chooser {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(17,17,19,0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--picker-line);
+      padding: 12px 16px 14px;
+    }
+    .chooser h1 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    .chooser p {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--picker-muted);
+      max-width: 72ch;
+      line-height: 1.45;
+    }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .tabs button {
+      appearance: none; border: 1px solid var(--picker-line);
+      background: transparent; color: var(--picker-ink);
+      border-radius: 8px; padding: 8px 12px;
+      font: 500 12px/1 "DM Sans", system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .tabs button[aria-selected="true"] {
+      background: #fff; color: #111; border-color: #fff;
+    }
+    .tabs button:focus-visible {
+      outline: 2px solid #fff; outline-offset: 2px;
+    }
+    .stage {
+      min-height: calc(100vh - 120px);
+      background: #0a0a0b;
+    }
+    .mock { display: none; min-height: calc(100vh - 120px); }
+    .mock.active { display: block; }
+
+    /* Shared mock primitives */
+    .m-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; padding: 0 28px; gap: 16px;
+    }
+    .m-brand { font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
+    .m-links { display: flex; gap: 20px; align-items: center; font-size: 14px; }
+    .m-links a { color: inherit; text-decoration: none; opacity: 0.82; }
+    .m-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 44px; padding: 0 18px; border-radius: 10px;
+      font: 500 14px/1 "DM Sans", system-ui, sans-serif;
+      text-decoration: none; border: 0; cursor: default;
+    }
+    .m-btn-ghost {
+      height: 36px; padding: 0 12px; background: transparent;
+      border: 1px solid currentColor; opacity: 0.9;
+    }
+    .pipeline {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+    }
+    .col {
+      border-radius: 14px; padding: 12px; min-height: 220px;
+    }
+    .col h4 {
+      margin: 0 0 10px; font-size: 12px; font-weight: 500;
+      text-transform: none; letter-spacing: 0;
+    }
+    .card {
+      border-radius: 12px; padding: 12px; margin-bottom: 8px;
+    }
+    .card strong { display: block; font-size: 13px; font-weight: 500; }
+    .card span { display: block; font-size: 12px; margin-top: 2px; }
+    .meta {
+      display: flex; gap: 8px; margin-top: 8px; align-items: center;
+      font-size: 11px; font-family: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+    }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px;
+      align-items: center; padding: 88px 28px 48px; max-width: 1180px; margin: 0 auto;
+    }
+    .hero-copy h2 {
+      margin: 0 0 14px; font-size: clamp(34px, 4.5vw, 52px);
+      line-height: 1.05; letter-spacing: -0.03em; font-weight: 500;
+    }
+    .hero-copy p {
+      margin: 0 0 24px; font-size: 16px; line-height: 1.5; max-width: 38ch;
+    }
+    .cta-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .why {
+      max-width: 1180px; margin: 0 auto; padding: 0 28px 40px;
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px;
+    }
+    .why article {
+      border-radius: 16px; padding: 20px 22px;
+    }
+    .why h3 { margin: 0 0 8px; font-size: 15px; font-weight: 500; }
+    .why p { margin: 0; font-size: 13px; line-height: 1.5; opacity: 0.85; }
+    .tag {
+      display: inline-block; font-size: 11px; font-family: "IBM Plex Mono", monospace;
+      margin-bottom: 10px; opacity: 0.7;
+    }
+    @media (max-width: 900px) {
+      .hero-grid, .why { grid-template-columns: 1fr; }
+      .m-links .hide-sm { display: none; }
+    }
+
+    /* ===== A Civic Blue ===== */
+    #a {
+      background: #005EB8; color: #fff;
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+    #a .m-nav { background: color-mix(in srgb, #005EB8 92%, #000); border-bottom: 1px solid rgba(255,255,255,0.12); }
+    #a .m-btn-primary { background: #fff; color: #0b3d73; }
+    #a .m-btn-secondary { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    #a .panel {
+      background: #fff; color: #1A1A1A; border-radius: 16px; padding: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.18);
+    }
+    #a .col { background: #F0F4F8; }
+    #a .card { background: #fff; border: 1px solid rgba(0,0,0,0.08); }
+    #a .card span { color: #64748B; }
+    #a .meta { color: #475569; }
+    #a .dot { background: #005EB8; }
+    #a .hero-copy p { color: rgba(255,255,255,0.86); }
+    #a .why article { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.14); }
+    #a .sig { border-left: 3px solid #fff; padding-left: 12px; margin-top: 18px; font-size: 13px; opacity: 0.9; }
+
+    /* ===== B Daylight Split ===== */
+    #b {
+      background: #EEF2F6; color: #1A1A1A;
+      font-family: "Sora", system-ui, sans-serif;
+    }
+    #b .m-nav { background: #EEF2F6; border-bottom: 1px solid rgba(0,0,0,0.06); color: #1A1A1A; }
+    #b .m-btn-primary { background: #005EB8; color: #fff; }
+    #b .m-btn-secondary { background: #fff; color: #1A1A1A; border: 1px solid rgba(0,0,0,0.1); }
+    #b .hero-copy h2 { font-weight: 500; letter-spacing: -0.04em; }
+    #b .hero-copy p { color: #475569; }
+    #b .panel {
+      background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 18px; padding: 18px;
+    }
+    #b .col { background: #F7FAFC; border: 1px solid rgba(0,0,0,0.05); }
+    #b .card { background: #fff; border: 1px solid rgba(0,0,0,0.07); }
+    #b .card span, #b .meta { color: #64748B; }
+    #b .dot { background: #0F766E; }
+    #b .why article { background: #fff; border: 1px solid rgba(0,0,0,0.07); }
+    #b .route {
+      height: 3px; width: 72px; background: #005EB8; margin: 16px 0 0; border-radius: 2px;
+    }
+
+    /* ===== C Score First ===== */
+    #c {
+      background: #F4F4F2; color: #141414;
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+    #c .m-nav { background: #F4F4F2; border-bottom: 1px solid rgba(0,0,0,0.07); }
+    #c .m-btn-primary { background: #141414; color: #fff; }
+    #c .m-btn-secondary { background: transparent; color: #141414; border: 1px solid rgba(0,0,0,0.14); }
+    #c .score-hero {
+      display: grid; place-items: center; aspect-ratio: 1; max-width: 360px; margin: 0 auto;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, #fff 0 58%, transparent 59%),
+        conic-gradient(#005EB8 0 92%, #D7DCE3 92% 100%);
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+    #c .score-inner { text-align: center; }
+    #c .score-inner b {
+      display: block; font-size: 72px; line-height: 1; letter-spacing: -0.04em; font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    #c .score-inner small { color: #64748B; font-size: 13px; }
+    #c .hero-copy p { color: #475569; }
+    #c .why article { background: #fff; border: 1px solid rgba(0,0,0,0.07); }
+    #c .jobs {
+      display: grid; gap: 8px; margin-top: 8px;
+    }
+    #c .job {
+      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+      background: #fff; border: 1px solid rgba(0,0,0,0.07); border-radius: 12px; padding: 12px 14px;
+    }
+    #c .job strong { font-size: 13px; font-weight: 500; }
+    #c .job span { display: block; font-size: 12px; color: #64748B; margin-top: 2px; }
+    #c .pct {
+      font-family: "IBM Plex Mono", monospace; font-size: 18px; font-weight: 500; color: #005EB8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ===== D Permit Path ===== */
+    #d {
+      background: #0F2740; color: #F5F7FA;
+      font-family: "Newsreader", Georgia, serif;
+    }
+    #d .ui { font-family: "DM Sans", system-ui, sans-serif; }
+    #d .m-nav {
+      background: rgba(15,39,64,0.92); border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+    #d .m-btn-primary { background: #3DB8A8; color: #04241F; font-family: "DM Sans", system-ui, sans-serif; }
+    #d .m-btn-secondary { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.28); font-family: "DM Sans", system-ui, sans-serif; }
+    #d .hero-copy h2 { font-weight: 500; letter-spacing: -0.02em; }
+    #d .hero-copy p { color: rgba(245,247,250,0.78); font-family: "DM Sans", system-ui, sans-serif; }
+    #d .path {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 18px; padding: 22px;
+    }
+    #d .steps { display: grid; gap: 14px; }
+    #d .step {
+      display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start;
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+    #d .num {
+      width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center;
+      background: rgba(61,184,168,0.18); color: #9BE7DC; font-size: 13px; font-weight: 500;
+      border: 1px solid rgba(61,184,168,0.35);
+    }
+    #d .step strong { display: block; font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+    #d .step span { font-size: 13px; color: rgba(245,247,250,0.68); }
+    #d .connector {
+      width: 2px; height: 18px; background: rgba(61,184,168,0.45); margin: -4px 0 -4px 17px;
+    }
+    #d .why article { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); font-family: "DM Sans", system-ui, sans-serif; }
+    #d .permit {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid rgba(61,184,168,0.45); color: #9BE7DC;
+      border-radius: 999px; padding: 6px 12px; font-size: 12px;
+      font-family: "IBM Plex Mono", monospace; margin-bottom: 14px;
+    }
+
+    /* ===== E Command Surface ===== */
+    #e {
+      background: #121417; color: #ECEFF3;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    #e .sans { font-family: "DM Sans", system-ui, sans-serif; }
+    #e .m-nav {
+      background: #121417; border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+    #e .m-btn-primary { background: #E8EEF5; color: #121417; font-family: "DM Sans", system-ui, sans-serif; }
+    #e .m-btn-secondary { background: transparent; color: #ECEFF3; border: 1px solid rgba(255,255,255,0.18); font-family: "DM Sans", system-ui, sans-serif; }
+    #e .hero-copy h2 {
+      font-family: "DM Sans", system-ui, sans-serif;
+      font-weight: 500; letter-spacing: -0.035em;
+    }
+    #e .hero-copy p { color: #9AA3AD; font-family: "DM Sans", system-ui, sans-serif; }
+    #e .console {
+      background: #1A1E24; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px; overflow: hidden;
+    }
+    #e .console-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 11px; color: #8B949E;
+    }
+    #e .live { color: #3DB8A8; }
+    #e .console-body { padding: 14px; display: grid; gap: 8px; }
+    #e .row {
+      display: grid; grid-template-columns: 72px 1fr 56px; gap: 10px; align-items: center;
+      padding: 10px 12px; border-radius: 10px; background: #22272F;
+      font-size: 12px;
+    }
+    #e .row b { font-family: "DM Sans", system-ui, sans-serif; font-weight: 500; font-size: 13px; }
+    #e .row em { font-style: normal; color: #8B949E; font-size: 11px; }
+    #e .hi { outline: 1px solid rgba(0,94,184,0.55); background: #1C2838; }
+    #e .why article { background: #1A1E24; border: 1px solid rgba(255,255,255,0.08); font-family: "DM Sans", system-ui, sans-serif; }
+    #e .kicker {
+      font-size: 11px; color: #8B949E; margin-bottom: 10px; letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+  <header class="chooser">
+    <h1>NewCareers — five public-page directions</h1>
+    <p>
+      Same product story (Ireland job search: match, pipeline, permit). Different visual systems.
+      Pick the one that best sells trust and helps a candidate decide what to do next.
+    </p>
+    <div class="tabs" role="tablist" aria-label="Design directions">
+      <button type="button" role="tab" aria-selected="true" data-target="a">A · Civic Blue</button>
+      <button type="button" role="tab" aria-selected="false" data-target="b">B · Daylight Desk</button>
+      <button type="button" role="tab" aria-selected="false" data-target="c">C · Score First</button>
+      <button type="button" role="tab" aria-selected="false" data-target="d">D · Permit Path</button>
+      <button type="button" role="tab" aria-selected="false" data-target="e">E · Command Surface</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- A -->
+    <section id="a" class="mock active" aria-label="Direction A Civic Blue">
+      <nav class="m-nav">
+        <div class="m-brand">NewCareers</div>
+        <div class="m-links">
+          <a class="hide-sm" href="#">Pricing</a>
+          <a class="hide-sm" href="#">Help</a>
+          <a href="#">Log in</a>
+          <a class="m-btn m-btn-primary" href="#">Create account</a>
+        </div>
+      </nav>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h2>Find Irish roles that can actually hire you</h2>
+          <p>Match your CV, keep every application on one board, and filter for sponsorship before you waste a week.</p>
+          <div class="cta-row">
+            <a class="m-btn m-btn-primary" href="#">Start free</a>
+            <a class="m-btn m-btn-secondary" href="#">See pricing</a>
+          </div>
+          <div class="sig">Signature: state-blue shell + white pipeline moment</div>
+        </div>
+        <div class="panel">
+          <div class="pipeline">
+            <div class="col">
+              <h4>Found</h4>
+              <div class="card"><strong>Product Designer</strong><span>Stripe · Dublin</span><div class="meta"><i class="dot"></i> Permit · 92%</div></div>
+              <div class="card"><strong>Frontend Eng</strong><span>Intercom</span><div class="meta"><i class="dot"></i> 78%</div></div>
+            </div>
+            <div class="col">
+              <h4>Applied</h4>
+              <div class="card"><strong>Data Analyst</strong><span>HubSpot</span><div class="meta"><i class="dot"></i> Permit · 88%</div></div>
+            </div>
+            <div class="col">
+              <h4>Interview</h4>
+              <div class="card"><strong>SWE II</strong><span>Microsoft</span><div class="meta"><i class="dot"></i> Permit · 95%</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="why">
+        <article>
+          <span class="tag">Business</span>
+          <h3>Institutional trust</h3>
+          <p>Reads like public-service wayfinding. Strong for Ireland positioning, permit seriousness, and converting anxious international candidates.</p>
+        </article>
+        <article>
+          <span class="tag">End user</span>
+          <h3>Shows the desk immediately</h3>
+          <p>The pipeline is the product. Users see where jobs go before they sign up.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- B -->
+    <section id="b" class="mock" aria-label="Direction B Daylight Desk">
+      <nav class="m-nav">
+        <div class="m-brand">NewCareers</div>
+        <div class="m-links">
+          <a class="hide-sm" href="#">Pricing</a>
+          <a class="hide-sm" href="#">Help</a>
+          <a href="#">Log in</a>
+          <a class="m-btn m-btn-primary" href="#">Create account</a>
+        </div>
+      </nav>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h2>Your job search, laid out like a desk</h2>
+          <p>Quiet chrome. One accent. The board carries the colour so the page stays calm enough to think on.</p>
+          <div class="cta-row">
+            <a class="m-btn m-btn-primary" href="#">Start free</a>
+            <a class="m-btn m-btn-secondary" href="#">Log in</a>
+          </div>
+          <div class="route" aria-hidden="true"></div>
+        </div>
+        <div class="panel">
+          <div class="pipeline">
+            <div class="col">
+              <h4>Found</h4>
+              <div class="card"><strong>PM, Growth</strong><span>Workday</span><div class="meta"><i class="dot"></i> Permit · 81%</div></div>
+            </div>
+            <div class="col">
+              <h4>Applied</h4>
+              <div class="card"><strong>Data Analyst</strong><span>HubSpot</span><div class="meta"><i class="dot"></i> Permit · 88%</div></div>
+            </div>
+            <div class="col">
+              <h4>Interview</h4>
+              <div class="card"><strong>SWE II</strong><span>Microsoft</span><div class="meta"><i class="dot"></i> Permit · 95%</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="why">
+        <article>
+          <span class="tag">Business</span>
+          <h3>Premium without shouting</h3>
+          <p>Best for paid conversion and long sessions. Feels like a serious tool, not a campaign site.</p>
+        </article>
+        <article>
+          <span class="tag">End user</span>
+          <h3>Low cognitive load</h3>
+          <p>Light surfaces reduce fatigue. Good default for legal, help, and billing pages too.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- C -->
+    <section id="c" class="mock" aria-label="Direction C Score First">
+      <nav class="m-nav">
+        <div class="m-brand">NewCareers</div>
+        <div class="m-links">
+          <a class="hide-sm" href="#">Pricing</a>
+          <a class="hide-sm" href="#">Help</a>
+          <a href="#">Log in</a>
+          <a class="m-btn m-btn-primary" href="#">Create account</a>
+        </div>
+      </nav>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h2>Only chase roles that score</h2>
+          <p>Lead with fit. Users learn the product’s core decision in one glance: apply, or skip.</p>
+          <div class="cta-row">
+            <a class="m-btn m-btn-primary" href="#">Score my first role</a>
+            <a class="m-btn m-btn-secondary" href="#">See how matching works</a>
+          </div>
+        </div>
+        <div>
+          <div class="score-hero" aria-label="Match score 92 percent">
+            <div class="score-inner">
+              <b>92</b>
+              <small>match · Stripe PD</small>
+            </div>
+          </div>
+          <div class="jobs" style="margin-top:18px">
+            <div class="job"><div><strong>Data Analyst · HubSpot</strong><span>Permit eligible</span></div><div class="pct">88</div></div>
+            <div class="job"><div><strong>Frontend · Intercom</strong><span>No sponsorship listed</span></div><div class="pct">78</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="why">
+        <article>
+          <span class="tag">Business</span>
+          <h3>Outcome-led marketing</h3>
+          <p>Makes the AI match tangible. Strong signup hook and clearer value vs generic job boards.</p>
+        </article>
+        <article>
+          <span class="tag">End user</span>
+          <h3>Faster decisions</h3>
+          <p>Reduces spray-and-pray. Signature detail is the tabular match number in blue.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- D -->
+    <section id="d" class="mock" aria-label="Direction D Permit Path">
+      <nav class="m-nav">
+        <div class="m-brand">NewCareers</div>
+        <div class="m-links ui">
+          <a class="hide-sm" href="#">Pricing</a>
+          <a class="hide-sm" href="#">Help</a>
+          <a href="#">Log in</a>
+          <a class="m-btn m-btn-primary" href="#">Create account</a>
+        </div>
+      </nav>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="permit ui"><span class="dot" style="background:#3DB8A8"></span> Ireland · Critical Skills path</div>
+          <h2>A route through roles that can sponsor you</h2>
+          <p>Built for people who cannot afford to apply blind. Permit intel is the product, not a footnote.</p>
+          <div class="cta-row ui">
+            <a class="m-btn m-btn-primary" href="#">Map my route</a>
+            <a class="m-btn m-btn-secondary" href="#">Log in</a>
+          </div>
+        </div>
+        <div class="path">
+          <div class="steps">
+            <div class="step"><div class="num">01</div><div><strong>Filter for sponsorship</strong><span>Hide roles that cannot hire you under Irish permit rules.</span></div></div>
+            <div class="connector" aria-hidden="true"></div>
+            <div class="step"><div class="num">02</div><div><strong>Match and tailor</strong><span>Score the JD, then pull bullets from your achievement bank.</span></div></div>
+            <div class="connector" aria-hidden="true"></div>
+            <div class="step"><div class="num">03</div><div><strong>Run the conversation</strong><span>Pipeline, outreach, and interview prep stay on one desk.</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="why">
+        <article>
+          <span class="tag">Business</span>
+          <h3>Clearest moat story</h3>
+          <p>Owns the Ireland + permit niche. Best differentiator vs LinkedIn and generic AI resume tools.</p>
+        </article>
+        <article>
+          <span class="tag">End user</span>
+          <h3>Speaks to the real fear</h3>
+          <p>International candidates see their constraint respected first. Signature: permit route line.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- E -->
+    <section id="e" class="mock" aria-label="Direction E Command Surface">
+      <nav class="m-nav">
+        <div class="m-brand sans">NewCareers</div>
+        <div class="m-links sans">
+          <a class="hide-sm" href="#">Pricing</a>
+          <a class="hide-sm" href="#">Help</a>
+          <a href="#">Log in</a>
+          <a class="m-btn m-btn-primary" href="#">Create account</a>
+        </div>
+      </nav>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="kicker">OPS · IRELAND · LIVE</div>
+          <h2>Run the search like an operation</h2>
+          <p>Dense, precise, no theatre. For candidates who already know the grind and want control.</p>
+          <div class="cta-row">
+            <a class="m-btn m-btn-primary" href="#">Open the desk</a>
+            <a class="m-btn m-btn-secondary" href="#">Pricing</a>
+          </div>
+        </div>
+        <div class="console">
+          <div class="console-bar"><span>pipeline.today</span><span class="live">● 3 active</span></div>
+          <div class="console-body">
+            <div class="row hi"><span>INTRVW</span><div><b>SWE II · Microsoft</b><em>permit · follow-up Thu</em></div><span>95</span></div>
+            <div class="row"><span>APPLD</span><div><b>Data Analyst · HubSpot</b><em>permit · awaiting HR</em></div><span>88</span></div>
+            <div class="row"><span>FOUND</span><div><b>Product Designer · Stripe</b><em>permit · draft CV</em></div><span>92</span></div>
+            <div class="row"><span>FOUND</span><div><b>Frontend · Intercom</b><em>no sponsor listed</em></div><span>78</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="why">
+        <article>
+          <span class="tag">Business</span>
+          <h3>Power-user premium</h3>
+          <p>Signals pro tooling. Good for retention and higher plans; weaker for first-time anxious users.</p>
+        </article>
+        <article>
+          <span class="tag">End user</span>
+          <h3>Status at a glance</h3>
+          <p>Monospace meta and live row selection. Signature: operational status line.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tabs = document.querySelectorAll('.tabs button');
+    const mocks = document.querySelectorAll('.mock');
+    tabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-target');
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === btn)));
+        mocks.forEach((m) => m.classList.toggle('active', m.id === id));
+        history.replaceState(null, '', '#' + id);
+      });
+    });
+    const hash = (location.hash || '#a').slice(1);
+    const start = document.querySelector('[data-target="' + hash + '"]');
+    if (start) start.click();
+  </script>
+</body>
+</html>

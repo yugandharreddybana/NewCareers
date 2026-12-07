@@ -139,6 +139,79 @@ public class UserProfile {
 
     @Column(name = "updated_at") private Instant updatedAt;
 
+    // ── Profile-parity rich profile fields (V139) ──────────────────────────
+
+    @Column(name = "phone", length = 64)
+    private String phone;
+
+    @Column(name = "dob", length = 32)
+    private String dob;
+
+    @Column(name = "show_age")
+    @Builder.Default
+    private Boolean showAge = false;
+
+    @Column(name = "street_address", length = 255)
+    private String address;
+
+    @Column(name = "city", length = 100)
+    private String city;
+
+    @Column(name = "country", length = 100)
+    private String country;
+
+    @Column(name = "summary", columnDefinition = "text")
+    private String summary;
+
+    @Type(JsonType.class)
+    @Column(name = "profile_data", columnDefinition = "jsonb")
+    private ProfileData profileData;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "section_order", columnDefinition = "text[]")
+    private List<String> sectionOrder;
+
+    @Column(name = "levels_from", length = 32)
+    private String levelsFrom;
+
+    @Column(name = "levels_to", length = 32)
+    private String levelsTo;
+
+    @Type(JsonType.class)
+    @Column(name = "workplace", columnDefinition = "jsonb")
+    private ProfileData.Workplace workplace;
+
+    @Type(JsonType.class)
+    @Column(name = "photo", columnDefinition = "jsonb")
+    private ProfileData.Photo photo;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "languages", columnDefinition = "text[]")
+    private String[] languages;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "certifications", columnDefinition = "text[]")
+    private String[] certifications;
+
+    @Type(JsonType.class)
+    @Column(name = "publications", columnDefinition = "jsonb")
+    @Builder.Default
+    private List<PublicationEntry> publications = new ArrayList<>();
+
+    @Type(JsonType.class)
+    @Column(name = "references", columnDefinition = "jsonb")
+    @Builder.Default
+    private List<ReferenceEntry> references = new ArrayList<>();
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "facts", columnDefinition = "text[]")
+    private String[] facts;
+
+    @Type(JsonType.class)
+    @Column(name = "custom_sections", columnDefinition = "jsonb")
+    @Builder.Default
+    private List<CustomSection> customSections = new ArrayList<>();
+
     @PrePersist
     void onPersist() {
         if (openToRemote == null) {
@@ -201,6 +274,46 @@ public class UserProfile {
         private String endYear;
         private String graduationYear;
         private String location;
+        private String notes;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class PublicationEntry {
+        private String citation;
+        private String link;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class ReferenceEntry {
+        private String name;
+        private String relation;
+        private String company;
+        private String email;
+        private String phone;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class CustomSection {
+        private String id;
+        private String title;
+        private String format;
+        private String countsAs;
+        private List<CustomItem> items;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class CustomItem {
+        private String id;
+        private String title;
+        private String subtitle;
+        private String details;
+        private String link;
+        private Integer startYear;
+        private Integer startMonth;
+        private Integer endYear;
+        private Integer endMonth;
+        private boolean current;
+        private boolean onResumes;
     }
 }
 

@@ -4,7 +4,6 @@ import com.careerops.model.Job;
 import com.careerops.model.JobListing;
 import com.careerops.model.UserProfile;
 import com.careerops.service.sources.JobSource;
-import com.careerops.service.sources.ResilientJobSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -51,8 +50,7 @@ public class JobScrapeService {
             @Qualifier("scraperExecutor") Executor scraperExecutor) {
         this.sources              = sources;
         this.deliverySources      = allSources.stream()
-                .filter(s -> !(s instanceof ResilientJobSource))
-                .collect(Collectors.toList());
+                .toList();
         this.deduplicationService = deduplicationService;
         this.scraperExecutor      = scraperExecutor;
     }

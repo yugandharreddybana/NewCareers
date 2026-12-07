@@ -25,7 +25,7 @@ export default function NotFound() {
 
   return (
     <div className="not-found-page">
-      <PageMeta title="Page Not Found | NewCareers" />
+      <PageMeta title="Page Not Found | Landrole" />
 
       <main className="not-found-canvas flex-1 flex items-center justify-center relative overflow-hidden py-margin-desktop px-margin-mobile">
         <div className="not-found-bg-404" aria-hidden="true">
@@ -69,7 +69,7 @@ export default function NotFound() {
 
           <div className="mt-gutter pt-gutter border-t border-outline-variant/30 w-full max-w-xs flex justify-center gap-gutter text-on-surface-variant opacity-60">
             <a
-              href="mailto:support@newcareers.ai"
+              href="mailto:support@Landrole.ai"
               className="hover:text-primary transition-colors font-label-sm text-label-sm"
             >
               Contact Support
@@ -78,7 +78,7 @@ export default function NotFound() {
               •
             </span>
             <a
-              href="mailto:support@newcareers.ai?subject=Bug%20report"
+              href="mailto:support@Landrole.ai?subject=Bug%20report"
               className="hover:text-primary transition-colors font-label-sm text-label-sm"
             >
               Report a Bug
@@ -90,8 +90,8 @@ export default function NotFound() {
       <footer className="w-full py-8 mt-auto bg-surface-container-lowest border-t border-outline-variant">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop flex flex-col sm:flex-row items-center justify-between gap-4 text-on-surface-variant font-body-sm text-body-sm">
           <div className="flex items-center gap-2">
-            <span className="font-headline-md text-headline-md font-bold text-primary">NewCareers</span>
-            <span>© {new Date().getFullYear()} NewCareers AI. All rights reserved.</span>
+            <span className="font-headline-md text-headline-md font-bold text-primary">Landrole</span>
+            <span>© {new Date().getFullYear()} Landrole AI. All rights reserved.</span>
           </div>
           <div className="flex items-center gap-gutter">
             <Link to="/privacy" className="hover:text-primary transition-colors">
@@ -100,7 +100,7 @@ export default function NotFound() {
             <Link to="/terms" className="hover:text-primary transition-colors">
               Terms
             </Link>
-            <a href="mailto:support@newcareers.ai" className="hover:text-primary transition-colors">
+            <a href="mailto:support@Landrole.ai" className="hover:text-primary transition-colors">
               Support
             </a>
           </div>

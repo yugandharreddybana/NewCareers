@@ -15,10 +15,10 @@ else
   ok "Java $(java -version 2>&1 | head -n1)"
 fi
 
-if ! command -v mvn >/dev/null 2>&1; then
-  bad "Maven (mvn) not on PATH."
+if [[ ! -f "$ROOT/backend/mvnw" ]]; then
+  bad "backend/mvnw is missing."
 else
-  ok "Maven present"
+  ok "Project Maven Wrapper present"
 fi
 
 if ! command -v node >/dev/null 2>&1; then

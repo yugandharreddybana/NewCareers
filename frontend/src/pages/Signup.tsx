@@ -8,6 +8,7 @@ import { PageMeta } from '@/components/PageMeta';
 import { SignupPageShell } from '@/components/auth/SignupPageShell';
 import { CAPTCHA_ENABLED, RecaptchaBlock } from '@/components/auth/RecaptchaBlock';
 import { AppLoader } from '@/components/ui/AppLoader';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { BRAND_NAME, legalPaths } from '@/lib/brand';
 import { authApi } from '@/services/api';
 import { clearOnboardingVerification } from '@/lib/onboardingVerification';
@@ -140,12 +141,7 @@ export default function Signup() {
       <PageMeta title={`Sign up - ${BRAND_NAME}`} />
 
       <div className="login-form">
-        <Link
-          to="/"
-          className="inline-block text-[17px] font-medium tracking-tight text-[var(--login-ink)] hover:text-[var(--login-accent-ink)] transition-colors mb-10"
-        >
-          {BRAND_NAME}
-        </Link>
+        <BrandLogo className="h-9 w-auto mb-10" variant="light" />
 
         <h1 className="text-[32px] leading-[1.1] font-medium tracking-[-0.02em] text-[var(--login-ink)] mb-8">
           Sign up

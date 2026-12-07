@@ -17,6 +17,6 @@ describe('HOME_APP_TOUR_STEPS', () => {
       expect(step.title.trim().length).toBeGreaterThan(0);
       expect(step.body.trim().length).toBeGreaterThan(20);
     }
-    expect(HOME_TOUR_STORAGE_KEY).toBe('NewCareers_home_tour_done');
+    expect(HOME_TOUR_STORAGE_KEY).toBe('Landrole_home_tour_done');
   });
 });

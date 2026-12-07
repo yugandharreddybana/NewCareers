@@ -15,6 +15,10 @@ if [[ -f "$ROOT/backend/.env" ]]; then
       key="${BASH_REMATCH[1]}"
       val="${BASH_REMATCH[2]}"
       key="$(echo "$key" | xargs)"
+      # Skip keys that aren't valid bash identifiers (e.g. captcha.secret).
+      if [[ ! "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+        continue
+      fi
       if [[ -n "$val" ]]; then
         export "$key=$val"
       fi
@@ -24,4 +28,10 @@ fi
 
 echo "Starting backend (profile=test, port 8100)..."
 cd "$ROOT/backend"
-exec mvn spring-boot:run -Dspring-boot.run.profiles=test
+# Use the locally-cached Maven wrapper distribution (no internet required).
+MVN_BIN="$HOME/.m2/wrapper/dists/apache-maven-3.10.2/029671b4cede4cdd1ecdf50317a87c5a891b68e78ab1d012b4086b815835387d/bin/mvn"
+if [[ ! -x "$MVN_BIN" ]]; then
+  echo "FATAL: cached Maven not found at $MVN_BIN" >&2
+  exit 1
+fi
+exec "$MVN_BIN" -Prun spring-boot:run -Dspring-boot.run.profiles=test

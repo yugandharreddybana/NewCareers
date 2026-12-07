@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { PageMeta } from '@/components/PageMeta';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useTheme } from '@/context/ThemeContext';
 import { BRAND_NAME, legalPaths } from '@/lib/brand';
 
@@ -19,7 +20,7 @@ export function LegalPageShell({
       <PageMeta title={`${title} - ${BRAND_NAME}`} />
       <header className="border-b border-outline-variant bg-surface-container-lowest">
         <div className="max-w-3xl mx-auto px-6 py-5 flex items-center justify-between gap-4">
-          <Link to="/" className="font-headline-sm text-primary font-bold">{BRAND_NAME}</Link>
+          <BrandLogo className="h-8 w-auto" />
           <div className="flex items-center gap-3 sm:gap-4">
             <nav className="flex gap-3 sm:gap-4 text-sm text-on-surface-variant">
               <Link to={legalPaths.privacy} className="hover:text-primary">Privacy</Link>

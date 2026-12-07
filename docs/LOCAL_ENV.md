@@ -41,7 +41,7 @@ Open http://localhost:5173 — seed login **`dev@careerops.ie` / `password`**.
 | Default DB file | `${user.home}/.careerops/db/careerops.mv.db` |
 | Override path | Set `H2_DATABASE_PATH` to a folder (no `.mv.db` suffix), e.g. `H2_DATABASE_PATH=D:/Career/careerops-db` before `mvn spring-boot:run` |
 | Reset local data | Stop Java, delete the `.mv.db` / `.trace.db` files in that folder, restart (schema + dev seed recreated) |
-| Seeded dev login | `dev@careerops.ie` / `password` — H2 on first DB create; Postgres after Flyway **V110** (restart Java once) |
+| Seeded dev login | `dev@careerops.ie` / `password` — H2 on first DB create; Postgres after Flyway **V110** (restart Java once). Same account for Playwright E2E / CI checks with `VITE_DEV_BYPASS_GUARDS=false`. |
 
 If you previously ran the backend when it used **in-memory** H2, that data is gone — register again once, or use the seeded dev account above.
 
@@ -59,20 +59,11 @@ If you previously ran the backend when it used **in-memory** H2, that data is go
 |------|---------|
 | `backend/.env` | Java secrets: `APP_MASTER_KEK`, `JWT_*_PEM`, `DATABASE_PASSWORD` |
 | `frontend/.env` or `.env.development` | `VITE_DEV_BYPASS_GUARDS=false` (keep off); leave API URL unset |
-| `frontend/.env.local` | `VITE_GOOGLE_CLIENT_ID` — same Web client ID as Java `GOOGLE_OAUTH_CLIENT_ID` |
+| `frontend/.env.local` | Optional `VITE_RECAPTCHA_SITE_KEY` and feature flags |
 | `backend/.../application.properties` | Non-secret defaults only — **never** put API keys or passwords here |
 | `backend/.env` | Gitignored; loaded via `spring.config.import` when running Java from `backend/` |
 | `APP_MASTER_KEK` | Java env — **required** for boot (except `test` profile). Base64-encoded 256-bit AES key: `openssl rand -base64 32`. Wraps per-user DEKs in `careerops.user_keys`. |
 | `APP_ENCRYPTION_KEY` | Java env — optional legacy global key. Lazy decrypt fallback for ciphertext written before per-user DEKs; new writes use per-user keys. |
-
-### Google Sign-In
-
-1. [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials → **Create OAuth client ID** → **Web application**.
-2. **Authorized JavaScript origins:** `http://localhost:5173` (and your production URL).
-3. Copy the Client ID into:
-   - `VITE_GOOGLE_CLIENT_ID` in `frontend/.env.local`
-   - `GOOGLE_OAUTH_CLIENT_ID` in the environment when starting Java (or `backend/.env`)
-4. Restart **backend** and **frontend** after setting both values.
 
 ### Password reset email (Resend)
 
@@ -185,7 +176,7 @@ A blank key means the unified run uses the existing board sources.
 |-------|--------|
 | Consent API | `GET/POST /api/v1/consents` — requires login; records append-only rows in `user_consents` |
 | Data export | `GET /api/v1/account/export` — downloadable `my-data.json`; logs `DATA_EXPORT_REQUESTED` |
-| Account delete | `DELETE /api/v1/account` — immediate anonymization; password or Google `idToken` re-auth |
+| Account delete | `DELETE /api/v1/account` — immediate anonymization; password re-auth |
 | Cookie banner | Shown until analytics choice is stored in `localStorage`; gates Sentry init |
 | Sentry | Set `VITE_SENTRY_DSN` only when testing monitoring; init runs after **ANALYTICS** consent |
 | AI processing | Blocked server-side without `AI_PROCESSING` consent — enable in Account → Privacy & data |
@@ -193,7 +184,7 @@ A blank key means the unified run uses the existing board sources.
 | Encryption at rest | Supabase: **Encrypt at Rest** on by default. Flyway enables `pgcrypto`. App-layer: per-user DEKs wrapped by `APP_MASTER_KEK`; legacy `APP_ENCRYPTION_KEY` decrypts old rows until re-written. Self-hosted Postgres: use TDE or encrypted volumes (e.g. AWS EBS). Full detail: [`docs/GDPR.md`](GDPR.md) — Encryption at rest. |
 | Internal reference | [`docs/GDPR.md`](GDPR.md) |
 
-Signup collects terms (required) and optional AI / marketing / analytics checkboxes. Deferred email signup sends consents on onboarding finish; Google signup passes consents on first `POST /auth/google`.
+Signup collects terms (required) and optional AI / marketing / analytics checkboxes. Deferred email signup sends consents on onboarding finish.
 
 ## Onboarding: Complete profile → account → job fetch
 

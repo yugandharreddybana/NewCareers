@@ -1,0 +1,182 @@
+/* Help - Command Surface: quiet reading column + brand rail */
+
+.help-page {
+  --help-bg: #121417;
+  --help-card: #1A1E24;
+  --help-ink: #ECEFF3;
+  --help-secondary: #9AA3AD;
+  --help-muted: #8B949E;
+  --help-hairline: rgba(255, 255, 255, 0.08);
+  --help-accent: #005EB8;
+  --help-accent-ink: #ECEFF3;
+  --help-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--help-bg);
+  color: var(--help-ink);
+  min-height: 100vh;
+  width: 100%;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+:root:not(.dark) .help-page {
+  --help-bg: #F4F5F7;
+  --help-card: #FFFFFF;
+  --help-ink: #121417;
+  --help-secondary: #5B6570;
+  --help-muted: #8B949E;
+  --help-hairline: rgba(18, 20, 23, 0.10);
+  --help-accent-ink: #FFFFFF;
+}
+
+.help-page ::selection {
+  background-color: rgba(0, 94, 184, 0.25);
+  color: var(--help-accent-ink);
+}
+
+/* Frame: white ground with state-blue rail */
+.help-frame {
+  display: flex;
+  min-height: 100vh;
+}
+
+.help-rail {
+  width: 4px;
+  background: var(--help-accent);
+  flex-shrink: 0;
+}
+
+.help-frame-inner {
+  background: var(--help-card);
+  flex-grow: 1;
+  padding: 0 24px;
+}
+
+/* Masthead */
+.help-masthead {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--help-hairline);
+}
+
+.help-brand {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--help-ink);
+  text-decoration: none;
+}
+
+.help-nav {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.help-nav-link {
+  font-size: 14px;
+  color: var(--help-secondary);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  transition: background-color 150ms var(--help-ease), color 150ms var(--help-ease);
+}
+
+.help-nav-link:hover {
+  background: #F0F4F8;
+  color: var(--help-ink);
+}
+
+.help-nav-link-current {
+  color: var(--help-accent);
+  font-weight: 500;
+}
+
+/* Reading column */
+.help-reading {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 48px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex-grow: 1;
+}
+
+.help-title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--help-ink);
+}
+
+.help-intro {
+  font-size: 1.1rem;
+  color: var(--help-secondary);
+  line-height: 1.6;
+}
+
+.help-list {
+  list-style: disc inside;
+  padding-left: 0;
+  color: var(--help-secondary);
+  line-height: 1.6;
+  gap: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.help-list li {
+  margin-bottom: 6px;
+}
+
+.help-link {
+  color: var(--help-accent);
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.help-link:hover {
+  color: color-mix(in srgb, var(--help-accent) 85%, black);
+}
+
+/* Wayfinding */
+.help-wayfinding {
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: 1px solid var(--help-hairline);
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--help-secondary);
+}
+
+.help-wayfinding-link {
+  color: var(--help-accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.help-wayfinding-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .help-reading {
+    padding: 32px 16px;
+  }
+  .help-nav {
+    gap: 12px;
+  }
+  .help-nav-link {
+    font-size: 13px;
+    padding: 4px 8px;
+  }
+}
+
+/* Focus */
+.help-page :focus-visible {
+  outline: 3px solid #005EB8;
+  outline-offset: 2px;
+}

@@ -181,17 +181,36 @@ const AnalyticsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
 
-  const { data: jobsData, isLoading: jobsLoading, isError: jobsError } = useJobsList();
-  const { data: statsFromApi, isLoading: statsLoading } = useJobsStats();
-  const { data: trendPoints, isLoading: trendLoading } = useAnalyticsTimeSeries(8);
+  const {
+    data: jobsData,
+    isLoading: jobsLoading,
+    isError: jobsError,
+    isFetching: jobsFetching,
+    refetch: refetchJobs,
+  } = useJobsList();
+  const {
+    data: statsFromApi,
+    isLoading: statsLoading,
+    isError: statsError,
+    isFetching: statsFetching,
+    refetch: refetchStats,
+  } = useJobsStats();
+  const {
+    data: trendPoints,
+    isLoading: trendLoading,
+    isFetching: trendFetching,
+    refetch: refetchTrend,
+  } = useAnalyticsTimeSeries(8);
 
   const jobs = jobsData?.items ?? [];
-  const loading = jobsLoading || statsLoading || trendLoading;
+  const initialLoading =
+    (jobsLoading && !jobsError) || (statsLoading && !statsError) || trendLoading;
+  const loadFailed = (jobsError || statsError) && !jobs.length && !statsFromApi;
 
   const data = useMemo((): AnalyticsData | null => {
-    if (loading) return null;
+    if (initialLoading) return null;
+    if (loadFailed) return null;
     const stats: Stats = statsFromApi ?? (jobs.length > 0 ? deriveStatsFromJobs(jobs) : EMPTY_STATS);
-    if (jobsError && !statsFromApi && jobs.length === 0) return null;
 
     return {
       stats,
@@ -201,15 +220,12 @@ const AnalyticsPage: React.FC = () => {
       topSources: buildTopSources(jobs),
       topRoles: buildTopRoles(jobs),
     };
-  }, [loading, statsFromApi, jobs, trendPoints, jobsError]);
+  }, [initialLoading, loadFailed, statsFromApi, jobs, trendPoints]);
 
   const refresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all }),
-      ]);
+      await Promise.all([refetchJobs(), refetchStats(), refetchTrend()]);
     } catch {
       toast.error('Failed to load analytics.');
     } finally {
@@ -217,11 +233,23 @@ const AnalyticsPage: React.FC = () => {
     }
   };
 
-  if (loading) return <AppLoader layout="block" label="Loading analytics..." />;
+  if (initialLoading) return <AppLoader layout="block" label="Loading analytics..." />;
 
-  if (!data) return (
-    <div className="flex items-center justify-center min-h-[50vh] text-on-surface-variant text-sm">Analytics are unavailable right now.</div>
-  );
+  if (!data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3 text-on-surface-variant text-sm">
+        <p>Analytics are unavailable right now.</p>
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          disabled={refreshing || jobsFetching || statsFetching || trendFetching}
+          className="px-3 py-2 border border-outline-variant rounded-lg text-sm text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+        >
+          {refreshing ? 'Retrying…' : 'Retry'}
+        </button>
+      </div>
+    );
+  }
 
   const s = data.stats;
   const responseRate = s.applied > 0 ? Math.round((s.interviews / s.applied) * 100) : 0;
@@ -237,7 +265,7 @@ const AnalyticsPage: React.FC = () => {
 
   return (
     <>
-      <PageMeta title="Analytics - NewCareers" />
+      <PageMeta title="Analytics" />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
         {/* Header */}
@@ -349,7 +377,7 @@ const AnalyticsPage: React.FC = () => {
             <Award size={20} className="text-emerald-600 shrink-0" />
             <div>
               <p className="text-sm font-semibold text-emerald-800">You've received {s.offers} offer{s.offers > 1 ? 's' : ''}! 🎉</p>
-              <p className="text-xs text-emerald-600 mt-0.5">That puts you in the top 10% of active job seekers on NewCareers.</p>
+              <p className="text-xs text-emerald-600 mt-0.5">That puts you in the top 10% of active job seekers on Landrole.</p>
             </div>
           </div>
         )}

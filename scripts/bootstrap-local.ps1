@@ -21,9 +21,10 @@ if ($verText -match 'version\s+"(\d+)') {
   Write-Warning "Could not parse Java version: $verText"
 }
 
-$mvn = Get-Command mvn -ErrorAction SilentlyContinue
-if (-not $mvn) { throw "Maven (mvn) not found on PATH. Install Maven 3.9+." }
-Write-Host "OK Maven"
+if (-not (Test-Path (Join-Path $Root "backend\mvnw.cmd"))) {
+  throw "backend/mvnw.cmd is missing. Restore the project Maven Wrapper."
+}
+Write-Host "OK project Maven Wrapper"
 
 $dbDir = Join-Path $env:USERPROFILE ".careerops\db"
 New-Item -ItemType Directory -Force -Path $dbDir | Out-Null

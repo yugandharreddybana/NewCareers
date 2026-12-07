@@ -11,6 +11,8 @@ import com.careerops.service.sources.IndeedRssSource;
 import com.careerops.service.sources.IrishJobsSource;
 import com.careerops.service.sources.JobPostingFingerprint;
 import com.careerops.service.sources.JobsIeSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -27,6 +29,8 @@ import java.util.Map;
  */
 @Service
 public class UnifiedJobIngestService {
+
+    private static final Logger log = LoggerFactory.getLogger(UnifiedJobIngestService.class);
 
     // ponytail: 10 matches FirecrawlJobSource's search window and the fallback cap. Raise both together if the window grows.
     private static final int LISTING_CAP = 10;
@@ -75,7 +79,11 @@ public class UnifiedJobIngestService {
 
     private List<JobListing> fetch(String keyword, String location, int maxAgeDays) {
         if (firecrawl.isEnabled()) {
-            return cap(firecrawl.fetch(keyword, location, maxAgeDays));
+            List<JobListing> results = cap(firecrawl.fetch(keyword, location, maxAgeDays));
+            if (!results.isEmpty()) {
+                return results;
+            }
+            log.warn("Firecrawl returned empty results for keyword='{}', falling back to other sources", keyword);
         }
         Map<String, JobListing> byUrl = new LinkedHashMap<>();
         merge(byUrl, irishJobs.fetch(keyword, location, maxAgeDays));

@@ -106,16 +106,16 @@ export async function pasteOtpCode(page: Page, otp: string, length = 8): Promise
   await first.press('ControlOrMeta+V');
 }
 
-export async function expectNewCareersVisible(page: Page): Promise<void> {
-  await expect(page.getByRole('link', { name: 'NewCareers' }).first()).toBeVisible();
+export async function expectLandroleVisible(page: Page): Promise<void> {
+  await expect(page.getByRole('link', { name: 'Landrole' }).first()).toBeVisible();
 }
 
 export async function expectLoginBrandVisible(page: Page): Promise<void> {
-  await expect(page.getByRole('link', { name: 'NewCareers' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Landrole' }).first()).toBeVisible();
 }
 
-export async function expectPageTitleContainsNewCareers(page: Page): Promise<void> {
-  await expect(page).toHaveTitle(/NewCareers/i);
+export async function expectPageTitleContainsLandrole(page: Page): Promise<void> {
+  await expect(page).toHaveTitle(/Landrole/i);
 }
 
 export async function togglePasswordVisibility(page: Page): Promise<void> {

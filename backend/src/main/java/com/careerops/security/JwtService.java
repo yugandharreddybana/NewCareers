@@ -62,7 +62,6 @@ public class JwtService {
         }
     }
 
-    private static final long TWO_FACTOR_CHALLENGE_MS = 300_000L;
 
     public String issue(String userId, String email) {
         Date now = new Date();
@@ -78,37 +77,6 @@ public class JwtService {
             .compact();
     }
 
-    public String issueTwoFactorChallenge(String userId, boolean rememberMe) {
-        Date now = new Date();
-        return Jwts.builder()
-            .issuer("careerops")
-            .audience().add("web|mobile").and()
-            .id(java.util.UUID.randomUUID().toString())
-            .subject(userId)
-            .claim("purpose", "2fa_challenge")
-            .claim("rememberMe", rememberMe)
-            .issuedAt(now)
-            .expiration(new Date(now.getTime() + TWO_FACTOR_CHALLENGE_MS))
-            .signWith(privateKey, Jwts.SIG.RS256)
-            .compact();
-    }
-
-    public Claims parseTwoFactorChallenge(String token) {
-        Claims cl = claims(token);
-        if (!"2fa_challenge".equals(cl.get("purpose", String.class))) {
-            throw com.careerops.exception.ApiException.unauthorized("Invalid two-factor challenge");
-        }
-        return cl;
-    }
-
-    public java.util.UUID parseTwoFactorChallengeUserId(String token) {
-        return java.util.UUID.fromString(parseTwoFactorChallenge(token).getSubject());
-    }
-
-    public boolean parseTwoFactorRememberMe(String token) {
-        Boolean remember = parseTwoFactorChallenge(token).get("rememberMe", Boolean.class);
-        return Boolean.TRUE.equals(remember);
-    }
 
     public void revokeToken(String token) {
         try {

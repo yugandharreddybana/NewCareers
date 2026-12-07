@@ -181,7 +181,7 @@ export const skillsApi = {
         { responseType: 'blob', timeout: PDF_BUNDLE_TIMEOUT },
       ),
     );
-    triggerDownload(asPdfBlob(response.data), 'NewCareers-complete-pack.pdf');
+    triggerDownload(asPdfBlob(response.data), 'Landrole-complete-pack.pdf');
   },
 
   downloadResumePdf: async (userJobId: string): Promise<void> => {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { ThemeProvider } from '@/context/ThemeContext';
 import Login from './Login';
 
 const signIn = vi.hoisted(() => vi.fn());
@@ -10,21 +11,26 @@ vi.mock('@/context/authCtx', () => ({
   useAuth: () => ({
     signIn,
     signInWithGoogle: vi.fn(),
-    completeTwoFactor: vi.fn(),
     setUser: vi.fn(),
     actionLoading: false,
   }),
 }));
 
-describe('Login', () => {
-  it('validates email before submitting credentials', () => {
-    render(
-      <HelmetProvider>
+function renderLogin() {
+  return render(
+    <HelmetProvider>
+      <ThemeProvider>
         <MemoryRouter>
           <Login />
         </MemoryRouter>
-      </HelmetProvider>,
-    );
+      </ThemeProvider>
+    </HelmetProvider>,
+  );
+}
+
+describe('Login', () => {
+  it('validates email before submitting credentials', () => {
+    renderLogin();
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'bad-email' } });
     fireEvent.change(screen.getByLabelText(/^password$/i, { selector: 'input' }), {
@@ -37,13 +43,7 @@ describe('Login', () => {
   });
 
   it('rejects passwords shorter than 8 characters before submit', () => {
-    render(
-      <HelmetProvider>
-        <MemoryRouter>
-          <Login />
-        </MemoryRouter>
-      </HelmetProvider>,
-    );
+    renderLogin();
 
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: 'good@example.com' },

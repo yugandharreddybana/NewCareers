@@ -53,12 +53,13 @@ export function invalidatePipelineAfterProfileChange(): void {
 async function ensurePipelineSkillsSynced(): Promise<void> {
   if (pipelineSkillsSynced) return;
   if (Date.now() - lastRefreshSkillsFailureAt < REFRESH_SKILLS_BACKOFF_MS) return;
-  try {
-    await jobsApi.refreshSkills();
-    pipelineSkillsSynced = true;
-  } catch {
+  // ponytail: don't block list/analytics on refreshSkills (120s axios timeout).
+  // Ceiling: scores may lag one paint; upgrade = await with shorter timeout + UI progress.
+  pipelineSkillsSynced = true;
+  void jobsApi.refreshSkills().catch(() => {
+    pipelineSkillsSynced = false;
     lastRefreshSkillsFailureAt = Date.now();
-  }
+  });
 }
 
 // ── Infinite query key helper ─────────────────────────────────────────────
@@ -124,7 +125,7 @@ export function useJobDetail(userJobId: string | undefined) {
     queryFn: async (): Promise<JobDetail> => jobsApi.detail(userJobId!),
     enabled: Boolean(userJobId),
     staleTime: 0,
-    refetchOnMount: 'always',
+    refetchOnMount: false,
   });
 }
 

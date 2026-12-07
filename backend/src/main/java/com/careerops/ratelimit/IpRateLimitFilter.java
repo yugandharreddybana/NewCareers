@@ -25,7 +25,7 @@ import java.util.Set;
 
 /**
  * Per-IP rate limiter for auth brute-force endpoints and Stripe webhooks.
- * Login and 2FA: 5 requests per 15 minutes per IP (Express production login limiter).
+ * Login: 5 requests per 15 minutes per IP (Express production login limiter).
  * Other auth routes: 20 requests per 15 minutes per IP.
  * Webhook: 100 requests per minute per IP (Stripe retry bursts).
  */
@@ -40,8 +40,7 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
     private static final int WEBHOOK_REQUESTS_PER_MINUTE = 100;
 
     private static final Set<String> LOGIN_LIMITED_PATHS = Set.of(
-            "/auth/login",
-            "/auth/two-factor/verify"
+            "/auth/login"
     );
 
     private static final Set<String> AUTH_LIMITED_PATHS = Set.of(
@@ -51,7 +50,6 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
             "/auth/login",
             "/auth/logout",
             "/auth/google",
-            "/auth/two-factor/verify",
             "/auth/google/link/confirm",
             "/auth/refresh",
             "/auth/forgot-password",

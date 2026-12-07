@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Landrole — chosen name</title>
+  <style>
+    :root {
+      --bg: #121417;
+      --ink: #f4f1ec;
+      --muted: #9aa3ad;
+      --blue: #005eb8;
+      --live: #3db8a8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(900px 420px at 12% -10%, rgba(0, 94, 184, 0.22), transparent 60%),
+        radial-gradient(700px 360px at 90% 10%, rgba(61, 184, 168, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--ink);
+      padding: 48px 24px 72px;
+    }
+    main { max-width: 880px; margin: 0 auto; }
+    h1 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -0.04em; margin: 0 0 8px; }
+    p { color: var(--muted); line-height: 1.55; max-width: 46rem; }
+    .row { display: grid; gap: 24px; grid-template-columns: 1fr; margin-top: 36px; }
+    @media (min-width: 720px) { .row { grid-template-columns: 280px 1fr; align-items: center; } }
+    .card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px;
+      padding: 28px;
+      display: grid;
+      place-items: center;
+    }
+    img, object { width: 100%; max-width: 220px; height: auto; display: block; }
+    .word { max-width: 100%; }
+    .meta { margin-top: 28px; font-size: 0.95rem; }
+    .meta strong { color: var(--ink); }
+    code { color: var(--live); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Landrole</h1>
+    <p>Chosen name for the career ops product: land your next role. Same progress-lane mark you liked from Rolestate, kept for Command Surface.</p>
+    <div class="row">
+      <div class="card">
+        <object type="image/svg+xml" data="landrole-mark.svg" aria-label="Landrole mark">Landrole mark</object>
+      </div>
+      <div class="card">
+        <object class="word" type="image/svg+xml" data="landrole-wordmark.svg" aria-label="Landrole wordmark">Landrole wordmark</object>
+      </div>
+    </div>
+    <p class="meta"><strong>Files:</strong> <code>landrole-mark.svg</code>, <code>landrole-wordmark.svg</code> in this folder. Web knock-out only — not legal clearance.</p>
+  </main>
+</body>
+</html>

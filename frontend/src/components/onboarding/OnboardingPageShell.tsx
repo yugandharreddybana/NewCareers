@@ -1,5 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { OnboardingSidebar } from '@/components/onboarding/OnboardingSidebar';
+import { useForceLightDocument } from '@/context/ThemeContext';
 
 type Props = {
   children: ReactNode;
@@ -16,13 +17,7 @@ export function OnboardingPageShell({
   experienceYears,
   step0Submitted,
 }: Props) {
-  useEffect(() => {
-    document.documentElement.classList.add('light');
-    document.documentElement.classList.remove('dark');
-    return () => {
-      document.documentElement.classList.remove('light');
-    };
-  }, []);
+  useForceLightDocument();
 
   return (
     <main className="onboarding-shell">

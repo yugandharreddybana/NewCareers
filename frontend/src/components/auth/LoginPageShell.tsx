@@ -1,21 +1,17 @@
 /**
  * Split layout for login - form on warm desk surface, pipeline preview aside.
  */
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AuthIntelligencePanel } from '@/components/auth/AuthIntelligencePanel';
+import { useForceLightDocument } from '@/context/ThemeContext';
+import '@/styles/login-page.css';
 
 type Props = {
   children: ReactNode;
 };
 
 export function LoginPageShell({ children }: Props) {
-  useEffect(() => {
-    document.documentElement.classList.add('light');
-    document.documentElement.classList.remove('dark');
-    return () => {
-      document.documentElement.classList.remove('light');
-    };
-  }, []);
+  useForceLightDocument();
 
   return (
     <div className="login-page min-h-screen w-full flex font-sans antialiased">

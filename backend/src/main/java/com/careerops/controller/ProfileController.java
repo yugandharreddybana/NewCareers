@@ -1,12 +1,14 @@
 package com.careerops.controller;
 
-import com.careerops.ratelimit.RateLimited;
+import com.careerops.dto.ProfileEditorDtos.*;
 import com.careerops.dto.ProfileDtos.*;
 import com.careerops.exception.ApiException;
 import com.careerops.model.UserProfile;
 import com.careerops.service.CvService;
 import com.careerops.service.LinkedInImportService;
 import com.careerops.service.ProfileCvImportService;
+import com.careerops.ratelimit.RateLimited;
+import com.careerops.service.ProfileEditorService;
 import com.careerops.service.ProfileService;
 import com.careerops.util.AuthUtil;
 import org.springframework.web.bind.annotation.*;
@@ -16,40 +18,29 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Section 10 - Task 110
- *
- * CORS Policy:
- * - Allowed Origins: from ${cors.allowed.origins}
- * - Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
- * - Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token, X-Internal-Secret, X-Internal-User-Id
- * - Exposed: X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After
- *
- * First-time job delivery is started explicitly via POST /onboarding/delivery/start
- * after CV upload (Track A), not from this controller.
- */
 @RestController
 @RequestMapping("/profile")
 @io.micrometer.core.annotation.Timed
 public class ProfileController {
 
-    private final ProfileService            profile;
-    private final CvService                 cv;
-    private final LinkedInImportService     linkedIn;
-    private final ProfileCvImportService    cvImport;
+    private final ProfileService profile;
+    private final CvService cv;
+    private final LinkedInImportService linkedIn;
+    private final ProfileCvImportService cvImport;
+    private final ProfileEditorService profileEditor;
     private final com.careerops.service.VirusScannerService scanner;
 
     public ProfileController(ProfileService p, CvService c, LinkedInImportService li,
                              ProfileCvImportService cvImport,
+                             ProfileEditorService profileEditor,
                              com.careerops.service.VirusScannerService s) {
-        this.profile  = p;
-        this.cv       = c;
+        this.profile = p;
+        this.cv = c;
         this.linkedIn = li;
         this.cvImport = cvImport;
-        this.scanner  = s;
+        this.profileEditor = profileEditor;
+        this.scanner = s;
     }
-
-    // ── Core profile ─────────────────────────────────────────────────────
 
     @GetMapping
     @RateLimited(capacity = 300, requestsPerMinute = 300)
@@ -57,18 +48,15 @@ public class ProfileController {
         return profile.get(AuthUtil.currentUserId());
     }
 
-    /** PUT /profile - saves profile; onboarding job delivery starts via /onboarding/delivery/start. */
     @PutMapping
+    @RateLimited(capacity = 30, requestsPerMinute = 30)
     public ProfileResponse upsert(
             @RequestHeader(value = "If-Match", required = false) Long ifMatch,
             @jakarta.validation.Valid @RequestBody ProfileRequest req) {
         return profile.upsert(AuthUtil.currentUserId(), req, ifMatch);
     }
 
-    // ── CV ────────────────────────────────────────────────────────────────
-
     @PostMapping(value = "/cv", consumes = "multipart/form-data")
-    // ponytail: profile CV upload+parse is free; other cv_upload gates stay on Kanban/resume versions
     @RateLimited(capacity = 30, requestsPerMinute = 30)
     public CvImportResponse uploadCv(
             @RequestParam("file") MultipartFile file,
@@ -108,16 +96,13 @@ public class ProfileController {
                 .body(data);
     }
 
-    // ── Stats ─────────────────────────────────────────────────────────────
-
     @GetMapping("/stats")
     public StatsResponse stats() {
         return profile.stats(AuthUtil.currentUserId());
     }
 
-    // ── Portfolio ─────────────────────────────────────────────────────────
-
     @PostMapping("/portfolio")
+    @RateLimited(capacity = 30, requestsPerMinute = 30)
     public ProfileResponse addPortfolioItem(
             @RequestHeader(value = "If-Match", required = false) Long ifMatch,
             @jakarta.validation.Valid @RequestBody PortfolioItemRequest req) {
@@ -125,6 +110,7 @@ public class ProfileController {
     }
 
     @PutMapping("/portfolio/{itemId}")
+    @RateLimited(capacity = 30, requestsPerMinute = 30)
     public ProfileResponse updatePortfolioItem(
             @RequestHeader(value = "If-Match", required = false) Long ifMatch,
             @PathVariable String itemId,
@@ -133,15 +119,58 @@ public class ProfileController {
     }
 
     @DeleteMapping("/portfolio/{itemId}")
+    @RateLimited(capacity = 10, requestsPerMinute = 10)
     public ProfileResponse deletePortfolioItem(
             @RequestHeader(value = "If-Match", required = false) Long ifMatch,
             @PathVariable String itemId) {
         return profile.deletePortfolioItem(AuthUtil.currentUserId(), itemId, ifMatch);
     }
 
-    // ── LinkedIn Import ───────────────────────────────────────────────────
+    @GetMapping("/editor")
+    @RateLimited(capacity = 300, requestsPerMinute = 300)
+    public ProfileEditorResponse getProfileEditor() {
+        return profileEditor.get(AuthUtil.currentUserId());
+    }
+
+    @PutMapping("/editor")
+    @RateLimited(capacity = 60, requestsPerMinute = 60)
+    public ProfileEditorResponse saveProfileEditor(
+            @RequestHeader(value = "If-Match", required = false) Long ifMatch,
+            @jakarta.validation.Valid @RequestBody ProfileEditorRequest req) {
+        return profileEditor.save(AuthUtil.currentUserId(), req, ifMatch);
+    }
+
+    @PostMapping(value = "/editor/import", consumes = "multipart/form-data")
+    @RateLimited(capacity = 10, requestsPerMinute = 10)
+    public ImportStartResponse importResume(@RequestParam("file") MultipartFile file) {
+        scanner.scan(file);
+        try {
+            return profileEditor.startImport(AuthUtil.currentUserId(), file);
+        } catch (IOException e) {
+            throw ApiException.badRequest("Could not read uploaded file: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/editor/import/{jobId}/apply")
+    @RateLimited(capacity = 20, requestsPerMinute = 20)
+    public ProfileEditorResponse applyImport(
+            @PathVariable String jobId,
+            @RequestBody(required = false) ImportApplyRequest req) {
+        return profileEditor.applyImport(
+                AuthUtil.currentUserId(),
+                jobId,
+                req != null ? req : new ImportApplyRequest("merge", null, null));
+    }
+
+    @DeleteMapping("/editor/import/{jobId}")
+    @RateLimited(capacity = 20, requestsPerMinute = 20)
+    public Map<String, String> discardImport(@PathVariable String jobId) {
+        profileEditor.discardImport(AuthUtil.currentUserId(), jobId);
+        return Map.of("status", "discarded");
+    }
 
     @PostMapping(value = "/import/linkedin", consumes = "multipart/form-data")
+    @RateLimited(capacity = 5, requestsPerMinute = 5)
     public ImportSummary importLinkedIn(
             @RequestPart("file") MultipartFile file) {
         scanner.scan(file);

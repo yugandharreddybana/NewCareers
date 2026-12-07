@@ -1,9 +1,18 @@
-import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 export type ThemePreference = 'light' | 'dark';
 type ResolvedTheme = 'light' | 'dark';
 
-const THEME_STORAGE_KEY = 'NewCareers-theme';
+const THEME_STORAGE_KEY = 'Landrole-theme';
 
 interface ThemeContextValue {
   theme: ThemePreference;
@@ -25,31 +34,29 @@ function readStoredTheme(): ThemePreference | null {
   return null;
 }
 
-function systemPrefersDark(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
-
 function resolveInitialTheme(): ThemePreference {
-  return readStoredTheme() ?? (systemPrefersDark() ? 'dark' : 'light');
+  // Command Surface ships dark-first; respect an explicit stored choice.
+  return readStoredTheme() ?? 'dark';
 }
 
-function applyTheme(theme: ThemePreference): void {
+export function applyDocumentTheme(theme: ThemePreference): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  root.classList.remove('light');
   if (theme === 'dark') {
     root.classList.add('dark');
   } else {
     root.classList.remove('dark');
   }
   root.dataset.theme = theme;
+  root.dataset.surface = 'command';
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>(() => resolveInitialTheme());
 
   useLayoutEffect(() => {
-    applyTheme(theme);
+    applyDocumentTheme(theme);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
@@ -84,4 +91,28 @@ export function useTheme(): ThemeContextValue {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
   return context;
+}
+
+/**
+ * Auth/onboarding pages paint light for branding. That must not leave the
+ * document out of sync with ThemeContext — otherwise the first dashboard
+ * toggle looks broken (state already "dark", DOM still light).
+ *
+ * Uses useEffect (not layout) so ThemeProvider's layout apply runs first;
+ * then we override to light. Cleanup restores the real preference.
+ */
+export function useForceLightDocument(): void {
+  const { theme } = useTheme();
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('light');
+    root.classList.remove('dark');
+    root.dataset.theme = 'light';
+    return () => {
+      applyDocumentTheme(themeRef.current);
+    };
+  }, []);
 }

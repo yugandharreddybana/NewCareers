@@ -14,11 +14,11 @@ fi
 JAVA_VER="$(java -version 2>&1 | head -n1)"
 echo "OK $JAVA_VER"
 
-if ! command -v mvn >/dev/null 2>&1; then
-  echo "FATAL: Maven (mvn) not on PATH." >&2
+if [[ ! -f "$ROOT/backend/mvnw" ]]; then
+  echo "FATAL: backend/mvnw missing." >&2
   exit 1
 fi
-echo "OK Maven"
+echo "OK project Maven Wrapper"
 
 mkdir -p "${HOME}/.careerops/db"
 echo "OK H2 dir ${HOME}/.careerops/db"

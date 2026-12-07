@@ -42,7 +42,7 @@ test.describe('A — Signup UI', () => {
 
   test('SU-01: signup page loads with required fields', async ({ page }) => {
     await page.goto('/signup');
-    await expect(page).toHaveTitle(/NewCareers/i);
+    await expect(page).toHaveTitle(/Landrole/i);
     await expect(page.getByRole('heading', { name: /sign up/i })).toBeVisible();
     await expect(page.locator('#name')).toBeVisible();
     await expect(page.locator('#email')).toBeVisible();

@@ -119,7 +119,7 @@ const NetworkingPage: React.FC = () => {
 
   return (
     <>
-      <PageMeta title="Networking - NewCareers" />
+      <PageMeta title="Networking - Landrole" />
       {showModal && (
         <AddContactModal
           onClose={() => setShowModal(false)}

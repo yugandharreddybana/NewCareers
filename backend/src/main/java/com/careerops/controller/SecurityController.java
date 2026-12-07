@@ -2,10 +2,8 @@ package com.careerops.controller;
 
 import com.careerops.dto.SecurityDtos.*;
 import com.careerops.service.AccountSecurityService;
-import com.careerops.service.TwoFactorService;
 import com.careerops.util.AuthUtil;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +17,6 @@ import java.util.UUID;
 public class SecurityController {
 
     private final AccountSecurityService security;
-    private final TwoFactorService twoFactor;
 
     record RevokeOthersResponse(int revoked) {}
 
@@ -54,31 +51,5 @@ public class SecurityController {
             @RequestParam(defaultValue = "10") int size
     ) {
         return security.listSecurityActivity(AuthUtil.currentUserId(), page, size);
-    }
-
-    @GetMapping("/two-factor/status")
-    public TwoFactorStatusResponse twoFactorStatus() {
-        return twoFactor.getStatus(AuthUtil.currentUserId());
-    }
-
-    @PostMapping("/two-factor/setup")
-    public TwoFactorSetupResponse twoFactorSetup() {
-        return twoFactor.beginSetup(AuthUtil.currentUserId());
-    }
-
-    @PostMapping("/two-factor/enable")
-    public TwoFactorEnableResponse twoFactorEnable(
-            @RequestBody @Valid TwoFactorEnableRequest req,
-            HttpServletRequest request
-    ) {
-        return twoFactor.confirmSetup(AuthUtil.currentUserId(), req.code(), request);
-    }
-
-    @PostMapping("/two-factor/disable")
-    public void twoFactorDisable(
-            @RequestBody @Valid TwoFactorDisableRequest req,
-            HttpServletRequest request
-    ) {
-        twoFactor.disable(AuthUtil.currentUserId(), req.currentPassword(), request);
     }
 }

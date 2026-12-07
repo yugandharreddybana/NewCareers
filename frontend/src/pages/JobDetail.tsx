@@ -203,7 +203,7 @@ const JobDetail: React.FC = () => {
 
   return (
     <div className="job-detail-page min-h-screen bg-surface-container-low flex flex-col">
-      <PageMeta title={`${job.title} at ${job.company} | NewCareers`} />
+      <PageMeta title={`${job.title} at ${job.company} | Landrole`} />
 
       <main className="app-shell w-full py-base flex-grow">
         <nav className="flex flex-wrap items-center gap-2 py-6" aria-label="Breadcrumb">
@@ -575,9 +575,9 @@ const JobDetail: React.FC = () => {
       <footer className="mt-auto bg-surface-container-low border-t border-outline-variant py-12 pb-24 md:pb-12">
         <div className="w-full app-shell flex flex-col md:flex-row justify-between items-center gap-base">
           <div className="flex flex-col items-center md:items-start gap-2">
-            <span className="font-headline-sm text-headline-sm font-bold text-on-surface">NewCareers AI</span>
+            <span className="font-headline-sm text-headline-sm font-bold text-on-surface">Landrole AI</span>
             <p className="font-body-sm text-body-sm text-secondary">
-              © {new Date().getFullYear()} NewCareers AI. Empowering momentum.
+              © {new Date().getFullYear()} Landrole AI. Empowering momentum.
             </p>
           </div>
           <div className="flex flex-wrap gap-6 justify-center pr-20 md:pr-24">

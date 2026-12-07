@@ -39,12 +39,35 @@ import { invalidatePipelineAfterProfileChange, resetPipelineSkillsSync } from '@
 import type { Profile } from '@/types';
 import { DEV_BYPASS } from '@/lib/env';
 import { DEV_BYPASS_USER } from '@/lib/devBypassUser';
+import { DEV_DEMO_ACCOUNT } from '@/lib/devDemoAccount';
 
 export type {
   OnboardingWorkEntry,
   OnboardingEducationEntry,
   UpdateProfilePayload,
 } from '@/context/authCtx';
+
+/** sessionStorage: explicit sign-out while VITE_DEV_BYPASS_GUARDS is on. */
+const DEV_BYPASS_SIGNED_OUT_KEY = 'co:dev-bypass-signed-out';
+
+function readDevBypassSignedOut(): boolean {
+  if (!DEV_BYPASS || typeof sessionStorage === 'undefined') return false;
+  try {
+    return sessionStorage.getItem(DEV_BYPASS_SIGNED_OUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeDevBypassSignedOut(signedOut: boolean): void {
+  if (!DEV_BYPASS || typeof sessionStorage === 'undefined') return;
+  try {
+    if (signedOut) sessionStorage.setItem(DEV_BYPASS_SIGNED_OUT_KEY, '1');
+    else sessionStorage.removeItem(DEV_BYPASS_SIGNED_OUT_KEY);
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
 
 const usernameFromEmail = (email: string): string => {
   const local = email.split('@')[0] ?? '';
@@ -63,13 +86,16 @@ const isUsernameTakenError = (err: unknown): boolean => {
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUserState] = useState<User | null>(DEV_BYPASS ? DEV_BYPASS_USER : null);
-  const [sessionLoading, setSessionLoading] = useState(!DEV_BYPASS);
+  const [user, setUserState] = useState<User | null>(
+    DEV_BYPASS && !readDevBypassSignedOut() ? DEV_BYPASS_USER : null,
+  );
+  const [sessionLoading, setSessionLoading] = useState(!DEV_BYPASS || readDevBypassSignedOut());
   const [actionLoading, setActionLoading] = useState(false);
+  const bypassSignedOutRef = useRef(readDevBypassSignedOut());
 
   const setUser = useCallback((u: User | null) => {
-    // ponytail: stay signed in as the synthetic user while guards are bypassed
-    if (DEV_BYPASS && !u) {
+    // ponytail: auto-inject synthetic user only until the user explicitly signs out
+    if (DEV_BYPASS && !u && !bypassSignedOutRef.current) {
       setUserState(DEV_BYPASS_USER);
       return;
     }
@@ -77,10 +103,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!u) tokenStore.clear();
   }, []);
 
+  const clearBypassSignedOut = useCallback(() => {
+    bypassSignedOutRef.current = false;
+    writeDevBypassSignedOut(false);
+  }, []);
+
   const inFlightMe = useRef<Promise<User | null> | null>(null);
 
   const refresh = useCallback(async (): Promise<User | null> => {
     if (DEV_BYPASS) {
+      // Explicit sign-out must stick — do not auto seed-login back to dashboard.
+      if (bypassSignedOutRef.current) {
+        setUserState(null);
+        tokenStore.clear();
+        return null;
+      }
       // Prefer existing cookies; only seed-login when /me fails (avoids login rate limits).
       try {
         await initCsrfToken();
@@ -92,18 +129,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           /* no session yet */
         }
         const login = await authApi.login({
-          email: 'dev@careerops.ie',
-          password: 'password',
+          email: DEV_DEMO_ACCOUNT.email,
+          password: DEV_DEMO_ACCOUNT.password,
         });
-        if ('requiresTwoFactor' in login && login.requiresTwoFactor) {
-          setUser(DEV_BYPASS_USER);
-          return DEV_BYPASS_USER;
-        }
-        const real = 'user' in login && login.user ? login.user : await authApi.me();
+        const real = login.user ?? (await authApi.me());
         setUserState(real);
         return real;
       } catch {
-        setUser(DEV_BYPASS_USER);
+        // ponytail: keep UI navigable, but pages must handle API 401s with error states
+        setUserState(DEV_BYPASS_USER);
         return DEV_BYPASS_USER;
       }
     }
@@ -200,11 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (options?.rememberMe) loginBody.rememberMe = true;
       if (options?.captchaToken) loginBody.captchaToken = options.captchaToken;
       const data = await authApi.login(loginBody);
-      if (data.requiresTwoFactor) {
-        const err = new Error('TWO_FACTOR_REQUIRED') as Error & { challengeToken: string };
-        err.challengeToken = data.challengeToken;
-        throw err;
-      }
+      clearBypassSignedOut();
       clearPendingSignup();
       clearOnboardingVerification();
       setUser(data.user);
@@ -213,7 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setActionLoading(false);
     }
-  }, [setUser]);
+  }, [setUser, clearBypassSignedOut]);
 
   const signUp = useCallback(async (input: SignUpInput): Promise<User> => {
     setActionLoading(true);
@@ -250,6 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             consents: input.consents,
             ...(input.emailVerificationId ? { emailVerificationId: input.emailVerificationId } : {}),
           });
+          clearBypassSignedOut();
           setUser(data.user);
           void syncLocalAnalyticsConsentToBackend();
           return data.user;
@@ -267,25 +298,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setActionLoading(false);
     }
-  }, [setUser]);
-
-  const completeTwoFactor = useCallback(async (
-    challengeToken: string,
-    code: string,
-    rememberMe?: boolean,
-  ): Promise<User> => {
-    setActionLoading(true);
-    try {
-      const data = await authApi.verifyTwoFactor(challengeToken, code, rememberMe);
-      clearPendingSignup();
-      clearOnboardingVerification();
-      setUser(data.user);
-      void syncLocalAnalyticsConsentToBackend();
-      return data.user;
-    } finally {
-      setActionLoading(false);
-    }
-  }, [setUser]);
+  }, [setUser, clearBypassSignedOut]);
 
   const signInWithGoogle = useCallback(async (
     idToken: string,
@@ -297,6 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const resolvedConsents = resolveGoogleSignInConsents(consents);
       const data = await authApi.google(idToken, rememberMe, resolvedConsents, captchaToken);
+      clearBypassSignedOut();
       clearPendingGoogleConsents();
       clearPendingSignup();
       clearOnboardingVerification();
@@ -306,12 +320,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setActionLoading(false);
     }
-  }, [setUser]);
+  }, [setUser, clearBypassSignedOut]);
 
   const signOut = useCallback(async (): Promise<void> => {
+    // DEV_BYPASS used to re-inject Dev User here, so GuestRoute bounced /login → /dashboard.
     if (DEV_BYPASS) {
-      setUser(DEV_BYPASS_USER);
-      return;
+      bypassSignedOutRef.current = true;
+      writeDevBypassSignedOut(true);
     }
     setActionLoading(true);
     try { await authApi.logout(); }
@@ -376,7 +391,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       actionLoading,
       setUser,
       refresh,
-      signOut, signIn, completeTwoFactor, signInWithGoogle, signUp, updateProfile,
+      signOut, signIn, signInWithGoogle, signUp, updateProfile,
       forgotPassword, resetPassword,
     }}>
       {children}

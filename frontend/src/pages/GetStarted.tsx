@@ -1,29 +1,22 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { PageMeta } from '@/components/PageMeta';
+import { BrandLogo } from '@/components/ui/BrandLogo';
+import { useForceLightDocument } from '@/context/ThemeContext';
 import '@/styles/get-started.css';
 
 export default function GetStarted() {
-  useEffect(() => {
-    document.documentElement.classList.add('light');
-    document.documentElement.classList.remove('dark');
-    return () => {
-      document.documentElement.classList.remove('light');
-    };
-  }, []);
+  useForceLightDocument();
 
   return (
     <div className="get-started-page">
-      <PageMeta title="Choose your path - NewCareers" />
+      <PageMeta title="Choose your path - Landrole" />
 
       <main className="get-started-main">
         <header className="get-started-header">
-          <Link className="get-started-logo" to="/">
-            NewCareers
-          </Link>
+          <BrandLogo className="get-started-logo h-9 w-auto" variant="light" />
           <h1>Choose your path</h1>
           <p>
-            Join 1M+ professionals building the future of work. Tell us what brings you to NewCareers today.
+            Join 1M+ professionals building the future of work. Tell us what brings you to Landrole today.
           </p>
         </header>
 
@@ -101,9 +94,9 @@ export default function GetStarted() {
 
       <footer className="get-started-footer">
         <div>
-          <div className="get-started-footer__brand">NewCareers</div>
+          <div className="get-started-footer__brand">Landrole</div>
           <p className="get-started-footer__copy">
-            © {new Date().getFullYear()} NewCareers. All rights reserved. Built for the future of work.
+            © {new Date().getFullYear()} Landrole. All rights reserved. Built for the future of work.
           </p>
         </div>
         <nav>

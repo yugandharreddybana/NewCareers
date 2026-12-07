@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { PageMeta } from '@/components/PageMeta';
 import { MarketingNav } from '@/components/marketing/MarketingNav';
+import { DashboardTopNav } from '@/components/dashboard/DashboardTopNav';
 import { useAuth } from '@/context/authCtx';
 import { useSubscription } from '@/hooks/useSubscription';
 import { BRAND_NAME, SALES_EMAIL } from '@/lib/brand';
@@ -169,11 +170,11 @@ export default function BillingPage() {
 
   return (
     <>
-      <PageMeta title={`${BRAND_NAME} | Pricing`} />
+      <PageMeta title="Pricing" />
       <div className="font-sans antialiased min-h-screen flex flex-col text-on-surface bg-surface">
-        <MarketingNav activeLink="pricing" />
+        {user ? <DashboardTopNav /> : <MarketingNav activeLink="pricing" />}
 
-        <main className="flex-grow pt-[calc(8rem+var(--status-banner-height,0px))] pb-stack-xl app-shell w-full flex flex-col items-center">
+        <main className={`flex-grow pb-stack-xl app-shell w-full flex flex-col items-center ${user ? 'pt-stack-xl' : 'pt-[calc(8rem+var(--status-banner-height,0px))]'}`}>
           <div className="text-center mb-stack-xl max-w-2xl">
             <h1 className="font-display text-display text-on-surface mb-stack-md">
               Invest in your career operating system.

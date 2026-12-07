@@ -9,5 +9,6 @@ export const LOGIN_PASSWORD_LABEL = 'Password';
 export const LOGIN_FORGOT_PASSWORD = 'Forgot password?';
 export const LOGIN_REMEMBER_LABEL = 'Keep me signed in';
 export const LOGIN_SUBMIT_LABEL = 'Sign in';
+export const LOGIN_DEMO_LABEL = 'Login with demo account';
 export const LOGIN_FOOTER_PREFIX = `New to ${BRAND_NAME}?`;
 export const LOGIN_FOOTER_CTA = 'Create an account';

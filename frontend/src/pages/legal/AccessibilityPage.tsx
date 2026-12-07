@@ -5,7 +5,7 @@ export default function AccessibilityPage() {
   return (
     <LegalPageShell title="Accessibility">
       <p>
-        NewCareers aims to meet WCAG 2.1 Level AA where practicable. We use semantic HTML,
+        Landrole aims to meet WCAG 2.1 Level AA where practicable. We use semantic HTML,
         keyboard-navigable forms, and sufficient colour contrast in our design system.
       </p>
       <p>

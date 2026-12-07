@@ -153,7 +153,7 @@ export default function SaasDashboard() {
 
   return (
     <>
-      <PageMeta title="SaaS Admin - NewCareers" />
+      <PageMeta title="SaaS Admin - Landrole" />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         <div className="flex items-start justify-between gap-4">
           <div>

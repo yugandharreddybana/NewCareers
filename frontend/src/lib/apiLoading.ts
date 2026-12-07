@@ -45,7 +45,6 @@ function isSilentPath(url?: string): boolean {
   if (path.startsWith('/onboarding/delivery')) return true;
   if (path.startsWith('/account/sessions')) return true;
   if (path.startsWith('/account/security/')) return true;
-  if (path.startsWith('/account/two-factor/')) return true;
   return false;
 }
 

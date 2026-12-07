@@ -321,6 +321,15 @@ public class JobsController {
         if (!cvService.hasActiveCv(uid)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Upload your CV before fetching jobs");
         }
+        UserProfile profile = profiles.findByUserId(uid)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Complete your profile first"));
+
+        if (Boolean.TRUE.equals(profile.getOnboarded())) {
+            // Onboarded user with empty pipeline: deliver synchronously (now with real-time scrape fallback)
+            return delivery.deliver(uid, 5);
+        }
+
+        // Not onboarded yet: start the async onboarding pipeline
         var started = onboardingDelivery.start(uid, true);
         log.info("User {} empty pipeline - started full job search (stage={})", uid, started.stage());
         return new FetchSummary(

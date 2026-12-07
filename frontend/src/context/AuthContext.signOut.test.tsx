@@ -62,5 +62,6 @@ describe('AuthProvider signOut', () => {
     expect(mocks.logout).toHaveBeenCalled();
     expect(mocks.clearPendingGoogleConsents).toHaveBeenCalled();
     expect(mocks.clearPendingGoogleLink).toHaveBeenCalled();
+    expect(result.current.user).toBeNull();
   });
 });

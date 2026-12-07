@@ -86,17 +86,11 @@ class PublicPathPolicyTest {
 
         PublicPathPolicy policy = devPolicy();
 
-        assertThat(policy.isPublic("/auth/two-factor/verify")).isTrue();
-
         assertThat(policy.isPublic("/auth/google/link/confirm")).isTrue();
-
-        assertThat(policy.isPublic("/v1/auth/two-factor/verify")).isTrue();
 
         assertThat(policy.isPublic("/v1/auth/google/link/confirm")).isTrue();
 
         assertThat(policy.securityPatterns()).contains(
-
-                "/auth/two-factor/verify",
 
                 "/auth/google/link/confirm");
 

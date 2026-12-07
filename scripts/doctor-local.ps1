@@ -23,9 +23,9 @@ if (-not $java) {
 }
 
 # Maven
-if (-not (Get-Command mvn -ErrorAction SilentlyContinue)) {
-  Bad "Maven (mvn) not on PATH."
-} else { Ok "Maven present" }
+if (Test-Path (Join-Path $Root "backend\mvnw.cmd")) {
+  Ok "Project Maven Wrapper present (no global Maven needed)"
+} else { Bad "backend/mvnw.cmd missing" }
 
 # Node (frontend)
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {

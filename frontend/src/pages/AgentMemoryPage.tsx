@@ -269,7 +269,7 @@ const AgentMemoryPage = () => {
 
   return (
     <>
-      <PageMeta title="Agent Memory - NewCareers" />
+      <PageMeta title="Agent Memory - Landrole" />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div>
           <h1 className="text-2xl font-semibold text-on-surface">Agent Memory</h1>

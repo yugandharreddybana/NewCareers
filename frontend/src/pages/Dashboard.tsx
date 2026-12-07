@@ -9,7 +9,7 @@ import { useProfileQuery } from '@/hooks/queries';
 import { resolveProfileDomainKey } from '@/utils/domainResolver';
 
 /**
- * Main dashboard - NewCareers home layout (hero, top matches, user analytics).
+ * Main dashboard - Landrole home layout (hero, top matches, user analytics).
  * Legacy pipeline UI lives at /pipeline.
  */
 export default function Dashboard() {

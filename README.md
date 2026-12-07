@@ -36,7 +36,7 @@ Java Spring Boot  →  http://localhost:8100/api   (default local: H2)
 | **Node.js** | **20+** (LTS) | Frontend | `node -v` |
 | **npm** | comes with Node | Install JS deps | `npm -v` |
 | **JDK** | **21+** | Java backend | `java -version` |
-| **Apache Maven** | **3.9+** | Build / run Spring Boot | `mvn -v` |
+| **Maven Wrapper** | bundled | Build / run Spring Boot | `backend/mvnw.cmd -v` on Windows; `backend/mvnw -v` elsewhere |
 
 **Not required for the default local stack**
 
@@ -133,14 +133,14 @@ Vite proxies `/api` to Java on port **8100**, so you do not start a third proces
 ```bash
 # Any OS — from backend/
 cd backend
-mvn spring-boot:run
+./mvnw -Prun spring-boot:run
 # Defaults to SPRING_PROFILES_ACTIVE=test via application.properties
 ```
 
 ```bash
 # Explicit profile
 cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=test
+./mvnw -Prun spring-boot:run -Dspring-boot.run.profiles=test
 ```
 
 **VS Code / Cursor:** use launch config **“CareerOps Backend (H2 test :8100)”** in `.vscode/launch.json`.
@@ -178,7 +178,6 @@ npm run dev
 1. **Leave `VITE_API_URL` unset** during `npm run dev`. Vite proxies `/api` to Java on `:8100`. Setting `VITE_API_URL` to a localhost API skips that proxy and the browser will not send the session cookies.
 2. Only set `VITE_API_URL` for production builds or `vite preview` when the API is on another origin.
 3. Optional local keys go in `frontend/.env.local` (never commit it):
-   - `VITE_GOOGLE_CLIENT_ID`
    - `VITE_RECAPTCHA_SITE_KEY`
    - feature flags (`VITE_FEATURE_*`)
 
@@ -204,7 +203,7 @@ The browser calls Java at `/api/v1/...`. Java checks the `co_session` access JWT
 | File | Used by | Purpose |
 |------|---------|---------|
 | `backend/.env` | Java (loaded from `backend/` via `spring.config.import`) | Secrets, DB, NVIDIA, Firecrawl, Adzuna, Careerjet, Resend, Stripe, etc. Start from `backend/.env.example` |
-| `frontend/.env.local` | Vite | Only `VITE_*` keys (Google, reCAPTCHA, flags) |
+| `frontend/.env.local` | Vite | Only `VITE_*` keys (reCAPTCHA, flags) |
 | `frontend/.env.example` | Docs only | Template — do not rely on committing secrets |
 | `backend/.../application.properties` | Java | Non-secret defaults. **Never put real passwords/API keys here.** |
 | `backend/.../application-test.properties` | Java `test` | H2 URL, port 8100, local captcha/stripe knobs |
@@ -227,7 +226,7 @@ Deep detail: [docs/LOCAL_ENV.md](docs/LOCAL_ENV.md).
 
 ## 8. Login credentials (local seed)
 
-After the H2 database is created the first time:
+After the H2 database is created the first time (same account for local UI, Playwright E2E, and CI checks — keep `VITE_DEV_BYPASS_GUARDS=false`):
 
 | Field | Value |
 |-------|--------|
@@ -250,7 +249,6 @@ None of these are required to **boot** the stack. Add them to `backend/.env` (an
 | Careerjet aggregator | `CAREERJET_API_KEY`, `CAREERJET_LOCALE`, `CAREERJET_REFERER` | https://www.careerjet.com/partners (whitelist outbound IP) |
 | Web search in skills | `SERPAPI_API_KEY` | https://serpapi.com |
 | Real OTP email | `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_DEV_MODE=false` | https://resend.com |
-| Google Sign-In | `GOOGLE_OAUTH_CLIENT_ID` + frontend `VITE_GOOGLE_CLIENT_ID` | Google Cloud Console (origin `http://localhost:5173`) |
 | Onboarding reCAPTCHA | `captcha.secret` + `VITE_RECAPTCHA_SITE_KEY` | https://www.google.com/recaptcha/admin |
 | Stripe | `STRIPE_*` | Stripe Dashboard (mocked in local `test`/`dev` unless configured) |
 
@@ -264,7 +262,7 @@ Only when you intentionally want Postgres:
 
 1. Copy `backend/.env.example` → `backend/.env` and fill **all** required secrets (`APP_MASTER_KEK`, `APP_INTERNAL_SECRET`, JWT PEMs, `SPRING_DATASOURCE_*` / Supabase).
 2. Set `SPRING_PROFILES_ACTIVE=dev` (Java port **8080**).
-3. Start: `cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=dev`
+3. Start: `cd backend && ./mvnw -Prun spring-boot:run -Dspring-boot.run.profiles=dev`
 4. Point the Vite proxy at `:8080` if you are not using the H2 port **8100** (`frontend/vite.config.ts`).
 
 Staging/prod use Railway/Docker and platform-injected secrets — see `backend/.env.example` environment matrix and `docker-compose*.yml`.
@@ -281,7 +279,7 @@ Run this first on a new machine:
 
 | Symptom | Fix |
 |---------|-----|
-| Postgres / connection refused on boot | You activated `dev`. Use `.\scripts\start-backend.ps1` or `mvn spring-boot:run` with default **`test`**. |
+| Postgres / connection refused on boot | You activated `dev`. Use `.\scripts\start-backend.ps1` or `./mvnw -Prun spring-boot:run` with default **`test`**. |
 | FATAL missing `APP_INTERNAL_SECRET` / `APP_MASTER_KEK` / JWT | Blank `backend/.env` overrides. Use `test` profile (defaults apply) or fill real values / remove blank lines. |
 | Port 8100 already in use / H2 lock | Stop other Java processes; delete `~/.careerops/db/*.lock.db` only after Java is stopped. |
 | 401 on API calls | Sign in again. The access cookie lasts 15 minutes; refresh uses the HttpOnly `co_refresh` cookie. |
@@ -308,7 +306,7 @@ shared/         Shared fixtures (e.g. canonical mock job)
 
 | Doc | Purpose |
 |-----|---------|
-| [docs/LOCAL_ENV.md](docs/LOCAL_ENV.md) | Ports, secrets matrix, Google/Resend/CAPTCHA, job fetch |
+| [docs/LOCAL_ENV.md](docs/LOCAL_ENV.md) | Ports, secrets matrix, Resend/CAPTCHA, job fetch |
 | [docs/GDPR.md](docs/GDPR.md) | Consent, export, erasure, retention |
 | [docs/EVALUATION_CONTRACT.md](docs/EVALUATION_CONTRACT.md) | Job evaluation JSON schema |
 | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | Quotas, rate limits, job-source caps |

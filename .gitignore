@@ -33,6 +33,7 @@ build/Release
 
 # Dependency directories
 node_modules/
+.tools/
 jspm_packages/
 
 # TypeScript v1 declaration files
@@ -74,6 +75,9 @@ target/
 *.war
 *.ear
 .mvn/
+!backend/.mvn/
+!backend/.mvn/wrapper/
+!backend/.mvn/wrapper/maven-wrapper.properties
 .gradle/
 build/
 bin/

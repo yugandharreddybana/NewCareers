@@ -66,8 +66,13 @@ export function DomainPermitWidget({ domainKey }: Props) {
   const domainLabel =
     DOMAIN_OPTIONS.find((o) => o.key === domainKey)?.label ?? domainKey;
 
-  const { data: dash, isLoading: dashLoading, isError: dashError } =
-    usePermitDomainDashboard(domainKey, LATEST_YEAR);
+  const {
+    data: dash,
+    isLoading: dashLoading,
+    isFetching: dashFetching,
+    isError: dashError,
+    refetch: refetchDash,
+  } = usePermitDomainDashboard(domainKey, LATEST_YEAR);
   const { data: sectors2026 } = usePermitSectors(LATEST_YEAR);
   const { data: sectors2025 } = usePermitSectors(2025);
   const { data: summary } = usePermitSummary(LATEST_YEAR);
@@ -180,10 +185,15 @@ export function DomainPermitWidget({ domainKey }: Props) {
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: queryKeys.permits.all });
+    void refetchDash();
   };
 
-  if (dashLoading) {
-    return null;
+  if (dashLoading || (dashFetching && !dash && !dashError)) {
+    return (
+      <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-8 flex justify-center">
+        <AppLoader layout="inline" size="sm" label="Loading permit intelligence…" />
+      </div>
+    );
   }
 
   if (dashError || !dash) {
@@ -199,10 +209,11 @@ export function DomainPermitWidget({ domainKey }: Props) {
         <button
           type="button"
           onClick={refresh}
-          className="mt-3 inline-flex items-center gap-2 text-sm text-primary hover:underline"
+          disabled={dashFetching}
+          className="mt-3 inline-flex items-center gap-2 text-sm text-primary hover:underline disabled:opacity-50"
         >
-          <RefreshCw size={14} />
-          Try again
+          {dashFetching ? <AppLoader layout="inline" size="sm" /> : <RefreshCw size={14} />}
+          {dashFetching ? 'Retrying…' : 'Try again'}
         </button>
       </div>
     );

@@ -119,12 +119,10 @@ public class AuthDtos {
         @Size(max = 256) String refreshToken
     ) {}
 
-    /** Login, register, Google, and 2FA success body. Tokens stay in cookies. */
+    /** Login, register, and Google success body. Tokens stay in cookies. */
     public record BrowserSessionResponse(UserDto user) {}
 
     public record BrowserRefreshResponse(String token, UserDto user) {}
-
-    public record BrowserTwoFactorResponse(boolean requiresTwoFactor, String challengeToken) {}
 
     public record LogoutRequest(
         String refreshToken,
@@ -175,14 +173,6 @@ public class AuthDtos {
         UserDto user
     ) {}
 
-    /** Login may return tokens or a 2FA challenge instead of full session. */
-    public record LoginFlowResponse(
-        Boolean requiresTwoFactor,
-        String challengeToken,
-        String token,
-        String refreshToken,
-        UserDto user
-    ) {}
 
     // ── Onboarding CV parse (stateless, pre-signup) ─────────────────────
 

@@ -45,7 +45,7 @@ describe('ThemeProvider', () => {
   });
 
   it('applies stored light preference and clears dark class', async () => {
-    store.set('NewCareers-theme', 'light');
+    store.set('Landrole-theme', 'light');
     document.documentElement.classList.add('dark');
 
     render(
@@ -58,11 +58,11 @@ describe('ThemeProvider', () => {
       expect(document.documentElement.classList.contains('dark')).toBe(false);
     });
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(store.get('NewCareers-theme')).toBe('light');
+    expect(store.get('Landrole-theme')).toBe('light');
   });
 
   it('applies stored dark preference', async () => {
-    store.set('NewCareers-theme', 'dark');
+    store.set('Landrole-theme', 'dark');
 
     render(
       <ThemeProvider>
@@ -74,11 +74,11 @@ describe('ThemeProvider', () => {
       expect(document.documentElement.classList.contains('dark')).toBe(true);
     });
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(store.get('NewCareers-theme')).toBe('dark');
+    expect(store.get('Landrole-theme')).toBe('dark');
   });
 
   it('toggles theme and persists the choice', async () => {
-    store.set('NewCareers-theme', 'light');
+    store.set('Landrole-theme', 'light');
     let api: ReturnType<typeof useTheme> | null = null;
 
     render(
@@ -100,6 +100,34 @@ describe('ThemeProvider', () => {
       expect(document.documentElement.classList.contains('dark')).toBe(true);
     });
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(store.get('NewCareers-theme')).toBe('dark');
+    expect(store.get('Landrole-theme')).toBe('dark');
+  });
+
+  it('restores ThemeContext theme after forced light auth shell unmounts', async () => {
+    store.set('Landrole-theme', 'dark');
+    const { useForceLightDocument } = await import('./ThemeContext');
+
+    function ForceLight() {
+      useForceLightDocument();
+      return <div>auth</div>;
+    }
+
+    const { unmount } = render(
+      <ThemeProvider>
+        <ForceLight />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      expect(document.documentElement.dataset.theme).toBe('light');
+    });
+
+    unmount();
+
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(document.documentElement.dataset.theme).toBe('dark');
+    });
   });
 });

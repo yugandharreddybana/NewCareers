@@ -1,5 +1,5 @@
 // ============================================================
-// NewCareers Skill Types
+// Landrole Skill Types
 // Mirrors SkillRunResponse.java exactly
 // ============================================================
 

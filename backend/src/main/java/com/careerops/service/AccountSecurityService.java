@@ -36,7 +36,6 @@ public class AccountSecurityService {
     private static final Set<String> SECURITY_ACTIONS = Set.of(
             "LOGIN", "LOGOUT", "TOKEN_REFRESH", "GOOGLE_LOGIN", "GOOGLE_SIGNUP",
             "ACCOUNT_LOCKED", "PASSWORD_CHANGED", "PASSWORD_RESET",
-            "TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED",
             "SESSION_REVOKED", "SESSIONS_REVOKED_OTHERS"
     );
 
@@ -162,8 +161,6 @@ public class AccountSecurityService {
             case "ACCOUNT_LOCKED" -> "Account temporarily locked";
             case "PASSWORD_CHANGED" -> "Password changed";
             case "PASSWORD_RESET" -> "Password reset";
-            case "TWO_FACTOR_ENABLED" -> "Two-factor authentication enabled";
-            case "TWO_FACTOR_DISABLED" -> "Two-factor authentication disabled";
             case "SESSION_REVOKED" -> "Session ended";
             case "SESSIONS_REVOKED_OTHERS" -> "Other sessions ended";
             default -> action.replace('_', ' ').toLowerCase();

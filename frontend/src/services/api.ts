@@ -145,9 +145,6 @@ interface AuthResponse {
   refreshToken?: string;
 }
 
-export type LoginFlowResponse =
-  | { requiresTwoFactor: true; challengeToken: string }
-  | { requiresTwoFactor?: false; user: User; token?: string; refreshToken?: string };
 interface PublicStats {
   jobs: number;
   users: number;
@@ -260,7 +257,6 @@ export const PUBLIC_AUTH_API_PATHS = new Set([
   '/auth/signup-intent',
   '/auth/login',
   '/auth/google',
-  '/auth/two-factor/verify',
   '/auth/google/link/confirm',
   '/auth/refresh',
   '/auth/logout',
@@ -618,24 +614,8 @@ export const authApi = {
       .get<WordCaptchaChallenge>('/auth/captcha/challenge', { skipGlobalLoader: true })
       .then(r => r.data),
 
-  login: async (b: LoginBody): Promise<LoginFlowResponse> => {
-    const r = await api.post<LoginFlowResponse>('/auth/login', b, { skipGlobalLoader: true });
-    if (r.data.requiresTwoFactor) {
-      return r.data;
-    }
-    return completeAuthResponse(r.data);
-  },
-
-  verifyTwoFactor: async (
-    challengeToken: string,
-    code: string,
-    rememberMe?: boolean,
-  ): Promise<AuthResponse> => {
-    const r = await api.post<AuthResponse>(
-      '/auth/two-factor/verify',
-      { challengeToken, code, ...(rememberMe ? { rememberMe: true } : {}) },
-      { skipGlobalLoader: true },
-    );
+  login: async (b: LoginBody): Promise<AuthResponse> => {
+    const r = await api.post<AuthResponse>('/auth/login', b, { skipGlobalLoader: true });
     return completeAuthResponse(r.data);
   },
 
@@ -850,6 +830,23 @@ export const profileApi = {
     fd.append('file', file);
     return api.post('/profile/import/linkedin', fd, { timeout: 60_000 }).then(r => r.data);
   },
+  /** Profile editor (rich single-profile) endpoints. */
+  getEditor: () => api.get('/profile/editor').then(r => r.data),
+  saveEditor: (body: object, ifMatch?: number) =>
+    api
+      .put('/profile/editor', body, {
+        ...(ifMatch != null ? { headers: { 'If-Match': String(ifMatch) } } : {}),
+      })
+      .then(r => r.data),
+  importEditorCv: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return api.post('/profile/editor/import', fd, { timeout: 180_000 }).then(r => r.data);
+  },
+  applyImport: (jobId: string, body?: { mode?: string; levelsFrom?: string; levelsTo?: string }) =>
+    api.post(`/profile/editor/import/${jobId}/apply`, body).then(r => r.data),
+  discardImport: (jobId: string) =>
+    api.delete(`/profile/editor/import/${jobId}`).then(r => r.data),
 };
 
 // ── Onboarding delivery (Track A) ─────────────────────────────────────────
@@ -962,7 +959,7 @@ export const jobsApi = {
       .post('/jobs/fetch', null, {
         params: { count },
         timeout: 180_000,
-        loaderMessage: 'Scanning IrishJobs, Jobs.ie, LinkedIn, Remotive, and more…',
+        loaderMessage: 'Fetching matching jobs from your pool…',
       })
       .then(r => r.data),
   fetchIrishJobs: (count = 10) =>

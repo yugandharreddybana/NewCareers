@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T23:45:00Z",
+  "title": "Design System: NewCareers",
+  "extensions": {
+    "colorMeta": {
+      "state-blue": {
+        "role": "primary",
+        "displayName": "State Blue",
+        "canonical": "#005EB8",
+        "tonalRamp": ["#003a68", "#004a80", "#005EB8", "#2d82d1", "#5aa3e0", "#88c5ec", "#b5e1f8", "#e2f1fc"]
+      },
+      "white": { "role": "neutral", "displayName": "White", "canonical": "#FFFFFF", "tonalRamp": ["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"] },
+      "card-secondary": { "role": "neutral", "displayName": "Card Secondary", "canonical": "#F0F4F8", "tonalRamp": ["#F0F4F8", "#E3ECF2", "#D6E4EB", "#C9DCE4", "#BCD4DD", "#AFCCD6", "#A2C4CF", "#95BCC8"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#1A1A1A", "tonalRamp": ["#1A1A1A", "#333333", "#4D4D4D", "#666666", "#7F7F7F", "#999999", "#B2B2B2", "#CCCCCC"] },
+      "error-text": { "role": "secondary", "displayName": "Error Text", "canonical": "#7a1f18", "tonalRamp": ["#7a1f18", "#9a2720", "#ba2f28", "#da3730", "#ea3f38", "#f5524b", "#fd665e", "#ff7a72"] },
+      "dark-accent": { "role": "secondary", "displayName": "Dark Accent", "canonical": "#2dd4bf", "tonalRamp": ["#006b5f", "#0d8a7d", "#2da89c", "#4ec6bb", "#72e4da", "#96f2e8", "#bafaf6", "#defffd"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Headings and brand link only." },
+      "body": { "displayName": "Body", "purpose": "Error banners, footer copy, captions." },
+      "label": { "displayName": "Label", "purpose": "Field labels and security-check label." }
+    },
+    "shadows": [
+      { "name": "card", "value": "0 8px 24px rgba(0,0,0,0.06)", "purpose": "Raised form card against the state-blue ground." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Default easing for border and background transitions." },
+      { "name": "ease-active", "value": "cubic-bezier(0, 0, 0.2, 1)", "purpose": "Active-state scale transform." }
+    ],
+    "breakpoints": [
+      { "name": "lg", "value": "1024px", "purpose": "Split layout: aside panel appears; form stays max-width 400px." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-width sign-in and demo buttons on state-blue ground.",
+      "html": "<button class=\"ds-btn-primary\">Sign in</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 48px; gap: 8px; padding: 0 20px; border-radius: 10px; background: #005EB8; color: #FFFFFF; font-size: 14px; font-weight: 500; border: none; cursor: pointer; transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0, 0, 0.2, 1); } .ds-btn-primary:hover:not(:disabled) { background: #004a80; } .ds-btn-primary:active:not(:disabled) { transform: scale(0.98); } .ds-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Full-width ghost buttons (demo login) with hairline border and ink text.",
+      "html": "<button class=\"ds-btn-secondary\">Login with demo account</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 48px; gap: 8px; padding: 0 20px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.08); background: transparent; color: #1A1A1A; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0, 0, 0.2, 1); } .ds-btn-secondary:hover:not(:disabled) { background: #F0F4F8; border-color: rgba(26,26,26,0.18); } .ds-btn-secondary:active:not(:disabled) { transform: scale(0.98); } .ds-btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Email and password fields; card-secondary background, hairline border, state-blue focus ring.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"name@company.com\" />",
+      "css": ".ds-input { width: 100%; height: 44px; padding: 0 14px; font-size: 14px; line-height: 20px; color: #1A1A1A; background: #F0F4F8; border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-input::placeholder { color: #64748B; } .ds-input:focus { outline: none; border-color: #005EB8; box-shadow: 0 0 0 3px rgba(0, 94, 184, 0.15); } .ds-input:disabled { opacity: 0.6; }"
+    },
+    {
+      "name": "Checkbox",
+      "kind": "input",
+      "refersTo": null,
+      "description": "Remember-me checkbox; 4×4px, hairline border, state-blue when checked.",
+      "html": "<input class=\"ds-checkbox\" type=\"checkbox\" />",
+      "css": ".ds-checkbox { width: 16px; height: 16px; border: 1px solid rgba(0,0,0,0.08); border-radius: 4px; background: transparent; color: #005EB8; cursor: pointer; } .ds-checkbox:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Form Card",
+      "kind": "card",
+      "refersTo": null,
+      "description": "White raised work area on the state-blue ground; 14px radius, soft shadow, hairline border.",
+      "html": "<div class=\"ds-form-card\"><form></form></div>",
+      "css": ".ds-form-card { width: 100%; max-width: 400px; margin: 0 auto; padding: 40px 20px; background: #FFFFFF; border-radius: 14px; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 8px 24px rgba(0,0,0,0.06); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "State Wayfinding",
+    "overview": "The login page is a task screen, not a marketing page. It treats sign-in as a state service interaction: a bold state-blue ground carries the brand, a white form card reads as the work area, and nothing ornamental sits between the visitor and the form. Colour does real work — it distinguishes shell from form — rather than decorating.",
+    "keyCharacteristics": [
+      "State-blue ground (#005EB8) on light, deep navy (#0a2a45) on dark",
+      "White form card (light) / near-black card (dark) as the sole raised surface",
+      "System sans (Geist → Inter → system-ui) at a real type scale",
+      "Standard web controls only: buttons, inputs, checkbox, show/hide toggle, links",
+      "Tight form groups, generous separation above the heading, more space above heading than below"
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "State blue is the only saturated colour on the screen. Error red appears only on the error banner and carries meaning, not decoration.", "section": "colors" }
+    ],
+    "dos": [
+      "Do use state blue (#005EB8) as the only saturated colour; it owns the shell ground and primary actions.",
+      "Do keep the form card white (#FFFFFF) on light mode and near-black (#1A1A1A) on dark — colour distinguishes shell from form.",
+      "Do give the heading more space above than below (mb-10 above, error banners mb-5 below).",
+      "Do keep all controls standard web controls: buttons, inputs, checkbox, toggle links."
+    ],
+    "donts": [
+      "Don't add a kicker or eyebrow above the \"Sign in\" heading — the heading carries its own weight.",
+      "Don't use gradient text, glass, or blur as decoration.",
+      "Don't use same-size icon-plus-heading-plus-text cards as page structure.",
+      "Don't use hard offset shadows (4px 4px 0) — this is not a neobrutalist world."
+    ]
+  }
+}

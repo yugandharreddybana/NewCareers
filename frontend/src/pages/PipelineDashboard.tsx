@@ -55,7 +55,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { readLocalStorage, writeLocalStorage } from '@/lib/utils';
 
-const TOUR_KEY = 'NewCareers_dashboard_tour_done';
+const TOUR_KEY = 'Landrole_dashboard_tour_done';
 const FEED_HEIGHT = 660; // 3 card rows
 const SALARY_STEP = 5_000;
 const SALARY_MAX = 200_000;

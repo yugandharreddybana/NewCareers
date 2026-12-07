@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { useAuth } from '@/context/authCtx';
 import { useTheme } from '@/context/ThemeContext';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { NavUsagePills } from '@/components/dashboard/NavUsagePills';
 import { NavJobLimitNotice } from '@/components/dashboard/NavJobLimitNotice';
@@ -18,6 +19,8 @@ export function DashboardTopNav() {
   const navigate = useNavigate();
   const location = useLocation();
   const [signingOut, setSigningOut] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const isDashboard = location.pathname === '/dashboard';
   const isSettings = location.pathname.startsWith('/account');
@@ -30,6 +33,7 @@ export function DashboardTopNav() {
   const handleSignOut = useCallback(async () => {
     if (signingOut) return;
     setSigningOut(true);
+    setMenuOpen(false);
     try {
       await signOut();
     } catch {
@@ -39,17 +43,28 @@ export function DashboardTopNav() {
     setSigningOut(false);
   }, [signOut, navigate, signingOut]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
   const isDark = resolvedTheme === 'dark';
 
   return (
     <nav className="w-full sticky top-0 z-50 bg-background border-b border-outline-variant">
       <div className="flex items-center h-14 app-shell gap-2 sm:gap-4">
-        <Link
-          to="/dashboard"
-          className="text-[16px] leading-5 font-medium text-on-surface shrink-0"
-        >
-          NewCareers
-        </Link>
+        <BrandLogo to="/dashboard" className="h-8 w-auto" />
         <div className="flex flex-1 justify-center items-center gap-4 sm:gap-6 min-w-0">
           <Link
             id="nav-dashboard"
@@ -88,22 +103,50 @@ export function DashboardTopNav() {
           >
             <span className="material-symbols-outlined text-[20px]">settings</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            disabled={signingOut}
-            className="p-2 rounded-lg text-on-surface-variant hover:text-error hover:bg-surface-container-high transition-colors disabled:opacity-50"
-            aria-label="Sign out"
-            title="Sign out"
-          >
-            <span className="material-symbols-outlined text-[20px]">logout</span>
-          </button>
-          <span
-            className="h-8 w-8 rounded-lg bg-surface-container-high overflow-hidden border border-outline-variant flex items-center justify-center text-on-surface font-label-sm text-label-sm cursor-default select-none"
-            aria-hidden
-          >
-            {firstName(user?.name)}
-          </span>
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(v => !v)}
+              className="h-8 w-8 rounded-lg bg-surface-container-high overflow-hidden border border-outline-variant flex items-center justify-center text-on-surface font-label-sm text-label-sm hover:bg-surface-container-highest transition-colors"
+              aria-label="Account menu"
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+            >
+              {firstName(user?.name)}
+            </button>
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-44 rounded-lg border border-outline-variant bg-surface-container-lowest shadow-lg py-1 z-50"
+              >
+                <Link
+                  role="menuitem"
+                  to="/account/profile"
+                  className="block px-3 py-2 text-sm text-on-surface hover:bg-surface-container-high"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Profile
+                </Link>
+                <Link
+                  role="menuitem"
+                  to="/account"
+                  className="block px-3 py-2 text-sm text-on-surface hover:bg-surface-container-high"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Settings
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={signingOut}
+                  onClick={() => void handleSignOut()}
+                  className="w-full text-left px-3 py-2 text-sm text-error hover:bg-surface-container-high disabled:opacity-50"
+                >
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </nav>

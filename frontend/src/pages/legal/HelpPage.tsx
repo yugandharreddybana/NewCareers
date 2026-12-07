@@ -4,7 +4,7 @@ import { SUPPORT_EMAIL } from '@/lib/brand';
 export default function HelpPage() {
   return (
     <LegalPageShell title="Help">
-      <p>Need assistance with NewCareers?</p>
+      <p>Need assistance with Landrole?</p>
       <ul className="list-disc pl-5 space-y-1">
         <li>Account and privacy controls: Account settings → Privacy &amp; data</li>
         <li>Password reset: use Forgot password on the login page</li>

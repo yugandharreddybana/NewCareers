@@ -91,6 +91,37 @@
   opacity: 0.6;
 }
 
+.login-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  gap: 8px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid var(--login-hairline);
+  background: transparent;
+  color: var(--login-ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 150ms var(--login-ease), border-color 150ms var(--login-ease),
+    transform 120ms var(--login-ease);
+}
+
+.login-btn-secondary:hover:not(:disabled) {
+  background: var(--login-raised);
+  border-color: color-mix(in srgb, var(--login-ink) 18%, transparent);
+}
+
+.login-btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.login-btn-secondary:disabled {
+  opacity: 0.6;
+}
+
 .login-aside {
   background: #12110f;
   color: #efe9de;

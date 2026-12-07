@@ -6,7 +6,7 @@ export default function PrivacyPolicyPage() {
     <LegalPageShell title="Privacy Policy">
       <p><strong>Last updated:</strong> June 2026</p>
       <p>
-        NewCareers processes personal data to provide career intelligence services for job seekers in Ireland.
+        Landrole processes personal data to provide career intelligence services for job seekers in Ireland.
         This policy explains what we collect, why, and your rights under GDPR.
       </p>
       <h2 className="text-on-surface font-semibold text-lg mt-6">What we collect</h2>

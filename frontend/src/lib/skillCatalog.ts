@@ -25,7 +25,7 @@ const PLAN_RANK: Record<SubscriptionPlanCode, number> = {
   ENTERPRISE: 2,
 };
 
-/** Canonical list of NewCareers skills shown in the product UI. */
+/** Canonical list of Landrole skills shown in the product UI. */
 export const SKILL_CATALOG: SkillCatalogItem[] = [
   {
     id: 'evaluate',
@@ -33,7 +33,7 @@ export const SKILL_CATALOG: SkillCatalogItem[] = [
     icon: 'balance',
     description: 'View the AI evaluation from your daily job match - open for full detail.',
     tooltip:
-      'NewCareers evaluates each role automatically when jobs are delivered to your pipeline (daily fetch). Click to open the full report: strengths, gaps, CV fixes, positioning, compensation notes, and interview prep. You can download it as a PDF or run a fresh deep evaluation if needed.',
+      'Landrole evaluates each role automatically when jobs are delivered to your pipeline (daily fetch). Click to open the full report: strengths, gaps, CV fixes, positioning, compensation notes, and interview prep. You can download it as a PDF or run a fresh deep evaluation if needed.',
     scope: 'job',
     minPlan: 'FREE',
   },
@@ -133,7 +133,7 @@ export const SKILL_CATALOG: SkillCatalogItem[] = [
     icon: 'document_scanner',
     description: 'Check your profile against this role before you apply.',
     tooltip:
-      'Audits your NewCareers profile (skills, experience, preferences) against this posting and surfaces mismatches early - missing keywords, weak areas, or misaligned seniority. Use it to decide whether to tailor your CV, update your profile, or skip roles that are a stretch.',
+      'Audits your Landrole profile (skills, experience, preferences) against this posting and surfaces mismatches early - missing keywords, weak areas, or misaligned seniority. Use it to decide whether to tailor your CV, update your profile, or skip roles that are a stretch.',
     scope: 'job',
     minPlan: 'ENTERPRISE',
   },

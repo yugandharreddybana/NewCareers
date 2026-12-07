@@ -1,7 +1,9 @@
 import { cn } from '@/lib/utils';
+import { CmdLoaderMark, type CmdLoaderSize } from '@/components/ui/CmdLoaderMark';
+import '@/styles/cmd-loader.css';
 
 export type AppLoaderLayout = 'inline' | 'block' | 'overlay';
-export type AppLoaderSize = 'sm' | 'md' | 'lg';
+export type AppLoaderSize = CmdLoaderSize;
 
 export type AppLoaderProps = {
   layout?: AppLoaderLayout;
@@ -11,25 +13,6 @@ export type AppLoaderProps = {
   /** Overlay only - when false, renders nothing. Defaults to true. */
   active?: boolean;
 };
-
-const SIZE_CLASS: Record<AppLoaderSize, string> = {
-  sm: 'h-4 w-4 border-2',
-  md: 'h-8 w-8 border-2',
-  lg: 'h-10 w-10 border-[3px]',
-};
-
-function SpinnerRing({ size, className }: { size: AppLoaderSize; className?: string }) {
-  return (
-    <span
-      className={cn(
-        SIZE_CLASS[size],
-        'rounded-full border-border border-t-primary animate-spin shrink-0',
-        className,
-      )}
-      aria-hidden
-    />
-  );
-}
 
 /**
  * Single app-wide loading indicator. Use everywhere async work is visible.
@@ -60,7 +43,7 @@ export function AppLoader({
         aria-live="polite"
         aria-busy="true"
       >
-        <SpinnerRing size={size} />
+        <CmdLoaderMark size={size} />
         {labelNode}
       </span>
     );
@@ -80,7 +63,7 @@ export function AppLoader({
           aria-live="polite"
           aria-busy="true"
         >
-          <SpinnerRing size={size === 'sm' ? 'md' : size} />
+          <CmdLoaderMark size={size === 'sm' ? 'md' : size} />
           {label ? (
             <p className="text-sm text-on-surface font-medium max-w-xs">{label}</p>
           ) : (
@@ -98,7 +81,7 @@ export function AppLoader({
       aria-live="polite"
       aria-busy="true"
     >
-      <SpinnerRing size={size} />
+      <CmdLoaderMark size={size} />
       {labelNode}
     </div>
   );

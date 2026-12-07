@@ -72,3 +72,24 @@ CREATE TABLE IF NOT EXISTS careerops.user_jobs (
     UNIQUE (user_id, job_id)
 );
 
+-- H2 ddl-auto=update fails on text[] ALTER; keep dossier columns in sync here.
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS phone VARCHAR(64);
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS dob VARCHAR(32);
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS show_age BOOLEAN DEFAULT FALSE;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS street_address VARCHAR(255);
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS city VARCHAR(100);
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS country VARCHAR(100);
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS summary CLOB;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS profile_data JSON;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS section_order VARCHAR ARRAY;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS levels_from VARCHAR(32);
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS levels_to VARCHAR(32);
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS workplace JSON;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS photo JSON;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS languages VARCHAR ARRAY;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS certifications VARCHAR ARRAY;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS publications JSON;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS "references" JSON;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS facts VARCHAR ARRAY;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS custom_sections JSON;
+
