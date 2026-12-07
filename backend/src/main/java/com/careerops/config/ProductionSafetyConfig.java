@@ -5,6 +5,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.Arrays;
 
@@ -24,6 +25,24 @@ public class ProductionSafetyConfig {
                 throw new IllegalStateException(
                         "resend.dev-mode must be false when the prod or staging profile is active");
             }
+        };
+    }
+
+    @Bean
+    ApplicationRunner publishedSeedLoginGuard(Environment env, JdbcTemplate jdbc) {
+        return (ApplicationArguments args) -> {
+            if (!PublishedSeedLoginGuard.mustReject(env.getActiveProfiles())) {
+                return;
+            }
+            Long matches = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM careerops.users "
+                            + "WHERE lower(email) IN (?, ?) AND password_hash IN (?, ?)",
+                    Long.class,
+                    PublishedSeedLoginGuard.DEV_EMAIL,
+                    PublishedSeedLoginGuard.E2E_EMAIL,
+                    PublishedSeedLoginGuard.DEV_PASSWORD_HASH,
+                    PublishedSeedLoginGuard.E2E_PASSWORD_HASH);
+            PublishedSeedLoginGuard.assertClear(true, matches == null ? 0 : matches);
         };
     }
 
