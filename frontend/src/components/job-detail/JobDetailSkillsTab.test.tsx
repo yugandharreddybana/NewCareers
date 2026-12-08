@@ -252,6 +252,6 @@ describe('JobDetailSkillsTab', () => {
       expect(screen.getByText(/run all failed to complete any skills/i)).toBeInTheDocument();
     });
     expect(successSpy).not.toHaveBeenCalled();
-    expect(screen.queryByText('check_circle')).not.toBeInTheDocument();
+    expect(screen.queryByText(/background run finished/i)).not.toBeInTheDocument();
   });
 });

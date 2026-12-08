@@ -270,9 +270,9 @@ public class CvSkillExtractionService {
             .replaceAll("\\[[^]]*]", "")
             .replaceAll("\\s{2,}", " ")
             .trim();
-        int dot = t.indexOf('.');
-        if (dot > 0) {
-            t = t.substring(0, dot).trim();
+        // Strip trailing sentence dots, but keep tech tokens like Node.js / Next.js / CI/CD.
+        if (t.endsWith(".") && !t.matches("(?i).*(?:\\w\\.){1,3}\\w+$")) {
+            t = t.substring(0, t.length() - 1).trim();
         }
         return t;
     }
@@ -284,9 +284,20 @@ public class CvSkillExtractionService {
         if (STOP_TOKENS.contains(lower)) return false;
         if (lower.matches("^\\d+$")) return false;
         if (lower.contains(" is a ") || lower.contains(" experience")) return false;
-        if (token.split("\\s+").length > 5) return false;
+        if (lower.contains("%") || lower.contains(" by up to ") || lower.contains(" solutions")) return false;
+        if (lower.startsWith("improving ") || lower.startsWith("delivering ") || lower.startsWith("working with ")) {
+            return false;
+        }
+        if (lower.contains("backend services") || lower.contains("cloud technologies")) return false;
+        if (lower.contains("brings a ") || lower.contains("proactive")) return false;
+        if (token.split("\\s+").length > 4) return false;
         if (token.contains("@") || EMAIL_LIKE.matcher(token).matches()) return false;
         if (PHONE_LIKE.matcher(token.replaceAll("\\s", "")).matches()) return false;
+        // Sentence fragments that leaked past the Skills section boundary.
+        if (token.matches("(?i).*(?:performance|reliable|application|mindset|across).*$")
+                && token.split("\\s+").length >= 2) {
+            return false;
+        }
         return token.matches(".*[A-Za-z0-9].*");
     }
 
@@ -301,7 +312,9 @@ public class CvSkillExtractionService {
                 return CvSkillCanonical.canonicalize(known);
             }
         }
-        return null;
+        // Keep plausible Skills-section tokens even when outside the dictionary —
+        // silent drops were truncating 36 → ~20 on import.
+        return token.trim();
     }
 
     private static boolean containsSkill(String haystackLower, String skill) {

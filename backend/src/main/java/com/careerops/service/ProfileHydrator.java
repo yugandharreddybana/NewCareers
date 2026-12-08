@@ -33,18 +33,87 @@ public class ProfileHydrator {
     }
 
     public void syncLegacy(UserProfile profile, ProfileData data, User user) {
+        profile.setProfileData(data);
         if (data.getBasics() != null) {
-            profile.setPhone(data.getBasics().getPhone());
-            profile.setDob(data.getBasics().getDob());
-            profile.setShowAge(data.getBasics().isShowAge());
-            profile.setAddress(data.getBasics().getAddress());
-            profile.setCity(data.getBasics().getCity());
-            profile.setCountry(data.getBasics().getCountry());
-            profile.setSummary(data.getBasics().getSummary());
+            Basics b = data.getBasics();
+            if (nonBlank(b.getName()) && user != null) {
+                user.setName(b.getName().trim());
+            }
+            profile.setGoalTitle(blankToNull(b.getHeadline()));
+            profile.setPhoneCountryCode(blankToNull(b.getPhoneCountryCode()));
+            profile.setPhoneNumber(blankToNull(b.getPhoneNumber()));
+            profile.setAddress(blankToNull(b.getAddress()));
+            profile.setCity(blankToNull(b.getCity()));
+            profile.setCountry(blankToNull(b.getCountry()));
+            profile.setLocation(formatLocation(b.getCity(), b.getCountry()));
+            profile.setSummary(blankToNull(b.getSummary()));
+            profile.setLinkedInUrl(blankToNull(b.getLinkedin()));
+            profile.setGithubUrl(blankToNull(b.getGithub()));
+            profile.setWebsiteUrl(blankToNull(b.getWebsite()));
         }
-        profile.setLanguages(toStringArray(data.getLanguages()));
-        profile.setCertifications(toStringArray(data.getCertifications()));
-        profile.setFacts(toStringArray(data.getFacts()));
+        if (data.getSkills() != null) {
+            profile.setTechStack(data.getSkills().stream()
+                    .map(SkillItem::getName)
+                    .filter(this::nonBlank)
+                    .map(String::trim)
+                    .distinct()
+                    .toArray(String[]::new));
+        }
+        if (data.getExperience() != null) {
+            List<WorkExperienceEntry> work = new ArrayList<>();
+            for (ExperienceItem e : data.getExperience()) {
+                if (e.isVolunteering()) {
+                    continue; // volunteering stays in profile_data only
+                }
+                work.add(WorkExperienceEntry.builder()
+                        .jobTitle(nz(e.getRole()))
+                        .companyName(nz(e.getCompany()))
+                        .location(nz(e.getLocation()))
+                        .description(nz(e.getBullets()))
+                        .startDate(formatYm(e.getStartYear(), e.getStartMonth()))
+                        .endDate(e.isCurrent() ? "" : formatYm(e.getEndYear(), e.getEndMonth()))
+                        .current(e.isCurrent())
+                        .build());
+            }
+            profile.setWorkExperience(work);
+        }
+        if (data.getEducation() != null) {
+            List<EducationEntry> edu = new ArrayList<>();
+            for (EducationItem e : data.getEducation()) {
+                edu.add(EducationEntry.builder()
+                        .schoolName(nz(e.getSchool()))
+                        .degree(nz(e.getDegree()))
+                        .degreeTitle(nz(e.getDegree()))
+                        .fieldOfStudy("")
+                        .notes(nz(e.getNotes()))
+                        .startYear(e.getStartYear() == null ? "" : String.valueOf(e.getStartYear()))
+                        .endYear(e.getEndYear() == null ? "" : String.valueOf(e.getEndYear()))
+                        .graduationYear(e.getEndYear() == null ? "" : String.valueOf(e.getEndYear()))
+                        .location("")
+                        .build());
+            }
+            profile.setEducation(edu);
+        }
+        if (data.getProjects() != null) {
+            List<PortfolioItem> projects = new ArrayList<>();
+            for (ProjectItem p : data.getProjects()) {
+                String title = nz(p.getName()).trim();
+                if (title.isEmpty()) {
+                    continue; // legacy PortfolioItem requires @NotBlank title; draft stays in profile_data
+                }
+                projects.add(PortfolioItem.builder()
+                        .id(p.getId() != null ? p.getId() : UUID.randomUUID().toString())
+                        .title(truncate(title, 100))
+                        .url(sanitizeLegacyUrl(p.getLink()))
+                        .description(truncate(nz(p.getBullets()), 1000))
+                        .techTags(List.of())
+                        .location("")
+                        .build());
+            }
+            profile.setPortfolioItems(projects);
+        }
+        profile.setLanguages(languagesToArray(data.getLanguages()));
+        profile.setCertifications(certNames(data.getCertifications()));
         if (data.getPublications() != null) {
             List<PublicationEntry> pubs = new ArrayList<>();
             for (PublicationItem p : data.getPublications()) {
@@ -62,14 +131,65 @@ public class ProfileHydrator {
         profile.setCustomSections(toCustomSections(data.getCustomSections()));
     }
 
-    private String[] toStringArray(List<?> items) {
-        if (items == null) return null;
-        String[] arr = new String[items.size()];
-        for (int i = 0; i < items.size(); i++) {
-            Object o = items.get(i);
-            arr[i] = o != null ? o.toString() : null;
+    private boolean nonBlank(String v) {
+        return v != null && !v.isBlank();
+    }
+
+    private static String blankToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+
+    private static String nz(String v) {
+        return v == null ? "" : v;
+    }
+
+    private static String truncate(String v, int max) {
+        if (v == null || v.length() <= max) return v;
+        return v.substring(0, max);
+    }
+
+    private static String formatLocation(String city, String country) {
+        String c = blankToNull(city);
+        String co = blankToNull(country);
+        if (c != null && co != null) return c + ", " + co;
+        return c != null ? c : co;
+    }
+
+    private static String sanitizeLegacyUrl(String raw) {
+        String t = blankToNull(raw);
+        if (t == null) return null;
+        if (!t.startsWith("http://") && !t.startsWith("https://")) {
+            t = "https://" + t;
         }
-        return arr;
+        if (t.length() > 255) return null;
+        try {
+            java.net.URI uri = java.net.URI.create(t);
+            return uri.getHost() != null ? t : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static String formatYm(Integer year, Integer month) {
+        if (year == null) return "";
+        if (month == null) return String.valueOf(year);
+        return String.format("%04d-%02d", year, month);
+    }
+
+    private static String[] languagesToArray(List<LanguageItem> languages) {
+        if (languages == null) return null;
+        return languages.stream()
+                .map(LanguageItem::getName)
+                .filter(n -> n != null && !n.isBlank())
+                .toArray(String[]::new);
+    }
+
+    private static String[] certNames(List<CertificationItem> certifications) {
+        if (certifications == null) return null;
+        return certifications.stream()
+                .map(CertificationItem::getName)
+                .filter(n -> n != null && !n.isBlank())
+                .toArray(String[]::new);
     }
 
     private List<UserProfile.CustomSection> toCustomSections(List<CustomSection> sections) {
@@ -91,11 +211,21 @@ public class ProfileHydrator {
     }
 
     private boolean hasContent(ProfileData data) {
-        return data.getBasics() != null &&
+        boolean hasBasics = data.getBasics() != null &&
                 (data.getBasics().getName() != null ||
                  data.getBasics().getHeadline() != null ||
                  data.getBasics().getEmail() != null ||
                  data.getBasics().getSummary() != null);
+        return hasBasics
+                || (data.getSkills() != null && !data.getSkills().isEmpty())
+                || (data.getExperience() != null && !data.getExperience().isEmpty())
+                || (data.getProjects() != null && !data.getProjects().isEmpty())
+                || (data.getEducation() != null && !data.getEducation().isEmpty())
+                || (data.getCertifications() != null && !data.getCertifications().isEmpty())
+                || (data.getPublications() != null && !data.getPublications().isEmpty())
+                || (data.getReferences() != null && !data.getReferences().isEmpty())
+                || (data.getLanguages() != null && !data.getLanguages().isEmpty())
+                || (data.getCustomSections() != null && !data.getCustomSections().isEmpty());
     }
 
     public void mergeBasicsFromColumns(ProfileData data, UserProfile profile, User user) {
@@ -103,8 +233,8 @@ public class ProfileHydrator {
         if (b.getName() == null) b.setName(user.getName());
         if (b.getHeadline() == null) b.setHeadline(profile.getGoalTitle());
         if (b.getEmail() == null) b.setEmail(user.getEmail());
-        if (b.getPhone() == null) b.setPhone(profile.getPhone());
-        if (b.getDob() == null) b.setDob(profile.getDob());
+        if (b.getPhoneCountryCode() == null) b.setPhoneCountryCode(profile.getPhoneCountryCode());
+        if (b.getPhoneNumber() == null) b.setPhoneNumber(profile.getPhoneNumber());
         if (b.getWebsite() == null) b.setWebsite(profile.getWebsiteUrl());
         if (b.getAddress() == null) b.setAddress(profile.getAddress());
         if (b.getCity() == null) b.setCity(profile.getCity());
@@ -112,7 +242,6 @@ public class ProfileHydrator {
         if (b.getLinkedin() == null) b.setLinkedin(profile.getLinkedInUrl());
         if (b.getGithub() == null) b.setGithub(profile.getGithubUrl());
         if (b.getSummary() == null) b.setSummary(profile.getSummary());
-        b.setShowAge(Boolean.TRUE.equals(profile.getShowAge()));
         data.setBasics(b);
     }
 
@@ -122,12 +251,12 @@ public class ProfileHydrator {
         data.setSkills(skills(profile));
         data.setLanguages(languages(profile));
         data.setExperience(experience(profile));
+        data.setProjects(projects(profile));
         data.setEducation(education(profile));
         data.setCertifications(certifications(profile));
         data.setPublications(publications(profile));
         data.setReferences(references(profile));
         data.setCustomSections(customSections(profile));
-        data.setFacts(facts(profile));
         return data;
     }
 
@@ -136,8 +265,8 @@ public class ProfileHydrator {
         b.setName(user.getName());
         b.setHeadline(profile.getGoalTitle());
         b.setEmail(user.getEmail());
-        b.setPhone(profile.getPhone());
-        b.setDob(profile.getDob());
+        b.setPhoneCountryCode(profile.getPhoneCountryCode());
+        b.setPhoneNumber(profile.getPhoneNumber());
         b.setWebsite(profile.getWebsiteUrl());
         b.setAddress(profile.getAddress());
         b.setCity(profile.getCity());
@@ -145,7 +274,6 @@ public class ProfileHydrator {
         b.setLinkedin(profile.getLinkedInUrl());
         b.setGithub(profile.getGithubUrl());
         b.setSummary(profile.getSummary());
-        b.setShowAge(Boolean.TRUE.equals(profile.getShowAge()));
         return b;
     }
 
@@ -179,8 +307,8 @@ public class ProfileHydrator {
                 item.setRole(we.getJobTitle());
                 item.setCompany(we.getCompanyName());
                 item.setLocation(we.getLocation());
-                item.setDescriptor(we.getDescription());
-                item.setVolunteering(we.isCurrent());
+                item.setDescriptor("");
+                item.setVolunteering(false);
                 item.setBullets(we.getDescription());
                 item.setSkillIds(new ArrayList<>());
                 item.setStartYear(parseYear(we.getStartDate()));
@@ -188,6 +316,24 @@ public class ProfileHydrator {
                 item.setEndYear(parseYear(we.getEndDate()));
                 item.setEndMonth(parseMonth(we.getEndDate()));
                 item.setCurrent(we.isCurrent());
+                item.setSort(i++);
+                items.add(item);
+            }
+        }
+        return items;
+    }
+
+    private List<ProjectItem> projects(UserProfile profile) {
+        List<ProjectItem> items = new ArrayList<>();
+        if (profile.getPortfolioItems() != null) {
+            int i = 0;
+            for (PortfolioItem p : profile.getPortfolioItems()) {
+                ProjectItem item = new ProjectItem();
+                item.setId(p.getId() != null ? p.getId() : java.util.UUID.randomUUID().toString());
+                item.setName(nz(p.getTitle()));
+                item.setLink(nz(p.getUrl()));
+                item.setBullets(nz(p.getDescription()));
+                item.setSkillIds(new ArrayList<>());
                 item.setSort(i++);
                 items.add(item);
             }
@@ -269,21 +415,6 @@ public class ProfileHydrator {
                 item.setCompany(r.getCompany());
                 item.setEmail(r.getEmail());
                 item.setPhone(r.getPhone());
-                item.setSort(i++);
-                items.add(item);
-            }
-        }
-        return items;
-    }
-
-    private List<FactItem> facts(UserProfile profile) {
-        List<FactItem> items = new ArrayList<>();
-        if (profile.getFacts() != null) {
-            int i = 0;
-            for (String f : profile.getFacts()) {
-                FactItem item = new FactItem();
-                item.setId(java.util.UUID.randomUUID().toString());
-                item.setText(f);
                 item.setSort(i++);
                 items.add(item);
             }

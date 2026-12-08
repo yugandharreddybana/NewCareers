@@ -480,9 +480,7 @@ export default function PipelineDashboard() {
 
           {isSearchMode ? (
             searching ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {[...Array(3)].map((_, i) => <div key={i} className="h-56 bg-surface-container-lowest border border-outline-variant rounded-2xl animate-pulse" />)}
-              </div>
+              <AppLoader layout="block" label="Searching jobs…" className="py-24" />
             ) : searchResult!.items.length === 0 ? (
               <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-16 flex flex-col items-center text-center">
                 <Building2 size={28} className="text-slate-300 mb-4" />
@@ -504,9 +502,7 @@ export default function PipelineDashboard() {
             )
           ) : (
             loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {[...Array(3)].map((_, i) => <div key={i} className="h-56 bg-surface-container-lowest border border-outline-variant rounded-2xl animate-pulse" />)}
-              </div>
+              <AppLoader layout="block" label="Loading pipeline…" className="py-24" />
             ) : topJobs.length === 0 ? (
               <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-16 flex flex-col items-center text-center">
                 <Building2 size={28} className="text-slate-300 mb-4" />
@@ -556,7 +552,9 @@ export default function PipelineDashboard() {
           )}
 
           {!isSearchMode && isFetchingNextPage && (
-            <p className="text-center text-xs text-on-surface-variant mt-4 animate-pulse">Loading more jobs…</p>
+            <div className="mt-4 flex justify-center">
+              <AppLoader layout="inline" size="sm" label="Loading more jobs…" />
+            </div>
           )}
         </section>
 
@@ -577,7 +575,8 @@ export default function PipelineDashboard() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-outline-variant">
             <div className="px-6 py-5 space-y-1">
-              {statsLoading ? <div className="h-9 w-20 bg-surface-container rounded animate-pulse mb-1" />
+              {statsLoading
+                ? <AppLoader layout="inline" size="sm" className="mb-1" />
                 : <p className="text-3xl font-black text-on-surface">{analyticsStats?.skillsRunThisWeek ?? 0}</p>}
               <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-1.5">
                 <Zap size={11} /> Skills Run This Week <ContextualHelpTip tip={HELP_TIPS.skillRun} placement="top" />
@@ -585,7 +584,8 @@ export default function PipelineDashboard() {
               <p className="text-xs text-on-surface-variant leading-relaxed">AI career tools used against jobs in your pipeline.</p>
             </div>
             <div className="px-6 py-5 space-y-1">
-              {statsLoading ? <div className="h-9 w-16 bg-surface-container rounded animate-pulse mb-1" />
+              {statsLoading
+                ? <AppLoader layout="inline" size="sm" className="mb-1" />
                 : <p className="text-3xl font-black text-on-surface">{analyticsStats?.applicationsSubmitted ?? 0}</p>}
               <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-1.5">
                 <Send size={11} /> Applications Submitted
@@ -593,7 +593,8 @@ export default function PipelineDashboard() {
               <p className="text-xs text-on-surface-variant leading-relaxed">Jobs moved to Applied, Interview or Offer stage.</p>
             </div>
             <div className="px-6 py-5 space-y-1">
-              {statsLoading ? <div className="h-9 w-20 bg-surface-container rounded animate-pulse mb-1" />
+              {statsLoading
+                ? <AppLoader layout="inline" size="sm" className="mb-1" />
                 : <p className="text-3xl font-black text-emerald-500">{analyticsStats?.avgMatchPercent ?? 0}%</p>}
               <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-1.5">
                 <Target size={11} /> Avg Match Score <ContextualHelpTip tip={HELP_TIPS.matchScore} placement="top" />

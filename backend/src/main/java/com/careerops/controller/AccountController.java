@@ -3,7 +3,6 @@ package com.careerops.controller;
 import com.careerops.exception.ApiException;
 import com.careerops.model.User;
 import com.careerops.repository.UserRepository;
-import com.careerops.service.AuditLogService;
 import com.careerops.service.AuthService;
 import com.careerops.service.GdprExportService;
 import com.careerops.service.GoogleOAuthService;
@@ -40,7 +39,6 @@ public class AccountController {
     private final GdprExportService gdprExportService;
     private final UserAnonymizationService anonymizationService;
     private final GoogleOAuthService googleOAuth;
-    private final AuditLogService audit;
 
     record ChangePasswordRequest(
         @jakarta.validation.constraints.NotBlank String currentPassword,
@@ -79,7 +77,6 @@ public class AccountController {
         userRepository.save(user);
 
         authService.revokeAllTokensForUser(userId);
-        audit.log(userId, "PASSWORD_CHANGED", httpRequest);
         return authService.createAuthResponse(user, httpRequest);
     }
 

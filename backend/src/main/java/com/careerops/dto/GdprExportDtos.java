@@ -1,7 +1,6 @@
 package com.careerops.dto;
 
 import com.careerops.model.AiTokenUsage;
-import com.careerops.model.AuditLog;
 import com.careerops.model.SkillRun;
 import com.careerops.model.User;
 import com.careerops.model.UserConsent;
@@ -30,7 +29,6 @@ public final class GdprExportDtos {
             UserProfile profile,
             List<UserCvExport> cvs,
             List<UserJob> jobs,
-            List<AuditLog> auditLogs,
             List<UserConsent> consents,
             @JsonProperty("skill_runs") List<SkillRunExport> skillRuns,
             @JsonProperty("token_usage") List<TokenUsageExport> tokenUsage,

@@ -16,12 +16,6 @@ export { useRecommendedJobs, useJobSearch } from './useDiscovery';
 
 export { useAnalyticsSummary, useAnalyticsTimeSeries } from './useAnalytics';
 
-export {
-  useNotificationUnreadCount,
-  useNotificationsPage,
-  useInvalidateNotifications,
-} from './useNotifications';
-
 export { useWeeklyProgress, useProgressStreaks } from './useProgress';
 
 // Batch 5 - filter optimistic save

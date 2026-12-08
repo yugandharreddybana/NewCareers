@@ -1,0 +1,51 @@
+{
+  "label": "SYNTHETIC AUDIT / mixed-stage pipeline",
+  "steps": [
+    {
+      "label": "csrf",
+      "status": 200
+    },
+    {
+      "label": "login",
+      "status": 200
+    },
+    {
+      "label": "before",
+      "status": 200,
+      "items": []
+    },
+    {
+      "label": "favorite applied",
+      "status": 200,
+      "stage": "Applied",
+      "responseStatus": "Applied"
+    },
+    {
+      "label": "reject invalid stage",
+      "status": 400,
+      "responseStatus": 400,
+      "error": "Invalid job stage"
+    },
+    {
+      "label": "clear discovery",
+      "status": 204
+    },
+    {
+      "label": "after",
+      "status": 200,
+      "items": []
+    },
+    {
+      "label": "after search",
+      "status": 200,
+      "items": [
+        {
+          "stage": "Applied"
+        },
+        {
+          "stage": "Interview"
+        }
+      ]
+    }
+  ]
+}

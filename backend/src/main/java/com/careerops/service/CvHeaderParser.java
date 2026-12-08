@@ -18,10 +18,15 @@ public final class CvHeaderParser {
         "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}");
     private static final Pattern PHONE = Pattern.compile(
         "(?i)(?:\\bT:|Tel:|Phone:|Mobile:)\\s*([+\\d\\s().\\-]{7,22})");
+    private static final Pattern PHONE_BARE = Pattern.compile(
+        "(?<![\\w])(\\+\\d{1,3}[\\s.-]?\\d{6,14}|\\d{10,14})(?![\\w])");
     private static final Pattern EMAIL_LABEL = Pattern.compile(
         "(?i)\\bE:\\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})");
     private static final Pattern BARE_URL = Pattern.compile(
-        "(https?://[^\\s|<>\"']+|www\\.[^\\s|<>\"']+)",
+        "(https?://[^\\s|<>\"']+|www\\.[^\\s|<>\"']+"
+            + "|linkedin\\.com/in/[^\\s|<>\"']+"
+            + "|github\\.com/[^\\s|<>\"']+"
+            + "|[\\w.-]+\\.(?:onrender\\.com|vercel\\.app|netlify\\.app|github\\.io)(?:/[^\\s|<>\"']*)?)",
         Pattern.CASE_INSENSITIVE);
 
     private CvHeaderParser() {}
@@ -62,6 +67,11 @@ public final class CvHeaderParser {
             Matcher phoneM = PHONE.matcher(text);
             if (phoneM.find()) {
                 phone = phoneM.group(1).trim();
+            } else {
+                Matcher barePhone = PHONE_BARE.matcher(text);
+                if (barePhone.find()) {
+                    phone = barePhone.group(1).trim();
+                }
             }
 
             if (!keepAccountEmail) {
@@ -81,7 +91,8 @@ public final class CvHeaderParser {
                     String t = line.strip();
                     if (t.contains("|") && (t.toLowerCase(Locale.ROOT).contains("t:")
                             || t.toLowerCase(Locale.ROOT).contains("e:")
-                            || EMAIL.matcher(t).find())) {
+                            || EMAIL.matcher(t).find()
+                            || PHONE_BARE.matcher(t).find())) {
                         String loc = extractLocationFromContactLine(t, email, phone);
                         if (!loc.isBlank()) {
                             location = loc;
@@ -295,12 +306,7 @@ public final class CvHeaderParser {
     }
 
     private static String normalizeUrl(String url) {
-        if (url == null || url.isBlank()) return "";
-        String u = url.trim();
-        if (u.startsWith("www.")) {
-            return "https://" + u;
-        }
-        return u;
+        return CvResumeTextNormalizer.normalizeUrl(url);
     }
 
     private static String escape(String s) {

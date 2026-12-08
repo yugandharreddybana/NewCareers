@@ -29,6 +29,18 @@ export function useQuickSkill<T>(fetcher: () => Promise<T>) {
     setState('loading');
     try {
       const result = await fetcher();
+      const resultType = result && typeof result === 'object' && 'type' in result
+        ? (result as { type?: unknown }).type : undefined;
+      if (resultType === 'ERROR' || resultType === 'PROFILE_INCOMPLETE') {
+        setData(null);
+        setOpen(false);
+        setState('error');
+        toast.error(resultType === 'PROFILE_INCOMPLETE'
+          ? 'Complete your profile before running this skill.'
+          : 'Skill failed - try again.');
+        setTimeout(() => setState('idle'), 3000);
+        return;
+      }
       setData(result);
       setState('done');
       setOpen(true);

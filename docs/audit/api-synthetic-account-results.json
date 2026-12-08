@@ -1,0 +1,23 @@
+{
+  "label": "SYNTHETIC AUDIT / isolated H2 account",
+  "email": "audit-session3-p05@careerops.test",
+  "steps": [
+    {
+      "path": "/csrf",
+      "status": 200
+    },
+    {
+      "path": "/auth/onboarding/send-verification-otp",
+      "status": 202
+    },
+    {
+      "path": "/auth/onboarding/verify-email",
+      "status": 200
+    },
+    {
+      "path": "/auth/signup",
+      "status": 500
+    }
+  ],
+  "error": "Error: /auth/signup: HTTP 500 {\"error\":\"Account setup could not be completed. Please try again.\",\"status\":500,\"timestamp\":\"2026-12-07T12:47:03.407373400Z\",\"code\":null,\"path\":\"/api/auth/signup\",\"correlationId\":\"a9244e0eb6b7\",\"fieldErrors\":null,\"captchaRequired\":false}"
+}

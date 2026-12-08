@@ -1,0 +1,23 @@
+{
+  "label": "SYNTHETIC AUDIT / isolated H2 account",
+  "email": "audit-session6-p05@careerops.test",
+  "steps": [
+    {
+      "path": "/csrf",
+      "status": 200
+    },
+    {
+      "path": "/auth/onboarding/send-verification-otp",
+      "status": 202
+    },
+    {
+      "path": "/auth/onboarding/verify-email",
+      "status": 200
+    },
+    {
+      "path": "/auth/signup",
+      "status": 200
+    }
+  ],
+  "error": "Error: page.goto: net::ERR_CONNECTION_TIMED_OUT at http://127.0.0.1:15173/login\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:15173/login\", waiting until \"load\"\u001b[22m\n"
+}

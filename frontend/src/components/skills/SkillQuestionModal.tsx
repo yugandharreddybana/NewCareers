@@ -116,7 +116,7 @@ export function SkillQuestionModal({
           disabled={isLoading}
           rows={4}
           placeholder="Type your answer here... (Ctrl+Enter to submit)"
-          className="w-full rounded-lg border border-outline-variant dark:border-gray-600 bg-surface-container-lowest dark:bg-gray-800 text-on-surface dark:text-white p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+          className="input py-3 resize-none"
         />
 
         {/* Actions */}

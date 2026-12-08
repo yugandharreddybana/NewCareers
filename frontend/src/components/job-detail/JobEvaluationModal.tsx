@@ -813,9 +813,14 @@ export function JobEvaluationModal({
 
           >
 
-            <span className="material-symbols-outlined text-[20px]">download</span>
-
-            {downloading ? 'Generating…' : 'Download PDF'}
+            {downloading ? (
+              <AppLoader layout="inline" size="sm" label="Generating…" />
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-[20px]">download</span>
+                Download PDF
+              </>
+            )}
 
           </button>
 

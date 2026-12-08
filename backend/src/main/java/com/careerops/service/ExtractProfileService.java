@@ -34,12 +34,12 @@ public class ExtractProfileService {
 
     // ── Basics fields that must appear literally in the file (#371) ───────
     private static final Set<String> LITERAL_BASICS = Set.of(
-            "name", "email", "phone", "website", "address", "city", "country", "linkedin"
+            "name", "email", "phone", "website", "address", "city", "country", "linkedin", "github"
     );
 
     private static final List<String> BASICS_FIELDS = List.of(
-            "name", "headline", "email", "phone", "dob", "website", "address",
-            "city", "country", "linkedin", "summary"
+            "name", "headline", "email", "phoneCountryCode", "phoneNumber", "website", "address",
+            "city", "country", "linkedin", "github", "summary"
     );
 
     private static final String SYSTEM_PROMPT = """
@@ -47,20 +47,26 @@ public class ExtractProfileService {
         Take everything only from the resume: never add, guess or improve facts.
         Use null, an empty string or an empty list for anything it doesn't say.
 
-        - basics: name; headline (current title or one-line description); email; phone;
-          dob (date of birth as YYYY-MM-DD, only if the resume gives the full date);
-          website; address (street and number); city; country; linkedin (URL or handle);
-          summary (profile or summary paragraph, in their words).
-        - skills: skills, tools and methods the resume lists or clearly names, each short
-          ("Figma", "Design systems", "User research"), once each.
+        - basics: name; headline (short role title only, e.g. "Full Stack Software Engineer" —
+          never a sentence fragment from the summary); email;
+          phoneCountryCode (international dialing code, e.g. +1, +44, +91);
+          phoneNumber (subscriber number without the dial code); website (portfolio URL);
+          address (street and house/building number only — never put "Dublin, Ireland" here);
+          city; country; linkedin (URL); github (URL);
+          summary (ONLY the Professional Summary / Profile paragraph — never contact lines,
+          links, phone, location, or certifications).
+        - skills: ONLY tokens from the Skills section, each short
+          ("Figma", "Design systems", "Java"), once each — never summary sentences.
         - languages: spoken languages with a level: NATIVE, or CEFR C2, C1, B2, B1, A2, A1
           ("fluent" is C1, "business" B2, "basic" A2). Use null when no level is given.
         - experience: every role, most recent first. startYear/endYear as four-digit years;
           startMonth/endMonth as 1-12 (null when only a year is given); current is true when
           the role hasn't ended ("present", "today"). descriptor: a line under the role's
           title describing the company or role rather than what they did, word for word if there
-          is one. volunteering: true for unpaid volunteer work, false for a job. bullets: what
-          they did, one item per point, in the resume's words. skills: skills this role mentions.
+          is one. volunteering: true ONLY for unpaid volunteer / community / leadership sections —
+          false for jobs, freelance, and contract roles. Never put bullet sentences into role or
+          company. bullets: what they did, one item per point, in the resume's words. skills: skills
+          this role mentions.
         - projects: every project apart from roles (side, open-source, course or thesis),
           most recent first, with link if given, same dates, bullets as for roles, and skills.
         - education: every degree or course, same dates, notes (grade, focus, thesis) if given.
@@ -124,16 +130,20 @@ public class ExtractProfileService {
         for (String field : BASICS_FIELDS) {
             String value = clean(basicsNode.path(field));
             if (value.isEmpty()) continue;
-            if ("dob".equals(field)) {
-                if (!Pattern.matches("^\\d{4}-\\d{2}-\\d{2}$", value)) continue;
-            }
             String label = basicsLabel(field) + " \"" + value.split("\n")[0] + "\"";
             if (LITERAL_BASICS.contains(field) && !ctx.inResume(value)) {
                 ctx.leftOut.add(label + ": not in the file");
                 continue;
             }
             if ("address".equals(field) && !Pattern.compile("\\d").matcher(value).find()) {
-                ctx.leftOut.add(label + ": no street or number in it");
+                // "Dublin, Ireland" is city/country, not a street — remap quietly.
+                if (remapCityCountryAddress(value, basics, ctx)) {
+                    continue;
+                }
+                // Only surface the warning for values that look like a street claim.
+                if (looksLikeStreetClaim(value)) {
+                    ctx.leftOut.add(label + ": no street or number in it");
+                }
                 continue;
             }
             if ("country".equals(field) && !isCountryName(value)) {
@@ -143,6 +153,9 @@ public class ExtractProfileService {
             basics.put(field, value);
         }
 
+        // Prefer the Professional Summary section body when AI leaked contact/cert lines.
+        sanitizeSummary(basics, resume);
+
         // ── Skills ────────────────────────────────────────────────────────
         List<String> skillNames = new ArrayList<>();
         JsonNode skillsNode = answer.path("skills");
@@ -151,6 +164,7 @@ public class ExtractProfileService {
                 String trimmed = clean(s).trim();
                 if (trimmed.isEmpty()) continue;
                 String name = trimmed.length() > 100 ? trimmed.substring(0, 100) : trimmed;
+                if (looksLikeSkillJunk(name)) continue;
                 if (!skillNames.stream().anyMatch(k -> sameName(k, name))) {
                     skillNames.add(name);
                 }
@@ -311,16 +325,18 @@ public class ExtractProfileService {
         basicsObj.setName(basics.getOrDefault("name", ""));
         basicsObj.setHeadline(basics.getOrDefault("headline", ""));
         basicsObj.setEmail(basics.getOrDefault("email", ""));
-        basicsObj.setPhone(basics.getOrDefault("phone", ""));
-        basicsObj.setDob(basics.getOrDefault("dob", ""));
+        basicsObj.setPhoneCountryCode(basics.getOrDefault("phoneCountryCode", ""));
+        basicsObj.setPhoneNumber(basics.getOrDefault("phoneNumber", ""));
         basicsObj.setWebsite(basics.getOrDefault("website", ""));
         basicsObj.setAddress(basics.getOrDefault("address", ""));
         basicsObj.setCity(basics.getOrDefault("city", ""));
         basicsObj.setCountry(basics.getOrDefault("country", ""));
-        basicsObj.setLinkedin(basics.getOrDefault("linkedin", ""));
-        basicsObj.setGithub(basics.getOrDefault("github", ""));
+        basicsObj.setLinkedin(CvResumeTextNormalizer.normalizeUrl(basics.getOrDefault("linkedin", "")));
+        basicsObj.setGithub(CvResumeTextNormalizer.normalizeUrl(basics.getOrDefault("github", "")));
+        basicsObj.setWebsite(CvResumeTextNormalizer.normalizeUrl(basicsObj.getWebsite()));
         basicsObj.setSummary(basics.getOrDefault("summary", ""));
-        basicsObj.setShowAge(false);
+        basicsObj.setHeadline(ImportedProfileAdapter.sanitizeHeadline(
+                basicsObj.getHeadline(), basicsObj.getSummary()));
 
         // ── Languages ─────────────────────────────────────────────────────
         List<LanguageItem> importedLanguages = new ArrayList<>();
@@ -444,13 +460,14 @@ public class ExtractProfileService {
             case "name" -> "Full name";
             case "headline" -> "Headline";
             case "email" -> "Email";
-            case "phone" -> "Phone";
-            case "dob" -> "Date of birth";
+            case "phoneCountryCode" -> "Phone country code";
+            case "phoneNumber" -> "Phone number";
             case "website" -> "Website";
             case "address" -> "Street address";
             case "city" -> "City";
             case "country" -> "Country";
             case "linkedin" -> "LinkedIn";
+            case "github" -> "GitHub";
             case "summary" -> "About you";
             default -> field;
         };
@@ -458,6 +475,77 @@ public class ExtractProfileService {
 
     private static boolean isCountryName(String value) {
         return value.length() >= 2 && value.length() <= 100;
+    }
+
+    /** Map "Dublin, Ireland" into city/country instead of a street-address warning. */
+    private static boolean remapCityCountryAddress(String value, Map<String, String> basics, ProfileCheck ctx) {
+        if (value == null) return false;
+        String[] parts = value.split(",", 2);
+        if (parts.length != 2) return false;
+        String city = parts[0].trim();
+        String country = parts[1].trim();
+        if (city.isEmpty() || country.isEmpty() || !isCountryName(country)) return false;
+        if (!ctx.inResume(value) && !ctx.inResume(city)) return false;
+        if (!basics.containsKey("city")) {
+            basics.put("city", city);
+        }
+        if (!basics.containsKey("country")) {
+            basics.put("country", country);
+        }
+        return true;
+    }
+
+    private static boolean looksLikeStreetClaim(String value) {
+        if (value == null || value.isBlank()) return false;
+        return Pattern.compile(
+                "(?i)\\b(street|st\\.?|road|rd\\.?|avenue|ave\\.?|lane|ln\\.?|drive|dr\\.?|boulevard|blvd\\.?)\\b")
+                .matcher(value)
+                .find();
+    }
+
+    private static void sanitizeSummary(Map<String, String> basics, String resume) {
+        String section = professionalSummaryBody(resume);
+        if (!section.isBlank()) {
+            basics.put("summary", section);
+            return;
+        }
+        String summary = basics.getOrDefault("summary", "");
+        if (summary.isBlank()) return;
+        if (looksLikeContactLeak(summary)) {
+            basics.remove("summary");
+        }
+    }
+
+    private static String professionalSummaryBody(String resume) {
+        if (resume == null || resume.isBlank()) return "";
+        for (CvMarkdownSections.Section section : CvMarkdownSections.parse(resume)) {
+            if ("Professional summary".equalsIgnoreCase(section.name()) && section.body() != null) {
+                return section.body().trim();
+            }
+        }
+        return "";
+    }
+
+    private static boolean looksLikeContactLeak(String summary) {
+        String s = summary.toLowerCase(Locale.ROOT);
+        return s.contains("@")
+                || s.contains("linkedin.com")
+                || s.contains("github.com")
+                || s.contains("certification")
+                || Pattern.compile("\\+\\d{1,3}").matcher(summary).find();
+    }
+
+    private static boolean looksLikeSkillJunk(String name) {
+        if (name == null || name.isBlank()) return true;
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.contains("%") || lower.contains(" by up to ") || lower.contains(" solutions")) return true;
+        if (lower.startsWith("improving ") || lower.startsWith("delivering ") || lower.startsWith("working with ")) {
+            return true;
+        }
+        if (lower.contains("backend services") || lower.contains("cloud technologies") || lower.contains("proactive")) {
+            return true;
+        }
+        return name.split("\\s+").length > 4;
     }
 
     // ── Validation context: holds resume text and collected leftOut notes ──
@@ -511,6 +599,17 @@ public class ExtractProfileService {
     }
 
     private static String normalized(String value) {
-        return value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        String v = CvResumeTextNormalizer.normalize(value);
+        return v.toLowerCase(Locale.ROOT)
+                .replace("https://", " ")
+                .replace("http://", " ")
+                .replace("www.", " ")
+                .replaceAll("[^\\p{L}\\p{N}]+", " ")
+                .trim();
+    }
+
+    /** Package-visible for tests. */
+    ImportedProfile checkedProfileForTest(JsonNode answer, String resume) {
+        return checkedProfile(answer, resume);
     }
 }

@@ -1,11 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { PageMeta } from '@/components/PageMeta';
 import { AppLoader } from '@/components/ui/AppLoader';
 import type { TimeSeriesPoint } from '@/services/analyticsApi';
 import { useJobsList, useJobsStats, useAnalyticsTimeSeries } from '@/hooks/queries';
-import { queryKeys } from '@/lib/queryKeys';
 import type { JobCard, Stats } from '@/types';
 import {
   TrendingUp, Target, MessageSquare, Award,
@@ -178,7 +176,6 @@ const StatCard: React.FC<{ label: string; value: string | number; icon: React.Re
 
 // ── Main page ──────────────────────────────────────────────────────────────────
 const AnalyticsPage: React.FC = () => {
-  const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
 
   const {

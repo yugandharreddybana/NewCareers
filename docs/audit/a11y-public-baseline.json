@@ -1,0 +1,290 @@
+{
+  "label": "SYNTHETIC AUDIT / public accessibility",
+  "pages": [
+    {
+      "path": "/login",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".text-primary"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #0d9488, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".bg-primary"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #ffffff, background color: #0d9488, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "link-in-text-block",
+          "impact": "serious",
+          "help": "Links must be distinguishable without relying on color",
+          "nodes": [
+            {
+              "target": [
+                ".text-primary"
+              ],
+              "summary": "Fix any of the following:\n  The link has insufficient color contrast of 2.08:1 with the surrounding text. (Minimum contrast is 3:1, link text: #0d9488, surrounding text: #525252)\n  The link has no styling (such as underline) to distinguish it from the surrounding text"
+            }
+          ]
+        }
+      ],
+      "passes": 25,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 3
+        }
+      ]
+    },
+    {
+      "path": "/signup",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".text-primary"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #0d9488, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".bg-primary"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #ffffff, background color: #0d9488, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "link-in-text-block",
+          "impact": "serious",
+          "help": "Links must be distinguishable without relying on color",
+          "nodes": [
+            {
+              "target": [
+                ".text-primary"
+              ],
+              "summary": "Fix any of the following:\n  The link has insufficient color contrast of 2.08:1 with the surrounding text. (Minimum contrast is 3:1, link text: #0d9488, surrounding text: #525252)\n  The link has no styling (such as underline) to distinguish it from the surrounding text"
+            }
+          ]
+        }
+      ],
+      "passes": 26,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 3
+        }
+      ]
+    },
+    {
+      "path": "/forgot-password",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".hover\\:underline"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #0d9488, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".hover\\:opacity-90"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.74 (foreground color: #ffffff, background color: #0d9488, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "link-in-text-block",
+          "impact": "serious",
+          "help": "Links must be distinguishable without relying on color",
+          "nodes": [
+            {
+              "target": [
+                ".hover\\:underline"
+              ],
+              "summary": "Fix any of the following:\n  The link has insufficient color contrast of 2.08:1 with the surrounding text. (Minimum contrast is 3:1, link text: #0d9488, surrounding text: #525252)\n  The link has no styling (such as underline) to distinguish it from the surrounding text"
+            }
+          ]
+        }
+      ],
+      "passes": 25,
+      "incomplete": []
+    },
+    {
+      "path": "/billing",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                ".text-\\[var\\(--home-secondary\\,\\#5e554a\\)\\].hover\\:text-\\[var\\(--home-ink\\,\\#1f1b16\\)\\].leading-5:nth-child(1)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 2.51 (foreground color: #5e554a, background color: #141415, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".border-b-2"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 1.07 (foreground color: #1f1b16, background color: #141415, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".text-\\[var\\(--home-secondary\\,\\#5e554a\\)\\].hover\\:text-\\[var\\(--home-ink\\,\\#1f1b16\\)\\].leading-5:nth-child(3)"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 2.51 (foreground color: #5e554a, background color: #141415, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                "a[href$=\"help\"]"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 2.51 (foreground color: #5e554a, background color: #141415, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".sm\\:inline-flex"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 1.07 (foreground color: #1f1b16, background color: #141415, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".border-outline-variant\\/40.hover\\:border-primary\\/30.glass-panel:nth-child(1) > .mb-stack-md > h3"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 1.67 (foreground color: #ededed, background color: #b9b9b9, font size: 18.0pt (24px), font weight: normal). Expected contrast ratio of 3:1"
+            },
+            {
+              "target": [
+                ".border-outline-variant\\/40.hover\\:border-primary\\/30.glass-panel:nth-child(1) > .mb-stack-md > .items-baseline.gap-1 > .font-display.text-display.text-on-surface"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 1.67 (foreground color: #ededed, background color: #b9b9b9, font size: 36.0pt (48px), font weight: bold). Expected contrast ratio of 3:1"
+            },
+            {
+              "target": [
+                ".border-outline-variant\\/40.hover\\:border-primary\\/30.glass-panel:nth-child(1) > .mb-stack-md > .items-baseline.gap-1 > .text-on-surface-variant.text-body-md"
+              ],
+              "summary": "Fix any of the following:\n  Element has insufficient color contrast of 1.31 (foreground color: #a1a1a6, background color: #b9b9b9, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "passes": 24,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 1
+        },
+        {
+          "id": "link-in-text-block",
+          "nodes": 1
+        }
+      ]
+    }
+  ],
+  "tabSequence": [
+    {
+      "tag": "A",
+      "id": "",
+      "text": "",
+      "name": "Landrole"
+    },
+    {
+      "tag": "INPUT",
+      "id": "email",
+      "text": "",
+      "name": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "text": "Forgot password?",
+      "name": null
+    },
+    {
+      "tag": "INPUT",
+      "id": "password",
+      "text": "",
+      "name": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "text": "",
+      "name": "Show password"
+    },
+    {
+      "tag": "INPUT",
+      "id": "remember",
+      "text": "",
+      "name": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "text": "Sign in",
+      "name": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "text": "Login with demo account",
+      "name": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "text": "Create an account",
+      "name": null
+    },
+    {
+      "tag": "BODY",
+      "id": "",
+      "text": "Sign inEmailPasswordForgot password?Keep me signed inSign in",
+      "name": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "text": "",
+      "name": "Landrole"
+    },
+    {
+      "tag": "INPUT",
+      "id": "email",
+      "text": "",
+      "name": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "text": "Forgot password?",
+      "name": null
+    },
+    {
+      "tag": "INPUT",
+      "id": "password",
+      "text": "",
+      "name": null
+    }
+  ],
+  "zoom200HorizontalOverflow": false
+}

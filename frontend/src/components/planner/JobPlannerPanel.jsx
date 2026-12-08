@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useJobTasks, useJobDeadlines } from '../../hooks/usePlanner';
+import { AppLoader } from '@/components/ui/AppLoader';
 function format(date, fmt) {
   if (!date || isNaN(date.getTime())) return '';
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -118,7 +119,7 @@ export default function JobPlannerPanel({ userJobId, jobTitle, onClose }) {
               className="w-full py-2 rounded-xl border border-dashed border-blue-300
                          text-blue-500 text-sm hover:bg-blue-50 transition-colors"
             >
-              {tLoading ? 'Loading…' : '✨ Generate Smart Tasks'}
+              {tLoading ? <AppLoader layout="inline" size="sm" label="Loading…" /> : '✨ Generate Smart Tasks'}
             </button>
 
             {tasks.length === 0 && !tLoading && (

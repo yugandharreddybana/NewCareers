@@ -92,13 +92,12 @@ public class JobDtos {
     @org.springframework.validation.annotation.Validated
     @io.swagger.v3.oas.annotations.media.Schema(description = "Request to update a job's kanban column and status")
     public record KanbanUpdateRequest(
-        @jakarta.validation.constraints.NotBlank(message = "kanbanColumn is required")
         @io.swagger.v3.oas.annotations.media.Schema(example = "Applied")
         String kanbanColumn,
 
-        @jakarta.validation.constraints.NotBlank(message = "status is required")
         @io.swagger.v3.oas.annotations.media.Schema(example = "active")
-        String status
+        String status,
+        Boolean isFavorite
     ) {}
 
     public record JobListResponse(

@@ -39,6 +39,9 @@ public class LinkedInImportService {
     private static final Logger log = LoggerFactory.getLogger(LinkedInImportService.class);
 
     private static final long MAX_ZIP_BYTES = 20 * 1024 * 1024L; // 20 MB
+    private static final long MAX_EXPANDED_BYTES = 10 * 1024 * 1024L;
+    private static final int MAX_ZIP_ENTRIES = 32;
+    private static final int MAX_CSV_ROWS = 10_000;
 
     private final UserProfileRepository profiles;
 
@@ -136,16 +139,27 @@ public class LinkedInImportService {
      */
     private Map<String, List<Map<String, String>>> parseZip(MultipartFile file) throws IOException {
         Map<String, List<Map<String, String>>> result = new HashMap<>();
+        long[] expandedBytes = {0};
+        int entries = 0;
         try (ZipInputStream zis = new ZipInputStream(
                 file.getInputStream(), StandardCharsets.UTF_8)) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
+                if (++entries > MAX_ZIP_ENTRIES) {
+                    throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "LinkedIn ZIP has too many entries");
+                }
                 String name = entry.getName();
                 // Strip directory prefix if any
                 if (name.contains("/")) name = name.substring(name.lastIndexOf('/') + 1);
                 String key = csvKey(name);
                 if (key != null) {
-                    result.put(key, parseCsv(zis));
+                    result.put(key, parseCsv(new ExpandedByteLimitStream(zis, expandedBytes)));
+                } else {
+                    byte[] buffer = new byte[8192];
+                    int n;
+                    while ((n = zis.read(buffer)) != -1) {
+                        countExpanded(expandedBytes, n);
+                    }
                 }
                 zis.closeEntry();
             }
@@ -166,10 +180,10 @@ public class LinkedInImportService {
      * Minimal CSV parser: reads the header row then data rows.
      * Handles double-quoted fields with embedded commas.
      */
-    private List<Map<String, String>> parseCsv(ZipInputStream zis) throws IOException {
+    private List<Map<String, String>> parseCsv(java.io.InputStream input) throws IOException {
         List<Map<String, String>> rows = new ArrayList<>();
         BufferedReader reader = new BufferedReader(
-                new InputStreamReader(zis, StandardCharsets.UTF_8));
+                new InputStreamReader(input, StandardCharsets.UTF_8));
         String headerLine = reader.readLine();
         if (headerLine == null) return rows;
         String[] headers = splitCsvLine(headerLine);
@@ -177,6 +191,9 @@ public class LinkedInImportService {
         String line;
         while ((line = reader.readLine()) != null) {
             if (line.isBlank()) continue;
+            if (rows.size() >= MAX_CSV_ROWS) {
+                throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "LinkedIn CSV has too many rows");
+            }
             String[] vals = splitCsvLine(line);
             Map<String, String> row = new LinkedHashMap<>();
             for (int i = 0; i < headers.length; i++) {
@@ -185,6 +202,34 @@ public class LinkedInImportService {
             rows.add(row);
         }
         return rows;
+    }
+
+    private static void countExpanded(long[] total, int bytes) {
+        total[0] += bytes;
+        if (total[0] > MAX_EXPANDED_BYTES) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "LinkedIn ZIP expands beyond 10 MB");
+        }
+    }
+
+    private static final class ExpandedByteLimitStream extends java.io.FilterInputStream {
+        private final long[] total;
+
+        private ExpandedByteLimitStream(java.io.InputStream source, long[] total) {
+            super(source);
+            this.total = total;
+        }
+
+        @Override public int read() throws IOException {
+            int value = in.read();
+            if (value != -1) countExpanded(total, 1);
+            return value;
+        }
+
+        @Override public int read(byte[] bytes, int offset, int length) throws IOException {
+            int read = in.read(bytes, offset, length);
+            if (read > 0) countExpanded(total, read);
+            return read;
+        }
     }
 
     /** Splits a CSV line respecting double-quoted fields. */

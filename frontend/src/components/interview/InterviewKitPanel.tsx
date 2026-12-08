@@ -78,18 +78,20 @@ export default function InterviewKitPanel({
             disabled={generateMutation.isPending}
             className="px-3 py-1.5 text-sm bg-brand-500 text-white rounded-lg hover:bg-brand-600 disabled:opacity-50"
           >
-            {generateMutation.isPending ? 'Generating…' : questions.length > 0 ? '↻ Regenerate' : '✦ Generate Kit'}
+            {generateMutation.isPending
+              ? <AppLoader layout="inline" size="sm" label="Generating…" />
+              : questions.length > 0 ? '↻ Regenerate' : '✦ Generate Kit'}
           </button>
         </div>
       </div>
 
-      {generateMutation.isPending && (
-        <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-4 text-sm text-indigo-700 animate-pulse">
-          AI is building your interview kit - this takes about 10 seconds…
-        </div>
+      {(generateMutation.isPending || isLoading) && (
+        <AppLoader
+          layout="block"
+          size="sm"
+          label="AI is building your interview kit - this takes about 10 seconds…"
+        />
       )}
-
-      {isLoading && <AppLoader layout="block" size="sm" />}
 
       {questions.length > 0 && (
         <div className="flex gap-2 flex-wrap">

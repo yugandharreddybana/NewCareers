@@ -2,7 +2,6 @@ package com.careerops.service;
 
 import com.careerops.model.ApplicationTask;
 import com.careerops.repository.ApplicationTaskRepository;
-import com.careerops.repository.AuditLogRepository;
 import com.careerops.repository.DailyFetchLogRepository;
 import com.careerops.repository.PasswordResetRepository;
 import com.careerops.repository.SkillRunRepository;
@@ -18,7 +17,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 import io.micrometer.core.instrument.MeterRegistry;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 
@@ -44,7 +42,6 @@ public class CronJobService {
 
     private static final int SEEN_JOBS_RETAIN_DAYS  = 60;
     private static final int FETCH_LOG_RETAIN_DAYS  = 90;
-    private static final int AUDIT_LOG_RETAIN_DAYS = 365;
     private static final int PASSWORD_RESET_RETAIN_DAYS = 30;
     private static final int DELETED_USER_CONSENT_RETAIN_DAYS = 30;
     private static final int SKILL_RUN_RETAIN_DAYS = 90;
@@ -66,10 +63,8 @@ public class CronJobService {
     private final SkillRunRepository          skillRuns;
     private final MeterRegistry               meterRegistry;
     private final com.careerops.repository.RefreshTokenRepository refreshTokens;
-    private final AuditLogRepository auditLogs;
     private final PasswordResetRepository passwordResets;
     private final UserConsentRepository userConsents;
-    private final AuditLogService audit;
 
     public CronJobService(JobDeliveryService d, UserProfileRepository p,
                           JobDigestService digest, DeduplicationService dedup,
@@ -83,10 +78,8 @@ public class CronJobService {
                           SkillRunRepository skillRuns,
                           MeterRegistry meterRegistry,
                           com.careerops.repository.RefreshTokenRepository refreshTokens,
-                          AuditLogRepository auditLogs,
                           PasswordResetRepository passwordResets,
                           UserConsentRepository userConsents,
-                          AuditLogService audit,
                           UnifiedJobIngestService unifiedIngest) {
         this.delivery      = d;
         this.unifiedIngest = unifiedIngest;
@@ -103,10 +96,8 @@ public class CronJobService {
         this.skillRuns     = skillRuns;
         this.meterRegistry = meterRegistry;
         this.refreshTokens = refreshTokens;
-        this.auditLogs     = auditLogs;
         this.passwordResets = passwordResets;
         this.userConsents  = userConsents;
-        this.audit         = audit;
     }
 
     // ─── 02:00 - purge expired refresh tokens ─────────────────────────────────
@@ -134,8 +125,6 @@ public class CronJobService {
         log.info("GDPR retention cleanup cron firing");
         try {
             Instant now = Instant.now();
-            int auditDeleted = auditLogs.deleteByCreatedAtBefore(
-                    now.minus(AUDIT_LOG_RETAIN_DAYS, ChronoUnit.DAYS));
             int passwordResetsDeleted = passwordResets.deleteByCreatedAtBefore(
                     now.minus(PASSWORD_RESET_RETAIN_DAYS, ChronoUnit.DAYS));
             int refreshTokensDeleted = refreshTokens.deleteByExpiresAtBefore(now);
@@ -144,15 +133,8 @@ public class CronJobService {
             int skillRunsDeleted = skillRuns.deleteByCreatedAtBefore(
                     now.minus(SKILL_RUN_RETAIN_DAYS, ChronoUnit.DAYS));
 
-            audit.log(null, "GDPR_RETENTION_CLEANUP", null, Map.of(
-                    "auditLogsDeleted", auditDeleted,
-                    "passwordResetsDeleted", passwordResetsDeleted,
-                    "refreshTokensDeleted", refreshTokensDeleted,
-                    "userConsentsDeleted", consentsDeleted,
-                    "skillRunsDeleted", skillRunsDeleted));
-
-            log.info("GDPR retention cleanup: audit={} passwordResets={} refreshTokens={} consents={} skillRuns={}",
-                    auditDeleted, passwordResetsDeleted, refreshTokensDeleted, consentsDeleted, skillRunsDeleted);
+            log.info("GDPR retention cleanup: passwordResets={} refreshTokens={} consents={} skillRuns={}",
+                    passwordResetsDeleted, refreshTokensDeleted, consentsDeleted, skillRunsDeleted);
         } catch (Exception e) {
             log.warn("GDPR retention cleanup failed: {}", e.getMessage());
             meterRegistry.counter("cron.job.failed", "job", "runGdprRetentionCleanup").increment();

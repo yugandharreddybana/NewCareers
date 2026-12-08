@@ -51,7 +51,7 @@ export function SkillResultModal({
       <button
         type="button"
         className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
-        aria-label="Close"
+        aria-label="Dismiss result dialog"
         onClick={onClose}
       />
       <div className="relative z-[10001] flex max-h-[min(92vh,900px)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl">

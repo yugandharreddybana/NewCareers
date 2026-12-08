@@ -193,23 +193,6 @@ const defaultHandlers = [
 
 	http.get(`${API_ROOT}/experiments/variants`, () => HttpResponse.json({})),
 
-	http.get(`${API_ROOT}/notifications`, ({ request }) => {
-		const url = new URL(request.url);
-		const page = Number(url.searchParams.get('page') ?? 0);
-		const size = Number(url.searchParams.get('size') ?? 20);
-		return HttpResponse.json({
-			content: [],
-			totalElements: 0,
-			number: page,
-			size,
-			totalPages: 0,
-		});
-	}),
-	http.get(`${API_ROOT}/notifications/unread-count`, () => HttpResponse.json({ unread: 0 })),
-	http.patch(`${API_ROOT}/notifications/:id/read`, () => new HttpResponse(null, { status: 204 })),
-	http.patch(`${API_ROOT}/notifications/mark-all-read`, () => new HttpResponse(null, { status: 204 })),
-	http.delete(`${API_ROOT}/notifications`, () => new HttpResponse(null, { status: 204 })),
-
 	http.get(`${API_ROOT}/workspaces`, () => HttpResponse.json(clone(fixtures.MOCK_WORKSPACES))),
 	http.post(`${API_ROOT}/workspaces`, async ({ request }) => {
 		const body = await request.json().catch(() => ({}));

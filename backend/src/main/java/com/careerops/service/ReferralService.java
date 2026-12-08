@@ -26,7 +26,7 @@ import java.util.*;
  * - createReferral → creates DB row + fires invite email
  * - validateToken → returns referrer name for the signup page
  * - onRefereeSignup → called by AuthService on new user creation;
- * marks signed_up → rewarded + fires success email + notification
+ * marks signed_up → rewarded + fires success email
  * - getMyReferrals → paginated list for the dashboard table
  * - getMyStats → aggregate counts for the dashboard header
  */
@@ -35,19 +35,12 @@ public class ReferralService {
 
     private static final Logger log = LoggerFactory.getLogger(ReferralService.class);
 
-    /**
-     * In-app notification type - mirrors Notification.TYPE_REFERRAL (added in
-     * Section 9).
-     */
-    private static final String NOTIF_TYPE_REFERRAL = "REFERRAL";
-
     @PersistenceContext
     private EntityManager em;
 
     private final ReferralRepository referrals;
     private final UserRepository userRepository;
     private final ResendEmailService emailService;
-    private final NotificationService notificationService;
 
     @Value("${app.base.url:https://careersops.app}")
     private String appBaseUrl;
@@ -55,12 +48,10 @@ public class ReferralService {
     public ReferralService(
             ReferralRepository referrals,
             UserRepository userRepository,
-            ResendEmailService emailService,
-            NotificationService notificationService) {
+            ResendEmailService emailService) {
         this.referrals = referrals;
         this.userRepository = userRepository;
         this.emailService = emailService;
-        this.notificationService = notificationService;
     }
 
     // ── Create a referral + send invite email ─────────────────────────────────
@@ -170,17 +161,6 @@ public class ReferralService {
             emailService.sendReferralSuccessEmail(r.getReferrerId(), refereeName);
         } catch (Exception e) {
             log.warn("sendReferralSuccessEmail non-fatal: {}", e.getMessage());
-        }
-
-        try {
-            notificationService.create(
-                    r.getReferrerId(),
-                    NOTIF_TYPE_REFERRAL,
-                    "\uD83C\uDF89 " + refereeName + " joined CareerOps!",
-                    refereeName + " signed up using your referral link. You\'ve earned a reward!",
-                    Map.of("referralId", r.getId().toString(), "refereeName", refereeName));
-        } catch (Exception e) {
-            log.warn("Referral notification non-fatal: {}", e.getMessage());
         }
     }
 

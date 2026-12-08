@@ -175,12 +175,12 @@ A blank key means the unified run uses the existing board sources.
 | Topic | Detail |
 |-------|--------|
 | Consent API | `GET/POST /api/v1/consents` — requires login; records append-only rows in `user_consents` |
-| Data export | `GET /api/v1/account/export` — downloadable `my-data.json`; logs `DATA_EXPORT_REQUESTED` |
+| Data export | `GET /api/v1/account/export` — downloadable `my-data.json` |
 | Account delete | `DELETE /api/v1/account` — immediate anonymization; password re-auth |
 | Cookie banner | Shown until analytics choice is stored in `localStorage`; gates Sentry init |
 | Sentry | Set `VITE_SENTRY_DSN` only when testing monitoring; init runs after **ANALYTICS** consent |
 | AI processing | Blocked server-side without `AI_PROCESSING` consent — enable in Account → Privacy & data |
-| Retention cron | Daily **03:00** Dublin — `GDPR_RETENTION_CLEANUP` purges audit logs (12mo), password resets (30d), expired refresh tokens, and consents for users deleted 30d+ ago; fetch logs prune at **03:15** |
+| Retention cron | Daily **03:00** Dublin — `GDPR_RETENTION_CLEANUP` purges password resets (30d), expired refresh tokens, and consents for users deleted 30d+ ago; fetch logs prune at **03:15** |
 | Encryption at rest | Supabase: **Encrypt at Rest** on by default. Flyway enables `pgcrypto`. App-layer: per-user DEKs wrapped by `APP_MASTER_KEK`; legacy `APP_ENCRYPTION_KEY` decrypts old rows until re-written. Self-hosted Postgres: use TDE or encrypted volumes (e.g. AWS EBS). Full detail: [`docs/GDPR.md`](GDPR.md) — Encryption at rest. |
 | Internal reference | [`docs/GDPR.md`](GDPR.md) |
 

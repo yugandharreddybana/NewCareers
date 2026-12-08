@@ -23,18 +23,15 @@ public class ApplicationAutomationService {
     private final ApplicationRunStepRepository stepRepo;
     private final AnswerBankRepository answerBankRepo;
     private final com.careerops.repository.FeatureFlagRepository flagRepo; // 3.053
-    private final AuditLogService audit;
 
     public ApplicationAutomationService(ApplicationRunRepository runRepo,
                                         ApplicationRunStepRepository stepRepo,
                                         AnswerBankRepository answerBankRepo,
-                                        com.careerops.repository.FeatureFlagRepository flagRepo,
-                                        AuditLogService audit) {
+                                        com.careerops.repository.FeatureFlagRepository flagRepo) {
         this.runRepo        = runRepo;
         this.stepRepo       = stepRepo;
         this.answerBankRepo = answerBankRepo;
         this.flagRepo       = flagRepo;
-        this.audit          = audit;
     }
 
     // ── Answer bank ──────────────────────────────────────────────────────────
@@ -105,11 +102,6 @@ public class ApplicationAutomationService {
                 .resumeVersionId(req != null ? req.resumeVersionId() : null)
                 .build();
             run = runRepo.save(run);
-
-            audit.log(userId, "AUTO_APPLY_START", java.util.Map.of(
-                "userJobId", userJobId.toString(),
-                "runId", run.getId().toString()
-            ));
 
             List<Object[]> stepDefs = List.of(
                 new Object[]{ 1, "prefill",         "(SIMULATED) Pre-fill contact and personal details" },

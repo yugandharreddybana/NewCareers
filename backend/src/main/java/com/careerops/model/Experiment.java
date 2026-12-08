@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@EntityListeners(AuditEntityListener.class)
 @Table(name = "experiments", schema = "careerops")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Experiment {

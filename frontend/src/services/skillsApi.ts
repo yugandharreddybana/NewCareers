@@ -1,7 +1,9 @@
 /**
  * skillsApi.ts - single source of truth for the AI-skills HTTP layer.
  */
+import { AxiosError } from 'axios';
 import { api, ensureFreshSession } from './api';
+import { getUserFacingErrorMessage, isTechnicalOrProviderDiagnostic } from '@/lib/userFacingError';
 import type {
   RunAllSkillsBatchStatus,
   SkillRunResponse,
@@ -323,37 +325,70 @@ function asPdfBlob(data: unknown): Blob {
 
 async function pdfDownloadErrorMessage(err: unknown): Promise<string> {
   const ax = err as { response?: { status?: number; data?: unknown } };
+  const status = ax.response?.status;
   const data = ax.response?.data;
   if (data instanceof Blob) {
     try {
       const text = await readBlobText(data);
-      const json = JSON.parse(text) as { error?: string; message?: string };
-      if (json.error || json.message) {
-        return json.error ?? json.message ?? 'Could not generate the PDF.';
+      const json = JSON.parse(text) as Record<string, unknown>;
+      const raw =
+        typeof json.error === 'string'
+          ? json.error
+          : typeof json.message === 'string'
+            ? json.message
+            : '';
+      if (status === 402 || json.error === 'PLAN_LIMIT_EXCEEDED') {
+        const synth = new AxiosError('Request failed', undefined, undefined, undefined, {
+          status: status ?? 402,
+          data: json,
+          statusText: '',
+          headers: {},
+          config: {} as never,
+        });
+        return getUserFacingErrorMessage(
+          synth,
+          'You have reached your plan limit for this feature. Upgrade your plan to continue.',
+        );
+      }
+      if (raw.trim() && !isTechnicalOrProviderDiagnostic(raw)) {
+        const synth = new AxiosError('Request failed', undefined, undefined, undefined, {
+          status: status ?? 400,
+          data: json,
+          statusText: '',
+          headers: {},
+          config: {} as never,
+        });
+        const safe = getUserFacingErrorMessage(synth, '');
+        if (safe && (status == null || status < 500 || !safe.startsWith('Server error ('))) {
+          return safe;
+        }
       }
     } catch {
       /* not JSON */
     }
   }
-  if (ax.response?.status === 400) {
-    return 'PDF request was rejected - refresh the page, restart the Java backend if you recently updated, then try again.';
+  if (status === 400) {
+    return 'Could not process that PDF request. Refresh the page and try again.';
   }
-  if (ax.response?.status === 404) {
-    return 'PDF download is not available - restart the Java backend, then try again.';
+  if (status === 401) {
+    return 'Your session may have expired. Please sign in again to download this file.';
   }
-  if (ax.response?.status === 500) {
-    return 'Could not generate the PDF - restart the Java backend and try again.';
+  if (status === 402) {
+    return 'You have reached your plan limit for this feature. Upgrade your plan to continue.';
   }
-  if (ax.response?.status === 401) {
-    return 'Sign in again to download your evaluation PDF.';
+  if (status === 403) {
+    return 'You do not have permission to download this file. Please sign in again if this persists.';
   }
-  if (ax.response?.status === 403) {
-    return 'Download was blocked by auth/session checks. Please retry once; if it persists, sign in again.';
+  if (status === 404) {
+    return 'This download is not available right now. Generate the skill output first and try again.';
   }
-  if (ax.response?.status === 502) {
-    return 'Backend unavailable - ensure the Java backend is running.';
+  if (status === 500) {
+    return 'Could not generate the file right now. Please try again shortly.';
   }
-  return 'Could not generate the PDF. Try again.';
+  if (status === 502 || status === 503) {
+    return 'Service temporarily unavailable. Please try again shortly.';
+  }
+  return 'Could not generate the PDF. Please try again.';
 }
 
 function filenameFromDisposition(header: unknown, fallback: string): string {

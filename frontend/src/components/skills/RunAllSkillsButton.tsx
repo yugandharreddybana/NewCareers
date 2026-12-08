@@ -60,10 +60,18 @@ export function RunAllSkillsButton({ userJobId, expectedTotal = 0, onComplete }:
 
       if (nextBatch.status === 'completed') {
         clearPollTimer();
+        const summary = toLegacyRunAllResponse(nextBatch);
+        if (nextBatch.total > 0 && summary.succeeded === 0 && summary.pendingAnswers === 0) {
+          setStatus('error');
+          setError('Run All failed to complete any skills. Please try again.');
+          return;
+        }
         setStatus('done');
-        void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
-        void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
-        onComplete?.(toLegacyRunAllResponse(nextBatch));
+        if (summary.succeeded > 0) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
+          void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
+        }
+        onComplete?.(summary);
         return;
       }
 
@@ -94,10 +102,18 @@ export function RunAllSkillsButton({ userJobId, expectedTotal = 0, onComplete }:
       setBatch(nextBatch);
 
       if (nextBatch.status === 'completed') {
+        const summary = toLegacyRunAllResponse(nextBatch);
+        if (nextBatch.total > 0 && summary.succeeded === 0 && summary.pendingAnswers === 0) {
+          setStatus('error');
+          setError('Run All failed to complete any skills. Please try again.');
+          return;
+        }
         setStatus('done');
-        void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
-        void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
-        onComplete?.(toLegacyRunAllResponse(nextBatch));
+        if (summary.succeeded > 0) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.usage.limits() });
+          void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
+        }
+        onComplete?.(summary);
         return;
       }
 
@@ -152,7 +168,7 @@ export function RunAllSkillsButton({ userJobId, expectedTotal = 0, onComplete }:
 
       {/* Progress indicator */}
       {(status === 'running' || status === 'starting') && (
-        <span className="text-sm text-on-surface-variant dark:text-on-surface-variant animate-pulse">
+        <span className="text-sm text-on-surface-variant dark:text-on-surface-variant">
           {status === 'starting'
             ? 'Preparing your skill batch...'
             : `Running skills in the background... ${processedCount}/${totalCount} finished`}

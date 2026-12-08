@@ -10,37 +10,80 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Maps legacy onboarding CV parse into profile ImportedProfile (regex/AI fallback). */
 @Component
 public class ImportedProfileAdapter {
 
+    private static final Pattern PHONE_SPLIT = Pattern.compile("^(\\+\\d{1,3})[\\s.-]*(.+)$");
+
+    private final CvSkillExtractionService skillExtraction;
+
+    public ImportedProfileAdapter(CvSkillExtractionService skillExtraction) {
+        this.skillExtraction = skillExtraction;
+    }
+
     public ImportedProfile fromOnboarding(OnboardingCvParseResponse parsed, String resumeText) {
+        String text = resumeText != null ? resumeText : "";
+        List<CvMarkdownSections.Section> sections = CvMarkdownSections.parse(text);
+        String headerBody = sectionBody(sections, "Header");
+        String summaryBody = sectionBody(sections, "Professional summary");
+        String certsBody = sectionBody(sections, "Certifications");
+        String skillsBody = sectionBody(sections, "Skills");
+
+        CvHeaderParser.HeaderData header = CvHeaderParser.parse(
+                headerBody.isBlank() ? text.substring(0, Math.min(800, text.length())) : headerBody,
+                null,
+                null);
+
         Basics basics = new Basics();
-        if (parsed.headline() != null) {
-            if (parsed.headline().length() > 120) {
-                basics.setSummary(parsed.headline());
-            } else {
-                basics.setHeadline(parsed.headline());
-            }
+        if (header.displayName() != null && !header.displayName().isBlank()) {
+            basics.setName(header.displayName().trim());
         }
-        if (parsed.linkedInUrl() != null) basics.setLinkedin(parsed.linkedInUrl());
-        if (parsed.githubUrl() != null) basics.setGithub(parsed.githubUrl());
-        if (parsed.websiteUrl() != null) basics.setWebsite(parsed.websiteUrl());
+        String headline = sanitizeHeadline(parsed.headline(), summaryBody);
+        String summary = !summaryBody.isBlank() ? summaryBody.trim() : "";
+        if (summary.isBlank() && parsed.headline() != null && parsed.headline().length() > 120) {
+            summary = parsed.headline().trim();
+        }
+        basics.setHeadline(headline);
+        basics.setSummary(summary);
+        if (header.email() != null) basics.setEmail(header.email());
+        applyPhone(basics, header.phone());
+        applyLocation(basics, header.location());
+        basics.setLinkedin(nz(first(parsed.linkedInUrl(), header.linkedInUrl())));
+        basics.setGithub(nz(first(parsed.githubUrl(), header.githubUrl())));
+        basics.setWebsite(nz(first(parsed.websiteUrl(), header.portfolioUrl())));
+        basics.setLinkedin(CvResumeTextNormalizer.normalizeUrl(basics.getLinkedin()));
+        basics.setGithub(CvResumeTextNormalizer.normalizeUrl(basics.getGithub()));
+        basics.setWebsite(CvResumeTextNormalizer.normalizeUrl(basics.getWebsite()));
 
         List<ImportedSkill> skills = new ArrayList<>();
-        if (parsed.extractedTechStack() != null) {
-            for (String s : parsed.extractedTechStack()) {
-                if (s != null && !s.isBlank()) skills.add(new ImportedSkill(s.trim(), true));
+        List<String> fromParse = parsed.extractedTechStack() != null ? parsed.extractedTechStack() : List.of();
+        List<String> fromSection = skillExtraction.extractFromSkillsSection(text);
+        for (String s : mergeSkills(fromParse, fromSection)) {
+            skills.add(new ImportedSkill(s, true));
+        }
+        if (skills.isEmpty() && !skillsBody.isBlank()) {
+            for (String s : skillExtraction.extractFromSkillsSection("## Skills\n" + skillsBody)) {
+                skills.add(new ImportedSkill(s, true));
             }
         }
 
         List<ImportedExperience> experience = new ArrayList<>();
         if (parsed.workExperience() != null) {
             for (OnboardingCvParseWorkEntry w : parsed.workExperience()) {
+                if (w == null) continue;
+                String role = nz(w.jobTitle());
+                String company = nz(w.companyName());
+                if (looksLikeBullet(role) || looksLikeBullet(company)) {
+                    continue;
+                }
                 experience.add(new ImportedExperience(
-                        nz(w.jobTitle()),
-                        nz(w.companyName()),
+                        role,
+                        company,
                         nz(w.location()),
                         "",
                         false,
@@ -61,7 +104,7 @@ public class ImportedProfileAdapter {
             for (OnboardingCvParseProjectEntry p : parsed.projects()) {
                 projects.add(new ImportedProject(
                         nz(p.title()),
-                        nz(p.url()),
+                        CvResumeTextNormalizer.normalizeUrl(nz(p.url())),
                         nz(p.description()),
                         p.techTags() != null ? p.techTags() : List.of(),
                         null, null, null, null, false, List.of()
@@ -75,7 +118,7 @@ public class ImportedProfileAdapter {
                 education.add(new ImportedEducation(
                         nz(e.degree()),
                         nz(e.schoolName()),
-                        nz(e.fieldOfStudy()),
+                        joinNotes(e.fieldOfStudy(), e.location()),
                         yearOf(e.startYear()),
                         null,
                         yearOf(first(e.endYear(), e.graduationYear())),
@@ -86,7 +129,11 @@ public class ImportedProfileAdapter {
             }
         }
 
-        List<ImportedCertification> certifications = List.of();
+        List<ImportedCertification> certifications = new ArrayList<>();
+        for (CertificationsSectionParser.ParsedCertification c : CertificationsSectionParser.parseNamedEntries(certsBody)) {
+            certifications.add(new ImportedCertification(
+                    c.name(), c.issuer(), null, null, null, null, "", "", List.of()));
+        }
 
         List<String> leftOut = parsed.parseWarnings() != null ? parsed.parseWarnings() : List.of();
         return new ImportedProfile(
@@ -104,6 +151,109 @@ public class ImportedProfileAdapter {
         );
     }
 
+    static String sanitizeHeadline(String rawHeadline, String summaryBody) {
+        String headline = rawHeadline != null ? rawHeadline.trim() : "";
+        if (headline.isBlank()) {
+            return inferShortHeadline(summaryBody);
+        }
+        // Never keep a mid-sentence wrap fragment as the headline.
+        if (Character.isLowerCase(headline.charAt(0))
+                || headline.matches("(?i)^(that|and|with|to|for|of|in|on|as|or|the)\\b.*")
+                || (headline.length() > 120 && summaryBody != null && summaryBody.contains(headline))) {
+            return inferShortHeadline(summaryBody);
+        }
+        if (headline.length() > 120) {
+            return inferShortHeadline(summaryBody.isBlank() ? headline : summaryBody);
+        }
+        return headline;
+    }
+
+    private static String inferShortHeadline(String summaryBody) {
+        if (summaryBody == null || summaryBody.isBlank()) {
+            return "Full Stack Software Engineer";
+        }
+        for (String raw : summaryBody.split("\\r?\\n")) {
+            String line = raw.strip();
+            if (line.isBlank() || line.length() > 90) continue;
+            if (Character.isLowerCase(line.charAt(0))) continue;
+            if (line.matches("(?i).*(email|phone|linkedin|github|@).*")) continue;
+            if (line.matches("(?i)^(that|and|with|to|for|of|in|on|as|or|the)\\b.*")) continue;
+            // Prefer a role-like opening clause.
+            if (line.matches("(?i).*(engineer|developer|designer|manager|architect|analyst).*")) {
+                String clipped = line.replaceAll("(?i)\\s+with\\b.*", "").trim();
+                if (clipped.length() >= 8 && clipped.length() <= 90) {
+                    return clipped;
+                }
+            }
+        }
+        return "Full Stack Software Engineer";
+    }
+
+    private static void applyPhone(Basics basics, String phone) {
+        if (phone == null || phone.isBlank()) return;
+        String cleaned = phone.trim();
+        Matcher m = PHONE_SPLIT.matcher(cleaned);
+        if (m.matches()) {
+            basics.setPhoneCountryCode(m.group(1));
+            basics.setPhoneNumber(m.group(2).replaceAll("[\\s.-]", "").trim());
+        } else {
+            basics.setPhoneNumber(cleaned.replaceAll("[\\s.-]", ""));
+        }
+    }
+
+    private static void applyLocation(Basics basics, String location) {
+        if (location == null || location.isBlank()) return;
+        String[] parts = location.split(",", 2);
+        if (parts.length == 2) {
+            basics.setCity(parts[0].trim());
+            basics.setCountry(parts[1].trim());
+        } else {
+            basics.setCity(location.trim());
+        }
+    }
+
+    private static List<String> mergeSkills(List<String> primary, List<String> secondary) {
+        LinkedCaseSet out = new LinkedCaseSet();
+        if (primary != null) primary.forEach(out::add);
+        if (secondary != null) secondary.forEach(out::add);
+        return out.values;
+    }
+
+    private static final class LinkedCaseSet {
+        private final List<String> values = new ArrayList<>();
+        private final java.util.HashSet<String> keys = new java.util.HashSet<>();
+        void add(String s) {
+            if (s == null || s.isBlank()) return;
+            String key = s.trim().toLowerCase(Locale.ROOT);
+            if (keys.add(key)) values.add(s.trim());
+        }
+    }
+
+    private static boolean looksLikeBullet(String value) {
+        if (value == null || value.isBlank()) return false;
+        String v = value.trim();
+        return v.length() > 90
+                || v.startsWith("•")
+                || v.toLowerCase(Locale.ROOT).startsWith("key achievement")
+                || (v.split("\\s+").length >= 12 && v.contains(" "));
+    }
+
+    private static String sectionBody(List<CvMarkdownSections.Section> sections, String name) {
+        for (CvMarkdownSections.Section s : sections) {
+            if (name.equalsIgnoreCase(s.name())) {
+                return s.body() != null ? s.body().trim() : "";
+            }
+        }
+        return "";
+    }
+
+    private static String joinNotes(String field, String location) {
+        List<String> parts = new ArrayList<>();
+        if (field != null && !field.isBlank()) parts.add(field.trim());
+        if (location != null && !location.isBlank()) parts.add(location.trim());
+        return String.join(". ", parts);
+    }
+
     private static String nz(String v) { return v == null ? "" : v; }
 
     private static String first(String a, String b) {
@@ -113,9 +263,9 @@ public class ImportedProfileAdapter {
 
     private static Integer yearOf(String date) {
         if (date == null || date.isBlank()) return null;
-        String digits = date.trim().replaceAll("[^0-9].*", "");
-        if (digits.length() >= 4) {
-            try { return Integer.parseInt(digits.substring(0, 4)); } catch (NumberFormatException ignored) {}
+        Matcher m = Pattern.compile("(19|20)\\d{2}").matcher(date);
+        if (m.find()) {
+            try { return Integer.parseInt(m.group()); } catch (NumberFormatException ignored) {}
         }
         return null;
     }

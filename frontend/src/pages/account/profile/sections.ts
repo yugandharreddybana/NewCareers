@@ -14,6 +14,13 @@ export const SECTIONS = [
     hint: 'Your title and a few lines about you: what you do, what you are good at, and what you are looking for.',
   },
   {
+    id: 'skills',
+    optional: false,
+    label: 'Skills',
+    title: 'Skills',
+    hint: 'Type one and press Enter. Attach them to roles under Experience.',
+  },
+  {
     id: 'experience',
     optional: false,
     label: 'Experience',
@@ -63,25 +70,11 @@ export const SECTIONS = [
     hint: 'People who will vouch for you. They stay private unless you include them.',
   },
   {
-    id: 'skills',
-    optional: false,
-    label: 'Skills',
-    title: 'Skills',
-    hint: 'Type one and press Enter. Attach them to roles under Experience.',
-  },
-  {
     id: 'languages',
     optional: true,
     label: 'Languages',
     title: 'Languages',
     hint: 'The languages you speak, and how well.',
-  },
-  {
-    id: 'facts',
-    optional: true,
-    label: 'Facts about me',
-    title: 'Facts about me',
-    hint: 'What the AI should know about you that the rest of your profile does not say. Never copied onto a resume as a list.',
   },
   {
     id: 'target',

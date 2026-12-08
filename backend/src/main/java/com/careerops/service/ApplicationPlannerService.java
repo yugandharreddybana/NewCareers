@@ -8,12 +8,10 @@ import com.careerops.exception.ApiException;
 import com.careerops.model.ApplicationTask;
 import com.careerops.model.DeadlineEvent;
 import com.careerops.model.Job;
-import com.careerops.model.Notification;
 import com.careerops.model.UserJob;
 import com.careerops.repository.ApplicationTaskRepository;
 import com.careerops.repository.DeadlineEventRepository;
 import com.careerops.repository.JobRepository;
-import com.careerops.repository.NotificationRepository;
 import com.careerops.repository.UserJobRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,12 +31,9 @@ import java.util.stream.Collectors;
  *
  * Batch 3 update:
  * - generatePlanAsync() runs the heavy Gemini call in a background thread (@Async).
- *    The controller returns 202 Accepted immediately; the client polls or receives
- *    a WebSocket/SSE notification when the plan is ready.
+ *    The controller returns 202 Accepted immediately; the client polls for completion.
  * - generatePlan() is kept as a synchronous convenience for internal callers
  *    (cron jobs, tests, etc.).
- * - On completion, a PLANNER_READY notification is pushed to NotificationRepository
- *    (picked up by the SSE notification stream).
  *
  * B2-G3 / B3 controller wiring fix:
  * - Added DTO-based overloads consumed by ApplicationPlannerController.
@@ -53,7 +48,6 @@ public class ApplicationPlannerService {
     private final JobRepository jobRepo;
     private final ApplicationTaskRepository taskRepo;
     private final DeadlineEventRepository deadlineRepo;
-    private final NotificationRepository notificationRepo;
     private final GeminiService geminiService;
     private final AiProviderMetricsService aiMetrics;
 
@@ -97,17 +91,11 @@ public class ApplicationPlannerService {
             PlanResponse response = toPlanResponse(request.getUserJobId(), tasks);
             asyncResultCache.put(jobId, response);
             asyncStatusCache.put(jobId, JobStatus.COMPLETED);
-            pushNotification(userId, request.getUserJobId(), "PLANNER_READY",
-                    "Your application plan is ready!",
-                    "AI has generated " + tasks.size() + " action items for your application.");
             log.info("[PlannerAsync] Complete jobId={} - {} tasks", jobId, tasks.size());
             return CompletableFuture.completedFuture(response);
         } catch (Exception e) {
             asyncStatusCache.put(jobId, JobStatus.FAILED);
             log.error("[PlannerAsync] Failed jobId={}: {}", jobId, e.getMessage());
-            pushNotification(userId, request.getUserJobId(), "PLANNER_FAILED",
-                    "Application plan could not be generated",
-                    "Please try again. Error: " + e.getMessage());
             return CompletableFuture.failedFuture(e);
         }
     }
@@ -144,16 +132,10 @@ public class ApplicationPlannerService {
                 userJobId, userId);
         try {
             List<ApplicationTask> tasks = generatePlan(userJobId, userId);
-            pushNotification(userId, userJobId, "PLANNER_READY",
-                    "Your application plan is ready!",
-                    "AI has generated " + tasks.size() + " action items for your application.");
             log.info("[PlannerAsync] Complete for userJobId={} - {} tasks", userJobId, tasks.size());
             return CompletableFuture.completedFuture(tasks);
         } catch (Exception e) {
             log.error("[PlannerAsync] Failed for userJobId={}: {}", userJobId, e.getMessage());
-            pushNotification(userId, userJobId, "PLANNER_FAILED",
-                    "Application plan could not be generated",
-                    "Please try again. Error: " + e.getMessage());
             return CompletableFuture.failedFuture(e);
         }
     }
@@ -302,24 +284,6 @@ public class ApplicationPlannerService {
         return deadlineRepo.save(event);
     }
 
-    /** Task 30 - Create overdue notification for a task */
-    public void notifyOverdue(ApplicationTask task) {
-        Notification n = new Notification();
-        n.setId(UUID.randomUUID());
-        n.setUserId(task.getUserId());
-        n.setType(Notification.TYPE_OVERDUE_TASK);
-        n.setTitle("Overdue task!");
-        n.setBody("\"" + task.getTitle() + "\" is overdue. Take action now.");
-        n.setRead(false);
-        n.setCreatedAt(Instant.now());
-        n.setEntityType("application_task");
-        n.setEntityId(task.getId());
-        notificationRepo.save(n);
-
-        task.setReminderSent(true);
-        taskRepo.save(task);
-    }
-
     // ════════════════════════════════════════════════════════════════════════
     // DTO mapping helpers
     // ════════════════════════════════════════════════════════════════════════
@@ -372,28 +336,6 @@ public class ApplicationPlannerService {
                 .notes(e.getNotes())
                 .createdAt(e.getCreatedAt())
                 .build();
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    // Notification helper
-    // ════════════════════════════════════════════════════════════════════════
-
-    private void pushNotification(UUID userId, UUID userJobId, String type, String title, String body) {
-        try {
-            Notification n = new Notification();
-            n.setId(UUID.randomUUID());
-            n.setUserId(userId);
-            n.setType(type);
-            n.setTitle(title);
-            n.setBody(body);
-            n.setRead(false);
-            n.setCreatedAt(Instant.now());
-            n.setEntityType("user_job");
-            n.setEntityId(userJobId);
-            notificationRepo.save(n);
-        } catch (Exception e) {
-            log.warn("[Planner] Could not push notification type={}: {}", type, e.getMessage());
-        }
     }
 
     // ════════════════════════════════════════════════════════════════════════

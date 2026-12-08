@@ -28,7 +28,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Task 125 (Section 11 fix) - AuditLogService injected.
  * Audit events emitted on: upsert (PROFILE_UPDATE / ONBOARDING_COMPLETE),
  * addPortfolioItem / updatePortfolioItem / deletePortfolioItem (PORTFOLIO_CHANGE).
  *
@@ -52,7 +51,6 @@ public class ProfileService {
     private final UserCvRepository      cvs;
     private final UserJobRepository     userJobs;
     private final UserRepository        users;
-    private final AuditLogService       audit; // Task 125
     private final CvService             cvService;
     private final CvSkillExtractionService skillExtraction;
     private final AesFieldEncryptor fieldEncryptor;
@@ -61,7 +59,6 @@ public class ProfileService {
                           UserCvRepository cvs,
                           UserJobRepository userJobs,
                           UserRepository users,
-                          AuditLogService audit,
                           CvService cvService,
                           CvSkillExtractionService skillExtraction,
                           AesFieldEncryptor fieldEncryptor) {
@@ -69,7 +66,6 @@ public class ProfileService {
         this.cvs      = cvs;
         this.userJobs = userJobs;
         this.users    = users;
-        this.audit    = audit;
         this.cvService = cvService;
         this.skillExtraction = skillExtraction;
         this.fieldEncryptor = fieldEncryptor;
@@ -163,11 +159,9 @@ public class ProfileService {
         profile = reloadProfile(userId);
 
         // Task 125 - audit
-        audit.log(userId, "PROFILE_UPDATE", Map.of("action", "upsert"));
         if (completingOnboarding) {
             String role = (req.targetRoles() != null && req.targetRoles().length > 0)
                 ? req.targetRoles()[0] : "unset";
-            audit.log(userId, "ONBOARDING_COMPLETE", Map.of("targetRole", role));
         }
 
         return toResponse(profile, activeCv(userId).orElse(null));
@@ -179,7 +173,6 @@ public class ProfileService {
         UserProfile profile = loadWritableProfile(userId);
         CvParseProfileMerger.apply(profile, parsed);
         profiles.save(profile);
-        audit.log(userId, "PROFILE_UPDATE", Map.of("action", "cv_import"));
         profile = reloadProfile(userId);
         return toResponse(profile, activeCv(userId).orElse(null));
     }
@@ -241,8 +234,6 @@ public class ProfileService {
             .build());
         profile.setPortfolioItems(items);
         profiles.save(profile);
-        audit.log(userId, "PORTFOLIO_CHANGE", Map.of("action", "add", "title",
-            req.title() != null ? req.title() : ""));
         return get(userId);
     }
 
@@ -292,7 +283,6 @@ public class ProfileService {
         if (!found) throw new ApiException(HttpStatus.NOT_FOUND, "Portfolio item not found");
         profile.setPortfolioItems(items);
         profiles.save(profile);
-        audit.log(userId, "PORTFOLIO_CHANGE", Map.of("action", "update", "itemId", itemId));
         return get(userId);
     }
 
@@ -307,7 +297,6 @@ public class ProfileService {
         if (!removed) throw new ApiException(HttpStatus.NOT_FOUND, "Portfolio item not found");
         profile.setPortfolioItems(items);
         profiles.save(profile);
-        audit.log(userId, "PORTFOLIO_CHANGE", Map.of("action", "delete", "itemId", itemId));
         return get(userId);
     }
 

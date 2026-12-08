@@ -18,7 +18,7 @@ export default function DevModeBanner() {
     <div
       role="status"
       aria-label="Developer mode active"
-      className="fixed bottom-0 left-0 right-0 z-[9999] bg-amber-500 text-white text-xs font-medium text-center py-1.5 flex items-center justify-center gap-2 select-none"
+      className="dev-mode-banner fixed bottom-0 left-0 right-0 z-[9999] bg-amber-500 text-white text-xs font-medium text-center py-1.5 flex items-center justify-center gap-2 select-none print:hidden"
     >
       <span>{label}</span>
       <span className="opacity-50">·</span>

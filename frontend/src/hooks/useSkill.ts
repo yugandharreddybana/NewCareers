@@ -4,7 +4,7 @@ import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 
 import { skillsApi } from '../services/skillsApi';
-import { getUserFacingErrorMessage } from '@/lib/userFacingError';
+import { getUserFacingErrorMessage, isTechnicalOrProviderDiagnostic } from '@/lib/userFacingError';
 import { sanitizeDashesDeep } from '@/lib/dashSanitize';
 import { queryClient } from '@/lib/queryClient';
 import { queryKeys } from '@/lib/queryKeys';
@@ -32,12 +32,9 @@ const AUTO_RUN_SKILLS = new Set<SkillName>([
   'scan',
 ]);
 
-const TECHNICAL_SKILL_ERROR_RE =
-  /exception|stack|nullpointer|\bat\s+[\w.$]+\(|timeout of \d+ms|com\.careerops|org\.springframework|java\./i;
-
 function sanitizeSkillBackendError(message?: string): string {
   const trimmed = message?.trim();
-  if (!trimmed || TECHNICAL_SKILL_ERROR_RE.test(trimmed)) {
+  if (!trimmed || isTechnicalOrProviderDiagnostic(trimmed)) {
     if (import.meta.env.DEV && trimmed) {
       console.error('[dev] skill backend error:', trimmed);
     }

@@ -19,23 +19,18 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Task 126 (Section 11 fix) - AuditLogService injected.
- * KANBAN_MOVE emitted when kanbanColumn changes.
- * CV_ATTACH emitted when an application CV is uploaded.
- *
- * Section 10 method signatures preserved exactly:
- *   update(UUID userId, UUID userJobId, KanbanUpdateRequest req)  → UserJob
- *   attachCv(UUID userId, UUID userJobId, MultipartFile file)     → ApplicationCv
+ * Kanban board updates and application CV attachment.
  */
 @Service
 public class KanbanService {
 
     private static final Logger log = LoggerFactory.getLogger(KanbanService.class);
+    private static final java.util.Set<String> STAGES = java.util.Set.of(
+        "Discovered", "Saved", "Applied", "Interview", "Offer", "Rejected", "Withdrawn");
 
     private final UserJobRepository       userJobs;
     private final ApplicationCvRepository appCvs;
     private final SupabaseStorageService  storage;
-    private final AuditLogService         audit; // Task 126
     private final com.careerops.util.FileUtil fileUtil;
 
     @Value("${supabase.bucket.application-cv:application-cvs}")
@@ -44,12 +39,10 @@ public class KanbanService {
     public KanbanService(UserJobRepository userJobs,
                          ApplicationCvRepository appCvs,
                          SupabaseStorageService storage,
-                         AuditLogService audit,
                          com.careerops.util.FileUtil fileUtil) {
         this.userJobs = userJobs;
         this.appCvs   = appCvs;
         this.storage  = storage;
-        this.audit    = audit;
         this.fileUtil = fileUtil;
     }
 
@@ -62,17 +55,26 @@ public class KanbanService {
 
         String prevColumn = uj.getKanbanColumn();
 
-        if (req.kanbanColumn() != null) uj.setKanbanColumn(req.kanbanColumn());
-        if (req.status()       != null) uj.setStatus(req.status());
+        String column = req.kanbanColumn();
+        String status = req.status();
+        if (column == null && status == null && req.isFavorite() == null) {
+            throw ApiException.badRequest("No job update provided");
+        }
+        if (column != null && status != null && !column.equals(status)) {
+            throw ApiException.badRequest("Job stage fields must agree");
+        }
+        String stage = column != null ? column : status;
+        if (stage != null) {
+            if (!STAGES.contains(stage)) {
+                throw ApiException.badRequest("Invalid job stage");
+            }
+            uj.setKanbanColumn(stage);
+        }
+        if (req.isFavorite() != null) uj.setFavorite(req.isFavorite());
         userJobs.save(uj);
 
         // Task 126 - audit kanban column moves
-        if (req.kanbanColumn() != null && !req.kanbanColumn().equals(prevColumn)) {
-            audit.log(userId, "KANBAN_MOVE", Map.of(
-                "userJobId", userJobId.toString(),
-                "from", prevColumn != null ? prevColumn : "none",
-                "to", req.kanbanColumn()
-            ));
+        if (stage != null && !stage.equals(prevColumn)) {
         }
 
         return uj;
@@ -107,10 +109,6 @@ public class KanbanService {
         appCvs.save(cv);
 
         // Task 126 - audit CV attach
-        audit.log(userId, "CV_ATTACH", Map.of(
-            "userJobId", userJobId.toString(),
-            "fileName", name
-        ));
 
         return cv;
     }

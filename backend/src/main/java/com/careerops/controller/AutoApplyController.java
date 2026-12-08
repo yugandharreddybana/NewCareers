@@ -17,8 +17,8 @@ import java.util.UUID;
  * - Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token, X-Internal-Secret, X-Internal-User-Id
  * - Exposed: X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After
  */
-@RestController
-@RequestMapping({"/applications/auto", "/auto-apply"})
+// Retained only for historical data compatibility. The API is deliberately
+// unmapped: users prepare materials and submit applications themselves.
 @io.micrometer.core.annotation.Timed
 public class AutoApplyController {
 

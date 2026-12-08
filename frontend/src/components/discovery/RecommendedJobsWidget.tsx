@@ -18,6 +18,7 @@ import { motion } from 'framer-motion';
 import { Sparkles, MapPin, Building2, ChevronRight } from 'lucide-react';
 import { useRecommendedJobs } from '@/hooks/queries';
 import type { RecommendedJob } from '@/services/discoveryApi';
+import { AppLoader } from '@/components/ui/AppLoader';
 
 // ── Chip colour by recommendation reason ─────────────────────────────────
 
@@ -118,13 +119,7 @@ export default function RecommendedJobsWidget() {
 
       {/* Horizontal scroll strip */}
       {loading ? (
-        <div className="flex gap-4 overflow-hidden">
-          {[...Array(3)].map((_, i) => (
-            <div key={i}
-              className="shrink-0 w-64 h-44 bg-surface-container-lowest border border-outline-variant
-                         rounded-2xl animate-pulse" />
-          ))}
-        </div>
+        <AppLoader layout="block" label="Loading recommendations…" className="py-12" />
       ) : (
         <div className="flex gap-4 overflow-x-auto pb-2
                         scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent">

@@ -25,8 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ProfileEditorService {
 
     private static final List<String> DEFAULT_ORDER = List.of(
-            "basics", "summary", "experience", "volunteering", "projects", "education",
-            "certifications", "publications", "references", "skills", "languages", "facts"
+            "basics", "summary", "skills", "experience", "volunteering", "projects", "education",
+            "certifications", "publications", "references", "languages"
     );
 
     private final UserProfileRepository profiles;
@@ -40,11 +40,22 @@ public class ProfileEditorService {
     private final ProfileStrengthService strength;
     private final OnboardingCvParseService onboardingParse;
     private final ImportedProfileAdapter importedAdapter;
+    private final ImportProfileEnricher importEnricher;
 
     private final ConcurrentHashMap<String, CachedImport> imports = new ConcurrentHashMap<>();
 
+    @Transactional
     public ProfileEditorResponse get(UUID userId) {
-        UserProfile profile = require(userId);
+        UserProfile profile = profiles.findByUserId(userId).orElseGet(() -> {
+            if (!users.existsById(userId)) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "Profile not found");
+            }
+            UserProfile created = UserProfile.builder()
+                    .userId(userId)
+                    .version(0L)
+                    .build();
+            return profiles.saveAndFlush(created);
+        });
         User user = users.findById(userId).orElse(null);
         ProfileData data = hydrator.ensure(profile, user);
         UserCv active = activeCv(userId);
@@ -53,8 +64,9 @@ public class ProfileEditorService {
 
     @Transactional
     public ProfileEditorResponse save(UUID userId, ProfileEditorRequest req, Long ifMatch) {
+        Long currentVersion = profiles.findVersionByUserId(userId);
         UserProfile profile = require(userId);
-        if (ifMatch != null && profile.getVersion() != null && !profile.getVersion().equals(ifMatch)) {
+        if (ifMatch != null && currentVersion != null && !currentVersion.equals(ifMatch)) {
             throw new ApiException(HttpStatus.CONFLICT, "Profile was updated elsewhere. Reload and try again.");
         }
         User user = users.findById(userId).orElseThrow();
@@ -66,7 +78,7 @@ public class ProfileEditorService {
         if (req.workplace() != null) profile.setWorkplace(req.workplace());
         applyPrefs(profile, req);
         users.save(user);
-        profiles.save(profile);
+        profile = profiles.saveAndFlush(profile);
         return toEditor(profile, data, activeCv(userId));
     }
 
@@ -84,20 +96,15 @@ public class ProfileEditorService {
         }
         cvService.upload(userId, new ByteArrayMultipartFile(fileName, contentType, bytes));
 
-        ImportStartResponse extracted;
-        try {
-            extracted = extractProfile.extract(text);
-        } catch (Exception aiFailed) {
-            var parsed = onboardingParse.parse(
-                    new ByteArrayMultipartFile(fileName, contentType, bytes),
-                    OnboardingCvParseService.ParseOptions.withAi());
-            ImportedProfile profile = importedAdapter.fromOnboarding(parsed, text);
-            extracted = new ImportStartResponse(
-                    "fallback-" + System.currentTimeMillis(),
-                    profile,
-                    parsed.parseSource() != null ? parsed.parseSource() : "regex-fallback");
-        }
-        imports.put(extracted.jobId(), new CachedImport(userId, extracted.profile(), text));
+        var parsed = onboardingParse.parse(
+                new ByteArrayMultipartFile(fileName, contentType, bytes),
+                OnboardingCvParseService.ParseOptions.withAi());
+        ImportedProfile profile = importedAdapter.fromOnboarding(parsed, text);
+        ImportedProfile enriched = importEnricher.enrich(profile, text);
+        String jobId = UUID.randomUUID().toString();
+        String readWith = parsed.parseSource() != null ? parsed.parseSource() : "onboarding";
+        ImportStartResponse extracted = new ImportStartResponse(jobId, enriched, readWith);
+        imports.put(jobId, new CachedImport(userId, enriched, text));
         return extracted;
     }
 
@@ -121,7 +128,7 @@ public class ProfileEditorService {
             profile.setLevelsTo(cached.profile().levels().getTo());
         }
         users.save(user);
-        profiles.save(profile);
+        profile = profiles.saveAndFlush(profile);
         imports.remove(jobId);
         return toEditor(profile, applied, activeCv(userId));
     }
@@ -165,10 +172,10 @@ public class ProfileEditorService {
                 p.getWorkplace(),
                 active != null ? active.getFileName() : null,
                 active != null && active.getId() != null ? active.getId().toString() : null,
-                p.getVersion(),
-                p.getTargetRoles(),
-                p.getTechStack(),
-                p.getWorkTypes(),
+                p.getVersion() != null ? p.getVersion() : 0L,
+                p.getTargetRoles() != null ? p.getTargetRoles() : new String[0],
+                p.getTechStack() != null ? p.getTechStack() : new String[0],
+                p.getWorkTypes() != null ? p.getWorkTypes() : new String[0],
                 p.getSalaryMin(),
                 p.getSalaryMax(),
                 p.getSalaryCurrency(),

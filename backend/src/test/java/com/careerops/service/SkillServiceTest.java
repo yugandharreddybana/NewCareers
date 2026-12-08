@@ -63,7 +63,6 @@ class SkillServiceTest {
     @Mock private SkillConversationRepository conversations;
     @Mock private SkillHandlerRegistry registry;
     @Mock private ResendEmailService emailService;
-    @Mock private NotificationService notificationService;
     @Mock private TokenUsageService tokenUsageService;
     @Mock private CatalogSkillService catalogSkills;
     @Mock private EvaluationReportValidator evaluationValidator;
@@ -103,7 +102,7 @@ class SkillServiceTest {
 
         skillService = new SkillService(
                 nvidia, prompts, validator, skillRuns, batchRuns, userJobs, jobs,
-                conversations, registry, mapper, emailService, notificationService,
+                conversations, registry, mapper, emailService,
                 tokenUsageService, meterRegistry, catalogSkills,
                 evaluationValidator, cvHumanScoreService, cvService, tailorResumePending,
                 localFallback, profiles, planTierService, quotaGrantService, evaluationEnrichment, skillMatchService,

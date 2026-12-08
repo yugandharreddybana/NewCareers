@@ -1,0 +1,23 @@
+{
+  "label": "SYNTHETIC AUDIT / Chrome signup / no customer data",
+  "email": "audit.session3.p01@example.test",
+  "events": [
+    {
+      "type": "api",
+      "status": 200,
+      "url": "http://localhost:18100/api/v1/csrf"
+    },
+    {
+      "type": "api",
+      "status": 200,
+      "url": "http://localhost:18100/api/v1/auth/signup-intent"
+    }
+  ],
+  "emptyAlert": "Please enter your full name.",
+  "finalUrl": "http://localhost:15173/onboarding",
+  "h1": "Let's build your professional profile",
+  "bodyExcerpt": "PROFILE COMPLETENESS\n0%\nradio_button_unchecked\nBasic Identity\nradio_button_unchecked\nExperience Mapping\nradio_button_unchecked\nStrategic Preferences\nCAREER TRAJECTORY PROJECTION\n\nSelect years of experience to personalize your career projection\n\nENTRY\nMID\nSENIOR\nLEAD\nshield_lock\n\nSecure Session\n\nAES-256 End-to-End Encryption\n\n1\nBasic Info\n2\nExperience\n3\nPreferences\nLet's build your professional profile\n\nTell us a bit about yourself to help us find the perfect match.\n\nFull Name *\nProfessional Headline *\nYears of Experience *\nSelect duration\n0 - 2 years\n3 - 5 years\n6 - 10 years\n10+ years\nexpand_more\nCurrent Location\nlocation_on\n\nProfessional links\n\nLinkedIn\nPortfolio website\nGitHub\nUpload your CV/Resume *\nupload_file\n\nClick to upload or drag and drop\n\nPDF, DOCX up to 5MB. We'll parse the details automatically.\n\nlock\nSECURE SSL\nverified_user\nENCRYPTED\nContinue\narrow_forward",
+  "cookies": [
+    "co_csrf"
+  ]
+}

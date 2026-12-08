@@ -21,7 +21,6 @@ import org.springframework.http.HttpStatus;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,7 +38,6 @@ class UserConsentServiceTest {
     @Mock UserConsentRepository repo;
     @Mock UserRepository users;
     @Mock SkillRunRepository skillRuns;
-    @Mock AuditLogService audit;
     @Mock HttpServletRequest request;
 
     @InjectMocks UserConsentService service;
@@ -57,8 +55,6 @@ class UserConsentServiceTest {
 
         assertThat(saved.isAccepted()).isTrue();
         assertThat(saved.getConsentType()).isEqualTo(ConsentType.MARKETING);
-        verify(audit).log(eq(userId), eq("CONSENT_RECORDED"), eq(request),
-                eq(Map.of("type", "MARKETING", "accepted", true, "version", "v2.0")));
     }
 
     @Test
@@ -123,9 +119,6 @@ class UserConsentServiceTest {
         verify(skillRuns).deleteByUserIdAndCreatedAtBefore(eq(userId), cutoffCaptor.capture());
         assertThat(cutoffCaptor.getValue())
                 .isBefore(Instant.now().minus(UserConsentService.SKILL_RUN_RETENTION_DAYS_ON_WITHDRAWAL - 1, ChronoUnit.DAYS));
-
-        verify(audit).log(eq(userId), eq("AI_CONSENT_WITHDRAWN"), eq(request),
-                eq(Map.of("version", "v1.0", "skillRunsDeleted", 2)));
     }
 
     @Test
@@ -148,7 +141,6 @@ class UserConsentServiceTest {
         assertThat(result.skillRunsDeleted()).isZero();
         verify(repo, never()).save(any());
         verify(users, never()).findById(any());
-        verify(audit, never()).log(eq(userId), eq("AI_CONSENT_WITHDRAWN"), any(), any());
     }
 
     @Test

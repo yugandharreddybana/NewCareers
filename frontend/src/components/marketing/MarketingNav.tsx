@@ -60,13 +60,13 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
   ) : (
     <>
       <Link
-        className="inline-flex items-center h-9 text-[14px] font-medium bg-[var(--home-accent,#00685f)] text-white px-4 rounded-lg transition-colors duration-150 hover:bg-[var(--home-accent-ink,#005049)]"
+        className="hidden sm:inline-flex items-center h-9 text-[14px] font-medium text-[var(--home-ink,#1f1b16)] hover:bg-[var(--home-raised,#efe9df)] transition-colors duration-150 px-3 rounded-lg"
         to="/login"
       >
         Log in
       </Link>
       <Link
-        className="inline-flex items-center h-9 text-[14px] font-medium bg-[var(--home-accent,#00685f)] text-white px-4 rounded-lg transition-colors duration-150 hover:bg-[var(--home-accent-ink,#005049)]"
+        className="inline-flex items-center h-9 text-[14px] font-medium bg-[var(--home-accent,#00685f)] text-white px-3 sm:px-4 rounded-lg transition-colors duration-150 hover:bg-[var(--home-accent-ink,#005049)]"
         to="/get-started"
       >
         Start free
@@ -76,8 +76,8 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
 
   return (
     <div className="fixed top-[var(--status-banner-height,0px)] w-full z-50 flex flex-col bg-[color:var(--home-bg,#f7f4ee)]/90 backdrop-blur-md border-b border-[color:var(--home-hairline,rgba(31,27,22,0.08))] transition-[top] duration-200">
-      <nav className="flex justify-between items-center px-6 md:px-12 h-16 max-w-container-max mx-auto w-full">
-        <BrandLogo className="h-8 w-auto" variant="dark" />
+      <nav className="flex justify-between items-center gap-2 px-4 sm:px-6 md:px-12 h-16 max-w-container-max mx-auto w-full min-w-0">
+        <BrandLogo className="h-7 sm:h-8 w-auto max-w-[7.5rem] sm:max-w-[10rem] md:max-w-none overflow-hidden" variant="dark" />
 
         <div className="hidden md:flex gap-gutter items-center">
           {navItems.map((item) =>
@@ -136,7 +136,7 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
               ),
             )}
             <hr className="border-[color:var(--home-hairline,rgba(31,27,22,0.08))]" />
-            {loading || !user ? null : (
+            {loading ? null : user ? (
               <>
                 <Link
                   className="text-[14px] text-[var(--home-secondary,#5e554a)] hover:text-[var(--home-ink,#1f1b16)] transition-colors"
@@ -155,6 +155,23 @@ export const MarketingNav: React.FC<MarketingNavProps> = ({ activeLink }) => {
                 >
                   Log out
                 </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  className="sm:hidden text-[14px] text-[var(--home-secondary,#5e554a)] hover:text-[var(--home-ink,#1f1b16)] transition-colors"
+                  to="/login"
+                  onClick={closeMobile}
+                >
+                  Log in
+                </Link>
+                <Link
+                  className="sm:hidden text-[14px] font-medium text-[var(--home-accent,#00685f)]"
+                  to="/get-started"
+                  onClick={closeMobile}
+                >
+                  Start free
+                </Link>
               </>
             )}
           </div>

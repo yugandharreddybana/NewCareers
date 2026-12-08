@@ -2,7 +2,6 @@ package com.careerops.service;
 
 import com.careerops.model.UserProfile;
 import com.careerops.repository.ApplicationTaskRepository;
-import com.careerops.repository.AuditLogRepository;
 import com.careerops.repository.DailyFetchLogRepository;
 import com.careerops.repository.PasswordResetRepository;
 import com.careerops.repository.ReferralOutboxRepository;
@@ -44,10 +43,8 @@ class CronJobServiceNightlyJobsTest {
     @Mock ReferralOutboxRepository referralOutbox;
     @Mock SkillRunRepository skillRuns;
     @Mock RefreshTokenRepository refreshTokens;
-    @Mock AuditLogRepository auditLogs;
     @Mock PasswordResetRepository passwordResets;
     @Mock UserConsentRepository userConsents;
-    @Mock AuditLogService audit;
     @Mock UnifiedJobIngestService unifiedIngest;
 
     private SimpleMeterRegistry meterRegistry;
@@ -59,8 +56,7 @@ class CronJobServiceNightlyJobsTest {
         cronJobService = new CronJobService(
                 delivery, profiles, digest, dedup, fetchLogs, weeklyDigest,
                 users, taskRepo, email, referralService, referralOutbox,
-                skillRuns, meterRegistry, refreshTokens,
-                auditLogs, passwordResets, userConsents, audit,
+                skillRuns, meterRegistry, refreshTokens, passwordResets, userConsents,
                 unifiedIngest);
     }
 

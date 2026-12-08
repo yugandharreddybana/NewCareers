@@ -18,8 +18,9 @@ public final class CvMarkdownSections {
         "^\\s*(PROFESSIONAL SUMMARY|PROFILE|SUMMARY|SKILLS|TECHNICAL SKILLS|CORE SKILLS|"
             + "PROFESSIONAL EXPERIENCE|WORK EXPERIENCE|EXPERIENCE|EMPLOYMENT|"
             + "EDUCATION|QUALIFICATIONS|ACADEMIC BACKGROUND|ACADEMIC HISTORY|TRAINING|"
-            + "CERTIFICATIONS|PROJECTS|LANGUAGES|REFERENCES|AWARDS|"
-            + "VOLUNTEER|INTERESTS)\\s*$",
+            + "CERTIFICATIONS|LICENSES\\s*&\\s*CERTIFICATIONS|LICENSES AND CERTIFICATIONS|"
+            + "PROJECTS|LANGUAGES|REFERENCES|AWARDS|"
+            + "VOLUNTEER(?:ING)?|COMMUNITY|LEADERSHIP|INTERESTS)\\s*$",
         Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
 
     private static final Map<String, String> NORMALIZE = Map.ofEntries(
@@ -39,7 +40,13 @@ public final class CvMarkdownSections {
         Map.entry("technical skills", "Skills"),
         Map.entry("core skills", "Skills"),
         Map.entry("certifications", "Certifications"),
-        Map.entry("projects", "Projects")
+        Map.entry("licenses & certifications", "Certifications"),
+        Map.entry("licenses and certifications", "Certifications"),
+        Map.entry("projects", "Projects"),
+        Map.entry("volunteer", "Volunteering"),
+        Map.entry("volunteering", "Volunteering"),
+        Map.entry("community", "Volunteering"),
+        Map.entry("leadership", "Volunteering")
     );
 
     private CvMarkdownSections() {}

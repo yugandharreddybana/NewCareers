@@ -15,8 +15,7 @@ public class WatchlistDtos {
         boolean remoteOnly,
         boolean sponsorshipRequired,
         short minMatchScore,
-        boolean alertEmail,
-        boolean alertInApp
+        boolean alertEmail
     ) {}
 
     public record UpdateWatchlistRequest(
@@ -29,7 +28,6 @@ public class WatchlistDtos {
         Boolean sponsorshipRequired,
         Short minMatchScore,
         Boolean alertEmail,
-        Boolean alertInApp,
         String status
     ) {}
 
@@ -44,7 +42,6 @@ public class WatchlistDtos {
         boolean sponsorshipRequired,
         short minMatchScore,
         boolean alertEmail,
-        boolean alertInApp,
         String status,
         Instant lastRunAt,
         int matchedTotal,

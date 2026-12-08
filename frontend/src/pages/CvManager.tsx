@@ -112,22 +112,13 @@ const CV_TIPS = [
   'Save a plain-text copy alongside your PDF for ATS compatibility.',
 ];
 
-// ── Upload Progress Bar ────────────────────────────────────────────────────────
 const UploadProgressBar: React.FC<{ progress: number; onAbort: () => void }> = ({ progress, onAbort }) => (
-  <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
-    <div className="flex items-center justify-between mb-2">
-      <p className="text-xs font-semibold text-indigo-700">Uploading… {progress}%</p>
-      <button onClick={onAbort} title="Cancel upload"
-        className="text-indigo-400 hover:text-red-500 transition-colors p-0.5 rounded">
-        <X size={14} />
-      </button>
-    </div>
-    <div className="w-full bg-indigo-100 rounded-full h-2 overflow-hidden">
-      <div
-        className="bg-indigo-500 h-2 rounded-full transition-all duration-200"
-        style={{ width: `${progress}%` }}
-      />
-    </div>
+  <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex items-center justify-between gap-3">
+    <AppLoader layout="inline" size="sm" label={`Uploading… ${progress}%`} />
+    <button onClick={onAbort} title="Cancel upload"
+      className="text-indigo-400 hover:text-red-500 transition-colors p-0.5 rounded">
+      <X size={14} />
+    </button>
   </div>
 );
 

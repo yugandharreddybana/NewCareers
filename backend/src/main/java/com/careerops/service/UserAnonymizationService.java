@@ -4,7 +4,6 @@ import com.careerops.exception.ApiException;
 import com.careerops.model.User;
 import com.careerops.model.UserProfile;
 import com.careerops.repository.AiTokenUsageRepository;
-import com.careerops.repository.AuditLogRepository;
 import com.careerops.repository.CareerMemoryRepository;
 import com.careerops.repository.SkillConversationRepository;
 import com.careerops.repository.SkillRunRepository;
@@ -22,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -35,8 +33,6 @@ public class UserAnonymizationService {
     private final AuthService authService;
     private final CvService cvService;
     private final SupabaseStorageService storage;
-    private final AuditLogService audit;
-    private final AuditLogRepository auditLogs;
     private final SkillRunRepository skillRuns;
     private final AiTokenUsageRepository tokenUsage;
     private final CareerMemoryRepository careerMemories;
@@ -52,8 +48,6 @@ public class UserAnonymizationService {
             AuthService authService,
             CvService cvService,
             SupabaseStorageService storage,
-            AuditLogService audit,
-            AuditLogRepository auditLogs,
             SkillRunRepository skillRuns,
             AiTokenUsageRepository tokenUsage,
             CareerMemoryRepository careerMemories,
@@ -67,8 +61,6 @@ public class UserAnonymizationService {
         this.authService = authService;
         this.cvService = cvService;
         this.storage = storage;
-        this.audit = audit;
-        this.auditLogs = auditLogs;
         this.skillRuns = skillRuns;
         this.tokenUsage = tokenUsage;
         this.careerMemories = careerMemories;
@@ -111,13 +103,6 @@ public class UserAnonymizationService {
         int conversationsDeleted = skillConversations.deleteAllByUserId(userId);
         log.info("Deleted AI personal data for userId={}: skillRuns={} conversations={}",
                 userId, skillRunsDeleted, conversationsDeleted);
-
-        audit.log(userId, "GDPR_ERASURE_COMPLETE", request, Map.of(
-                "message", "Cascade deleted skill_runs, token_usage, career_memory for userId=" + userId));
-
-        audit.log(userId, "ACCOUNT_DELETED_GDPR", request, Map.of("deletedAt", deletedAt.toString()));
-
-        auditLogs.nullifyUserId(userId);
 
         try {
             storage.purgeUserFiles(userId);

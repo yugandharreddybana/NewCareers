@@ -47,8 +47,12 @@ CREATE TABLE IF NOT EXISTS careerops.user_profiles (
     availability VARCHAR(64),
     job_domain VARCHAR(32),
     onboarding_delivery JSON,
+    certifications VARCHAR ARRAY,
     updated_at TIMESTAMP WITH TIME ZONE
 );
+
+-- Older test DBs created certifications as JSON; the entity maps String[].
+ALTER TABLE careerops.user_profiles ALTER COLUMN certifications SET DATA TYPE VARCHAR ARRAY;
 
 CREATE TABLE IF NOT EXISTS careerops.user_jobs (
     id UUID PRIMARY KEY,
@@ -73,9 +77,8 @@ CREATE TABLE IF NOT EXISTS careerops.user_jobs (
 );
 
 -- H2 ddl-auto=update fails on text[] ALTER; keep dossier columns in sync here.
-ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS phone VARCHAR(64);
-ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS dob VARCHAR(32);
-ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS show_age BOOLEAN DEFAULT FALSE;
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS phone_country_code VARCHAR(10);
+ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS phone_number VARCHAR(64);
 ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS street_address VARCHAR(255);
 ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS city VARCHAR(100);
 ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS country VARCHAR(100);
@@ -90,6 +93,5 @@ ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS languages VARCHAR A
 ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS certifications VARCHAR ARRAY;
 ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS publications JSON;
 ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS "references" JSON;
-ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS facts VARCHAR ARRAY;
 ALTER TABLE careerops.user_profiles ADD COLUMN IF NOT EXISTS custom_sections JSON;
 

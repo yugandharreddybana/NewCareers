@@ -56,24 +56,6 @@ CREATE TABLE IF NOT EXISTS careerops.user_cvs (
     CONSTRAINT fk_h2_user_cvs_user FOREIGN KEY (user_id) REFERENCES careerops.users(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS careerops.audit_logs (
-    id UUID PRIMARY KEY,
-    user_id UUID,
-    org_id UUID,
-    action VARCHAR(100) NOT NULL,
-    resource_type VARCHAR(255),
-    resource_id VARCHAR(255),
-    ip_address VARCHAR(45),
-    user_agent VARCHAR(1000),
-    request_id VARCHAR(255),
-    metadata JSON,
-    severity VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_audit_logs_user_created
-    ON careerops.audit_logs (user_id, created_at DESC);
-
 CREATE TABLE IF NOT EXISTS careerops.user_jobs (
     id UUID PRIMARY KEY,
     version BIGINT,

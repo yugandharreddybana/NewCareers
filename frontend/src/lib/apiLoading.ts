@@ -41,10 +41,7 @@ function isSilentPath(url?: string): boolean {
   if (path === '/auth/forgot-password' || path === '/auth/reset-password') return true;
   if (path === '/experiments/variants' || path.startsWith('/experiments/')) return true;
   if (path === '/public/stats') return true;
-  if (path === '/notifications' || path.startsWith('/notifications/')) return true;
   if (path.startsWith('/onboarding/delivery')) return true;
-  if (path.startsWith('/account/sessions')) return true;
-  if (path.startsWith('/account/security/')) return true;
   return false;
 }
 

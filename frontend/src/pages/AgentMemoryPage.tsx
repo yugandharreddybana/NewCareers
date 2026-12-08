@@ -291,7 +291,7 @@ const AgentMemoryPage = () => {
               disabled={searching}
               className="px-4 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors shrink-0"
             >
-              {searching ? 'Searching...' : 'Search'}
+              {searching ? <AppLoader layout="inline" size="sm" label="Searching..." /> : 'Search'}
             </button>
           </div>
           {searchResults.length > 0 && (

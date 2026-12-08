@@ -5,6 +5,7 @@ import com.careerops.exception.ApiException;
 import com.careerops.model.InterviewQuestionBank;
 import com.careerops.model.InterviewSession;
 import com.careerops.model.Job;
+import com.careerops.model.ProfileData;
 import com.careerops.model.SkillRun;
 import com.careerops.model.User;
 import com.careerops.model.UserJob;
@@ -44,6 +45,7 @@ public class PdfExportService {
     private final UserRepository users;
     private final CoverLetterNormalizer coverLetterNormalizer;
     private final TailorResumeBuilderService tailorResumeBuilder;
+    private final ProfileHydrator profileHydrator;
 
     public PdfExportService(
             InterviewSessionRepository sessionRepo,
@@ -54,7 +56,8 @@ public class PdfExportService {
             UserProfileRepository profiles,
             UserRepository users,
             CoverLetterNormalizer coverLetterNormalizer,
-            TailorResumeBuilderService tailorResumeBuilder) {
+            TailorResumeBuilderService tailorResumeBuilder,
+            ProfileHydrator profileHydrator) {
         this.sessionRepo = sessionRepo;
         this.userJobRepo = userJobRepo;
         this.jobRepo = jobRepo;
@@ -64,6 +67,39 @@ public class PdfExportService {
         this.users = users;
         this.coverLetterNormalizer = coverLetterNormalizer;
         this.tailorResumeBuilder = tailorResumeBuilder;
+        this.profileHydrator = profileHydrator;
+    }
+
+    /** Base resume (profile editor) → PDF download. */
+    public byte[] generateBaseResumePdf(UUID userId) {
+        UserProfile profile = profiles.findByUserId(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profile not found"));
+        User user = users.findById(userId).orElse(null);
+        ProfileData data = profileHydrator.ensure(profile, user);
+        if (isEmptyBaseResume(data)) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "Your base resume is empty. Fill in your profile before downloading a PDF.");
+        }
+        String html = BaseResumePdfHtml.buildDocument(data, profile.getSectionOrder());
+        return renderPdfFromHtml(html);
+    }
+
+    private static boolean isEmptyBaseResume(ProfileData data) {
+        if (data == null) return true;
+        ProfileData.Basics b = data.getBasics();
+        boolean hasBasics = b != null && (
+                notBlank(b.getName()) || notBlank(b.getSummary()));
+        boolean hasLists =
+                (data.getSkills() != null && !data.getSkills().isEmpty())
+                        || (data.getExperience() != null && !data.getExperience().isEmpty())
+                        || (data.getProjects() != null && !data.getProjects().isEmpty())
+                        || (data.getEducation() != null && !data.getEducation().isEmpty());
+        return !hasBasics && !hasLists;
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.trim().isEmpty();
     }
 
     public byte[] generateInterviewKitPdf(List<InterviewQuestionBank> questions, String userJobId) {

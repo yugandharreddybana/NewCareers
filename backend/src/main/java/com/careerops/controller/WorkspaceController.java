@@ -17,8 +17,8 @@ import java.util.UUID;
  * - Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token, X-Internal-Secret, X-Internal-User-Id
  * - Exposed: X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After
  */
-@RestController
-@RequestMapping("/workspaces")
+// Retained only for historical data compatibility. Individual accounts do not
+// expose workspace creation, invitations, or shared notes.
 @io.micrometer.core.annotation.Timed
 @RequiredArgsConstructor
 public class WorkspaceController {

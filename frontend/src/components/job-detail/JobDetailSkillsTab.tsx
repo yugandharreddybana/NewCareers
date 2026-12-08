@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useSkill } from '@/hooks/useSkill';
@@ -97,6 +97,7 @@ export function JobDetailSkillsTab({
   const [comparePickerOpen, setComparePickerOpen] = useState(false);
   const [runHistory, setRunHistory] = useState<SkillRunHistoryEntry[]>([]);
   const [historyIndex, setHistoryIndex] = useState(0);
+  const historyRequestRef = useRef(0);
 
   const {
     state,
@@ -173,16 +174,19 @@ export function JobDetailSkillsTab({
 
   const refreshRunHistory = useCallback(
     async (skill: SkillName) => {
+      const requestId = ++historyRequestRef.current;
       if (!userJobId || skill === 'compare' || skill === 'triage' || skill === 'scan') {
         setRunHistory([]);
         return;
       }
       try {
         const runs = await skillsApi.getRunHistory(userJobId, skill);
-        setRunHistory(runs);
-        setHistoryIndex(0);
+        if (requestId === historyRequestRef.current) {
+          setRunHistory(runs);
+          setHistoryIndex(0);
+        }
       } catch {
-        setRunHistory([]);
+        if (requestId === historyRequestRef.current) setRunHistory([]);
       }
     },
     [userJobId],
@@ -286,6 +290,7 @@ export function JobDetailSkillsTab({
       setSkillModalOpen(true);
       reset();
       prepareSkill('compare');
+      historyRequestRef.current += 1;
       setHistoryIndex(0);
       setRunHistory([]);
       await startSkill({ skillName: 'compare', compareJobIds, forceRefresh: true });
@@ -346,6 +351,9 @@ export function JobDetailSkillsTab({
       }
 
       setActiveSkill(entry.id);
+      historyRequestRef.current += 1;
+      setRunHistory([]);
+      setHistoryIndex(0);
       setPanelOpen(true);
       setSkillModalOpen(true);
       reset();
@@ -430,9 +438,25 @@ export function JobDetailSkillsTab({
               <RunAllSkillsButton
                 userJobId={userJobId}
                 expectedTotal={runAllExpected}
-                onComplete={() => {
-                  setCompletedSkills(new Set(visibleSkills.filter(s => s.entitled).map(s => s.id)));
-                  toast.success('Background run finished. Open each skill to review results.');
+                onComplete={summary => {
+                  const succeededIds = Object.entries(summary.results)
+                    .filter(([, res]) => res.type === 'RESULT')
+                    .map(([id]) => id as SkillName);
+                  setCompletedSkills(prev => {
+                    const next = new Set(prev);
+                    for (const id of succeededIds) {
+                      next.add(id);
+                    }
+                    return next;
+                  });
+                  if (summary.failed > 0 && summary.succeeded > 0) {
+                    toast(
+                      `${summary.succeeded} skills completed, ${summary.failed} failed. Open individual skills for details.`,
+                      { icon: '⚠️' },
+                    );
+                  } else if (summary.succeeded > 0) {
+                    toast.success('Background run finished. Open each skill to review results.');
+                  }
                 }}
               />
             ) : null}
@@ -556,6 +580,9 @@ export function JobDetailSkillsTab({
         <SkillResultModal
           open={skillModalOpen}
           onClose={() => {
+            historyRequestRef.current += 1;
+            setRunHistory([]);
+            setHistoryIndex(0);
             setSkillModalOpen(false);
             setPanelOpen(false);
             setActiveSkill(null);

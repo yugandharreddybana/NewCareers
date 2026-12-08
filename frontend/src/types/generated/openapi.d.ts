@@ -868,38 +868,6 @@ export interface paths {
         patch: operations["unsubscribe"];
         trace?: never;
     };
-    "/notifications/{id}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["markOneRead"];
-        trace?: never;
-    };
-    "/notifications/mark-all-read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["markAllRead"];
-        trace?: never;
-    };
     "/networking/contact/{contactId}/stage": {
         parameters: {
             query?: never;
@@ -1404,54 +1372,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getChecklist"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_3"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/unread": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listUnread"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/unread-count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["unreadCount"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2052,8 +1972,7 @@ export interface components {
             sponsorshipRequired?: boolean;
             /** Format: int32 */
             minMatchScore?: number;
-            alertEmail?: boolean;
-            alertInApp?: boolean;
+            alertEmail?: boolean;
             status?: string;
         };
         WatchlistResponse: {
@@ -2070,8 +1989,7 @@ export interface components {
             sponsorshipRequired?: boolean;
             /** Format: int32 */
             minMatchScore?: number;
-            alertEmail?: boolean;
-            alertInApp?: boolean;
+            alertEmail?: boolean;
             status?: string;
             /** Format: date-time */
             lastRunAt?: string;
@@ -2272,8 +2190,7 @@ export interface components {
             sponsorshipRequired?: boolean;
             /** Format: int32 */
             minMatchScore?: number;
-            alertEmail?: boolean;
-            alertInApp?: boolean;
+            alertEmail?: boolean;
         };
         SkillStartRequest: {
             skillName: string;
@@ -2956,39 +2873,7 @@ export interface components {
             size?: number;
             sort?: string[];
         };
-        NotificationDTO: {
-            /** Format: uuid */
-            id?: string;
-            type?: string;
-            subject?: string;
-            body?: string;
-            read?: boolean;
-            entityType?: string;
-            entityId?: string;
-            metadata?: {
-                [key: string]: unknown;
-            };
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        PageNotificationDTO: {
-            /** Format: int32 */
-            totalPages?: number;
-            /** Format: int64 */
-            totalElements?: number;
-            first?: boolean;
-            last?: boolean;
-            /** Format: int32 */
-            size?: number;
-            content?: components["schemas"]["NotificationDTO"][];
-            /** Format: int32 */
-            number?: number;
-            sort?: components["schemas"]["SortObject"][];
-            /** Format: int32 */
-            numberOfElements?: number;
-            pageable?: components["schemas"]["PageableObject"];
-            empty?: boolean;
-        };
+
         PageableObject: {
             /** Format: int64 */
             offset?: number;
@@ -3007,10 +2892,7 @@ export interface components {
             property?: string;
             ignoreCase?: boolean;
         };
-        UnreadCountResponse: {
-            /** Format: int32 */
-            unread?: number;
-        };
+
         ContactListResponse: {
             contacts?: components["schemas"]["ContactResponse"][];
             /** Format: int64 */
@@ -4874,44 +4756,7 @@ export interface operations {
             };
         };
     };
-    markOneRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    markAllRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
+
     updateStage: {
         parameters: {
             query?: never;
@@ -5653,70 +5498,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
-        parameters: {
-            query: {
-                pageable: components["schemas"]["Pageable"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageNotificationDTO"];
-                };
-            };
-        };
-    };
-    listUnread: {
-        parameters: {
-            query: {
-                pageable: components["schemas"]["Pageable"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageNotificationDTO"];
-                };
-            };
-        };
-    };
-    unreadCount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UnreadCountResponse"];
-                };
-            };
-        };
-    };
+
     getContacts: {
         parameters: {
             query?: {

@@ -1,0 +1,242 @@
+{
+  "label": "SYNTHETIC AUDIT / real Chromium / no customer data",
+  "results": [
+    {
+      "viewport": "desktop",
+      "requested": "/login",
+      "finalUrl": "http://localhost:15173/login",
+      "status": 200,
+      "title": "Sign in - Landrole",
+      "h1": "Sign in",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nSign in\nEmail\nPassword\nForgot password?\nKeep me signed in\nSign inLogin with demo account\n\nNew to Landrole? Create an account\n\nPi",
+      "durationMs": 3906,
+      "horizontalOverflow": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "desktop",
+      "requested": "/signup",
+      "finalUrl": "http://localhost:15173/signup",
+      "status": 200,
+      "title": "Sign up - Landrole",
+      "h1": "Sign up",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nSign up\nFull name\nEmail\nPassword\nI agree to the Terms of Service and Privacy Policy\nI consent to AI processing of my CV and prof",
+      "durationMs": 1189,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "desktop",
+      "requested": "/forgot-password",
+      "finalUrl": "http://localhost:15173/forgot-password",
+      "status": 200,
+      "title": "Reset your password | Landrole",
+      "h1": "Reset your password",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nlock_reset\nReset your password\n\nEnter your email address and we'll send you an 8-digit code to reset your password.\n\nEmail Addre",
+      "durationMs": 1189,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "desktop",
+      "requested": "/billing",
+      "finalUrl": "http://localhost:15173/billing",
+      "status": 200,
+      "title": "Pricing | Landrole",
+      "h1": "Invest in your career operating system.",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nFeatures\nPricing\nHow It Works\nBlog\nLog in\nStart free\nInvest in your career operating system.\n\nSimple pricing for individual job ",
+      "durationMs": 1189,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18100/api/v1/billing/plans",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "desktop",
+      "requested": "/dashboard",
+      "finalUrl": "http://localhost:15173/login?reason=session_expired",
+      "status": 200,
+      "title": "Sign in - Landrole",
+      "h1": "Sign in",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nSign in\nYour session expired. Sign in again to continue.\nEmail\nPassword\nForgot password?\nKeep me signed in\nSign inLogin with dem",
+      "durationMs": 1201,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "desktop",
+      "requested": "/workspaces",
+      "finalUrl": "http://localhost:15173/login?reason=session_expired",
+      "status": 200,
+      "title": "Sign in - Landrole",
+      "h1": "Sign in",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nSign in\nYour session expired. Sign in again to continue.\nEmail\nPassword\nForgot password?\nKeep me signed in\nSign inLogin with dem",
+      "durationMs": 1190,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [
+        {
+          "url": "http://localhost:15173/src/pages/Login.tsx",
+          "failure": "net::ERR_ABORTED"
+        }
+      ],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "desktop",
+      "requested": "/auto-apply",
+      "finalUrl": "http://localhost:15173/login?reason=session_expired",
+      "status": 200,
+      "title": "Sign in - Landrole",
+      "h1": "Sign in",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nSign in\nYour session expired. Sign in again to continue.\nEmail\nPassword\nForgot password?\nKeep me signed in\nSign inLogin with dem",
+      "durationMs": 1190,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [
+        {
+          "url": "http://localhost:15173/src/pages/Login.tsx",
+          "failure": "net::ERR_ABORTED"
+        }
+      ],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "mobile",
+      "requested": "/login",
+      "finalUrl": "http://localhost:15173/login",
+      "status": 200,
+      "title": "Sign in - Landrole",
+      "h1": "Sign in",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nSign in\nEmail\nPassword\nForgot password?\nKeep me signed in\nSign inLogin with demo account\n\nNew to Landrole? Create an account",
+      "durationMs": 1370,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "mobile",
+      "requested": "/signup",
+      "finalUrl": "http://localhost:15173/signup",
+      "status": 200,
+      "title": "Sign up - Landrole",
+      "h1": "Sign up",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nSign up\nFull name\nEmail\nPassword\nI agree to the Terms of Service and Privacy Policy\nI consent to AI processing of my CV and prof",
+      "durationMs": 1183,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    },
+    {
+      "viewport": "mobile",
+      "requested": "/dashboard",
+      "finalUrl": "http://localhost:15173/login?reason=session_expired",
+      "status": 200,
+      "title": "Sign in - Landrole",
+      "h1": "Sign in",
+      "bodyExcerpt": "Cookies & analytics\n\nEssential cookies run sign-in and security. Optional analytics help us improve reliability. See our Privacy Policy.\n\nReject analytics\nAccept analytics\nSign in\nYour session expired. Sign in again to continue.\nEmail\nPassword\nForgot password?\nKeep me signed in\nSign inLogin with dem",
+      "durationMs": 1214,
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "failedRequests": [
+        {
+          "url": "http://localhost:15173/src/pages/Login.tsx",
+          "failure": "net::ERR_ABORTED"
+        }
+      ],
+      "apiResponses": [
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        },
+        {
+          "url": "http://localhost:18100/api/v1/csrf",
+          "status": 200
+        }
+      ],
+      "navigationError": null
+    }
+  ]
+}

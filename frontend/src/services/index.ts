@@ -25,7 +25,6 @@ export * from './discoveryApi';
 export * from './experimentsApi';
 export * from './interviewApi';
 export * from './networkingApi';
-export * from './notificationsApi';
 export * from './outreachApi';
 export * from './permitAnalyticsService';
 export * from './plannerApi';

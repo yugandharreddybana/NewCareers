@@ -1,0 +1,32 @@
+{
+  "label": "SYNTHETIC AUDIT / paused watchlist",
+  "steps": [
+    {
+      "path": "/csrf",
+      "status": 200
+    },
+    {
+      "path": "/auth/login",
+      "status": 200
+    },
+    {
+      "path": "/watchlists",
+      "status": 201,
+      "statusField": "paused",
+      "alertEmail": false,
+      "matchedTotal": 0
+    },
+    {
+      "path": "/watchlists/{id}/toggle",
+      "status": 200,
+      "statusField": "paused",
+      "alertEmail": false,
+      "matchedTotal": 0
+    },
+    {
+      "path": "/watchlists/{id}/runs",
+      "status": 200,
+      "runs": 0
+    }
+  ]
+}

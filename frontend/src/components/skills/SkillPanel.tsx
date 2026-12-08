@@ -2,6 +2,7 @@ import React from 'react';
 import { CircleAlert, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AppLoader } from '@/components/ui/AppLoader';
+import { getUserFacingErrorMessage } from '@/lib/userFacingError';
 import { skillsApi } from '../../services/skillsApi';
 import { ProfileCompletenessAlert } from './ProfileCompletenessAlert';
 import { CoverLetterPanel } from './CoverLetterPanel';
@@ -236,9 +237,33 @@ export function SkillPanel({
       await toast.promise(download(), {
           loading: 'Generating PDF...',
           success: 'Your PDF download has started.',
-          error: 'Could not generate the PDF. Please try again.',
+          error: (err: unknown) =>
+            getUserFacingErrorMessage(err, 'Could not generate the PDF. Please try again.'),
         },
       );
+    } catch {
+      // toast.promise already surfaced the error toast
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleDownloadDocx = async () => {
+    if (!userJobId) {
+      toast.error('DOCX download is unavailable right now.');
+      return;
+    }
+
+    setDownloading(true);
+    try {
+      await toast.promise(skillsApi.downloadResumeDocx(userJobId), {
+        loading: 'Generating DOCX...',
+        success: 'Your DOCX download has started.',
+        error: (err: unknown) =>
+          getUserFacingErrorMessage(err, 'Could not generate the DOCX. Please try again.'),
+      });
+    } catch {
+      // toast.promise already surfaced the error toast
     } finally {
       setDownloading(false);
     }
@@ -259,7 +284,7 @@ export function SkillPanel({
               type="button"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-on-surface-variant dark:text-gray-300 border border-outline-variant dark:border-gray-600 rounded-lg hover:bg-surface-container-low dark:hover:bg-gray-800 disabled:opacity-50 transition-colors"
             >
-              <Download className="h-3.5 w-3.5" />
+              {downloading ? <AppLoader layout="inline" size="sm" /> : <Download className="h-3.5 w-3.5" />}
               {downloading ? 'Generating...' : 'PDF'}
             </button>
           )}
@@ -291,7 +316,7 @@ export function SkillPanel({
       {/* Waiting for answer - legacy agent loop only; auto skills never pause */}
       {isActive && state === 'waiting_answer' && skillName !== 'research' && (
         <div className="flex items-center gap-2 text-sm text-indigo-600 dark:text-indigo-400">
-          <CircleAlert className="h-4 w-4 animate-pulse" />
+          <CircleAlert className="h-4 w-4" />
           Waiting for your answer in the popup above...
         </div>
       )}
@@ -329,7 +354,10 @@ export function SkillPanel({
             skillName={skillName}
             userJobId={userJobId}
             {...(skillName === 'tailor-resume'
-              ? { onDownloadTailorPdf: () => { void handleDownload(); } }
+              ? {
+                  onDownloadTailorPdf: () => { void handleDownload(); },
+                  onDownloadTailorDocx: () => { void handleDownloadDocx(); },
+                }
               : {})}
             {...(skillName === 'cover-letter'
               ? { onDownloadCoverPdf: () => { void handleDownload(); } }
@@ -360,13 +388,18 @@ function resolveHistoryTokens(
   data: SkillData,
   fallbackTokensUsed?: number | null,
 ): number | undefined {
-  const fromHistory = runHistory[historyIndex]?.totalTokens;
-  if (typeof fromHistory === 'number' && fromHistory > 0) {
-    return fromHistory;
-  }
-  const fromOutput = runHistory[historyIndex]?.output?.tokensUsed;
-  if (typeof fromOutput === 'number' && fromOutput > 0) {
-    return fromOutput;
+  const entry = runHistory[historyIndex];
+  if (entry) {
+    if (typeof entry.totalTokens === 'number' && entry.totalTokens > 0) {
+      return entry.totalTokens;
+    }
+    const fromOutput = entry.output?.tokensUsed;
+    if (typeof fromOutput === 'number' && fromOutput > 0) {
+      return fromOutput;
+    }
+    if (historyIndex > 0) {
+      return undefined;
+    }
   }
   const fromData = data.tokensUsed;
   if (typeof fromData === 'number' && fromData > 0) {
@@ -385,6 +418,7 @@ function SkillOutput({
   userJobId,
   tokensUsed,
   onDownloadTailorPdf,
+  onDownloadTailorDocx,
   onDownloadCoverPdf,
 }: {
   data: SkillData;
@@ -393,6 +427,7 @@ function SkillOutput({
   userJobId?: string;
   tokensUsed?: number;
   onDownloadTailorPdf?: () => void;
+  onDownloadTailorDocx?: () => void;
   onDownloadCoverPdf?: () => void;
 }) {
   // Phase 2 rich panels
@@ -410,7 +445,9 @@ function SkillOutput({
             void onDownloadTailorPdf();
           };
           tailorProps.onDownloadDocx = () => {
-            void skillsApi.downloadResumeDocx(userJobId);
+            if (onDownloadTailorDocx) {
+              void onDownloadTailorDocx();
+            }
           };
         }
         return <TailorCvPanel {...tailorProps} />;

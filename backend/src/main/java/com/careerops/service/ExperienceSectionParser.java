@@ -19,16 +19,16 @@ final class ExperienceSectionParser {
 
     /** Title line contains e.g. "Sept 2024 - Present" or "Aug 2021 - Jan 2024". */
     private static final Pattern ROLE_HEADER_DATES = Pattern.compile(
-        "\\b(?:" + MONTH + ")\\.?\\s+\\d{4}\\s*[- - \\-]\\s*(?:Present|(?:" + MONTH + ")\\.?\\s+\\d{4}|\\d{4})"
-            + "|\\b\\d{4}\\s*[- - \\-]\\s*(?:Present|\\d{4})",
+        "\\b(?:" + MONTH + ")\\.?\\s+\\d{4}\\s*[-–—]\\s*(?:Present|(?:" + MONTH + ")\\.?\\s+\\d{4}|\\d{4})"
+            + "|\\b\\d{4}\\s*[-–—]\\s*(?:Present|\\d{4})",
         Pattern.CASE_INSENSITIVE);
 
     private static final Pattern TRAILING_MONTH_RANGE = Pattern.compile(
-        "\\s+((?:" + MONTH + ")\\.?\\s+\\d{4}\\s*[- - \\-]\\s*(?:Present|(?:" + MONTH + ")\\.?\\s+\\d{4}|\\d{4}))\\s*$",
+        "\\s+((?:" + MONTH + ")\\.?\\s+\\d{4}\\s*[-–—]\\s*(?:Present|(?:" + MONTH + ")\\.?\\s+\\d{4}|\\d{4}))\\s*$",
         Pattern.CASE_INSENSITIVE);
 
     private static final Pattern TRAILING_YEAR_RANGE = Pattern.compile(
-        "\\s+(\\d{4}\\s*[- - \\-]\\s*(?:Present|\\d{4}))\\s*$");
+        "\\s+(\\d{4}\\s*[-–—]\\s*(?:Present|\\d{4}))\\s*$");
 
     private ExperienceSectionParser() {}
 
@@ -296,6 +296,9 @@ final class ExperienceSectionParser {
                     location = loc;
                     company = stripLocationSuffix(company);
                 }
+            } else if (!bullets.isEmpty() && looksLikeWrappedBulletContinuation(line)) {
+                int last = bullets.size() - 1;
+                bullets.set(last, bullets.get(last) + " " + normalizeBullet(line));
             } else {
                 bullets.add(normalizeBullet(line));
             }
@@ -403,6 +406,18 @@ final class ExperienceSectionParser {
         return line.replaceFirst("^[\\s•\\-*▪►#]+\\s*", "").trim();
     }
 
+    private static boolean looksLikeWrappedBulletContinuation(String line) {
+        if (line == null || line.isBlank()) {
+            return false;
+        }
+        if (isBulletLine(line) || isRoleHeaderLine(line) || looksLikeLocation(line)) {
+            return false;
+        }
+        char c = line.charAt(0);
+        return Character.isLowerCase(c)
+                || line.matches("(?i)^(and|or|with|to|for|of|in|on|at|from|by|that|which|using)\\b.*");
+    }
+
     private static String collapseSpaces(String value) {
         return value == null ? "" : value.strip().replaceAll("\\s{2,}", " ").trim();
     }
@@ -411,12 +426,20 @@ final class ExperienceSectionParser {
         if (titleLine == null || titleLine.isBlank()) {
             return "";
         }
+        // Prefer known city/country tails so "Developer Dublin, Ireland" does not swallow the role words.
+        String cityCountry = extractTrailingCityCountry(titleLine);
+        if (!cityCountry.isBlank()) {
+            return cityCountry;
+        }
         Matcher m = Pattern.compile(
-            "\\s+([A-Z][A-Za-z]+(?:\\s+[A-Z][A-Za-z]+)*(?:,\\s*[A-Z][A-Za-z]+(?:\\s+[A-Z][A-Za-z]+)*)?)\\s*$"
+            "\\s+([A-Z][A-Za-z]+(?:\\s+[A-Z][A-Za-z]+)?(?:,\\s*[A-Z][A-Za-z]+(?:\\s+[A-Z][A-Za-z]+)?)?)\\s*$"
         ).matcher(titleLine.strip());
         if (m.find()) {
             String candidate = m.group(1).trim();
-            if (looksLikeLocation(candidate)) {
+            // Keep this fallback narrow: city or "City, Country" only — never role titles.
+            if (looksLikeLocation(candidate)
+                    && candidate.split("\\s+").length <= 2
+                    && !candidate.matches("(?i).*(?:engineer|developer|manager|analyst|consultant|intern|lead|architect).*")) {
                 return candidate;
             }
         }

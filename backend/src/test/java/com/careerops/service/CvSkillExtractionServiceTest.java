@@ -44,6 +44,33 @@ class CvSkillExtractionServiceTest {
     }
 
     @Test
+    void extractFromSkillsSection_stopsAtNextSection_andDropsSummaryJunk() {
+        String cv = """
+            SKILLS
+            Collaboration: Git, GitHub, Jira
+            Languages: Java, JavaScript (ES6+), SQL
+            PROFESSIONAL SUMMARY
+            Full Stack Software Engineer improving application performance by up to 67%,
+            delivering reliable solutions and AI-powered solutions. Brings a proactive
+            mindset while working with PostgreSQL and backend services with Node.js
+            across cloud technologies.
+            EXPERIENCE
+            Software Engineer
+            """;
+
+        List<String> skills = extraction.extractFromSkillsSection(cv);
+
+        assertThat(skills).contains("Git", "GitHub", "Jira", "Java", "SQL");
+        assertThat(skills).noneMatch(s -> s.toLowerCase().contains("performance by up to"));
+        assertThat(skills).noneMatch(s -> s.toLowerCase().contains("delivering reliable"));
+        assertThat(skills).noneMatch(s -> s.toLowerCase().contains("ai-powered solutions"));
+        assertThat(skills).noneMatch(s -> s.toLowerCase().contains("improving application"));
+        assertThat(skills).noneMatch(s -> s.toLowerCase().contains("backend services with"));
+        assertThat(skills).noneMatch(s -> s.toLowerCase().contains("working with postgresql"));
+        assertThat(skills).noneMatch(s -> s.equalsIgnoreCase("cloud technologies"));
+    }
+
+    @Test
     void matchJobDescriptionToCv_checksEachJdSkillAgainstFullCv() {
         String jd = """
             We need React, TypeScript, Node.js, Java, PostgreSQL, Docker, AWS, CI/CD.

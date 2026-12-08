@@ -5,7 +5,6 @@ import org.jspecify.annotations.Nullable;
 import com.careerops.email.WeeklyDigestEmailTemplate;
 import com.careerops.email.WeeklyDigestEmailTemplate.TopJob;
 import com.careerops.email.WeeklyDigestEmailTemplate.WeekStats;
-import com.careerops.model.Notification;
 import com.careerops.repository.UserProfileRepository;
 import com.careerops.repository.SkillRunRepository;
 import com.careerops.repository.UserJobRepository;
@@ -18,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -36,7 +34,6 @@ import java.util.UUID;
  *   3. Query top 3 new jobs (highest match_percent, past 7 days)
  *   4. Render HTML via WeeklyDigestEmailTemplate
  *   5. Send via ResendEmailService
- *   6. Create in-app WEEKLY_DIGEST notification
  */
 @Service
 public class WeeklyDigestService {
@@ -48,7 +45,6 @@ public class WeeklyDigestService {
     private final UserJobRepository       userJobs;
     private final SkillRunRepository      skillRuns;
     private final ResendEmailService      emailService;
-    private final NotificationService     notificationService;
     private final UserConsentService      consentService;
 
     @Value("${app.base-url:http://localhost:5173}")
@@ -59,14 +55,12 @@ public class WeeklyDigestService {
                                UserJobRepository userJobs,
                                SkillRunRepository skillRuns,
                                ResendEmailService emailService,
-                               NotificationService notificationService,
                                UserConsentService consentService) {
         this.profiles            = profiles;
         this.users               = users;
         this.userJobs            = userJobs;
         this.skillRuns           = skillRuns;
         this.emailService        = emailService;
-        this.notificationService = notificationService;
         this.consentService = consentService;
     }
 
@@ -112,23 +106,6 @@ public class WeeklyDigestService {
                 : "\uD83D\uDCC5 Your weekly CareerOps summary";
 
         emailService.send(contact.email(), subject, html);
-
-        // Step 5 - In-app notification
-        String notifBody = stats.jobsMatched() + " jobs matched, "
-                + stats.skillsRun() + " skills run, "
-                + stats.applicationsSent() + " applications sent this week.";
-
-        notificationService.create(
-                userId,
-                Notification.TYPE_WEEKLY_DIGEST,
-                "\uD83D\uDCC5 Your weekly digest is ready",
-                notifBody,
-                Map.of(
-                    "jobsMatched",      stats.jobsMatched(),
-                    "skillsRun",        stats.skillsRun(),
-                    "applicationsSent", stats.applicationsSent()
-                )
-        );
 
         log.debug("Weekly digest sent to user={} email={}", userId, contact.email());
         return true;

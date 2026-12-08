@@ -2,17 +2,11 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   Bell,
-  BellOff,
-  ChevronRight,
-  Clock,
   DollarSign,
   MapPin,
   Plus,
   Search,
-  ToggleLeft,
-  ToggleRight,
   Trash2,
-  Zap,
 } from 'lucide-react';
 import { PageMeta } from '@/components/PageMeta';
 import { AppLoader } from '@/components/ui/AppLoader';
@@ -30,16 +24,6 @@ function fmtSalary(min: number | null, max: number | null) {
   if (min && max) return `${format(min)} - ${format(max)}`;
   if (min) return `${format(min)}+`;
   return max ? `up to ${format(max)}` : null;
-}
-
-function relativeTime(iso: string | null) {
-  if (!iso) return 'Never run';
-  const diff = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
 }
 
 const CreateModal = ({ onClose, onCreate }: { onClose: () => void; onCreate: (watchlist: Watchlist) => void }) => {
@@ -62,13 +46,12 @@ const CreateModal = ({ onClose, onCreate }: { onClose: () => void; onCreate: (wa
         queryKeywords: query,
         location: location || null,
         minSalary: salaryMin ? Number(salaryMin) : null,
-        status: 'active',
-        alertEmail: true,
-        alertInApp: true,
+        status: 'paused',
+        alertEmail: false,
       });
 
       onCreate(watchlist);
-      toast.success('Watchlist created!');
+      toast.success('Saved search created. Automatic alerts are paused.');
       onClose();
     } catch {
       toast.error('Failed to create watchlist.');
@@ -112,41 +95,33 @@ const CreateModal = ({ onClose, onCreate }: { onClose: () => void; onCreate: (wa
 
 const WatchlistCard = ({
   watchlist,
-  onToggle,
   onDelete,
   deleting,
 }: {
   watchlist: Watchlist;
-  onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   deleting: boolean;
 }) => {
-  const isActive = watchlist.status === 'active';
   const queryText = watchlist.queryKeywords ?? 'No keywords set';
 
   return (
-    <div className={`bg-surface-container-lowest border rounded-xl p-4 transition-shadow hover:shadow-sm ${isActive ? 'border-indigo-200' : 'border-outline-variant'}`}>
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 transition-shadow hover:shadow-sm">
       <div className="flex items-start gap-3">
-        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isActive ? 'bg-indigo-100 text-indigo-600' : 'bg-surface-container text-on-surface-variant'}`}>
-          {isActive ? <Bell size={16} /> : <BellOff size={16} />}
+        <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-surface-container text-on-surface-variant">
+          <Bell size={16} />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-semibold text-on-surface">{watchlist.name}</p>
-            {isActive && <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full">Active</span>}
+            <span className="px-1.5 py-0.5 bg-surface-container text-on-surface-variant text-[10px] font-bold rounded-full">Alerts paused</span>
           </div>
           <p className="text-xs text-on-surface-variant mt-1 flex items-center gap-1"><Search size={11} /> {queryText}</p>
           <div className="flex flex-wrap gap-3 mt-2">
             {watchlist.location && <span className="text-[11px] text-on-surface-variant flex items-center gap-1"><MapPin size={10} />{watchlist.location}</span>}
             {fmtSalary(watchlist.minSalary, watchlist.maxSalary) && <span className="text-[11px] text-on-surface-variant flex items-center gap-1"><DollarSign size={10} />{fmtSalary(watchlist.minSalary, watchlist.maxSalary)}</span>}
-            <span className="text-[11px] text-on-surface-variant flex items-center gap-1"><Clock size={10} />{relativeTime(watchlist.lastRunAt)}</span>
-            {watchlist.matchedTotal > 0 && <span className="text-[11px] text-indigo-500 font-semibold">{watchlist.matchedTotal} match{watchlist.matchedTotal !== 1 ? 'es' : ''}</span>}
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <button aria-label={isActive ? 'Pause watchlist' : 'Activate watchlist'} title={isActive ? 'Pause watchlist' : 'Activate watchlist'} onClick={() => onToggle(watchlist.id)} className="p-2 rounded-lg text-on-surface-variant hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
-            {isActive ? <ToggleRight size={17} className="text-indigo-500" /> : <ToggleLeft size={17} />}
-          </button>
           <button aria-label="Delete watchlist" onClick={() => onDelete(watchlist.id)} disabled={deleting} title="Delete watchlist" className="p-2 rounded-lg text-on-surface-variant hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-40">
             <Trash2 size={15} />
           </button>
@@ -180,18 +155,6 @@ const WatchlistsPage = () => {
     void load();
   }, []);
 
-  const handleToggle = async (id: string) => {
-    try {
-      const updated = await watchlistsApi.toggle(id);
-      if (!updated) return;
-
-      setWatchlists(prev => prev.map(watchlist => watchlist.id === id ? updated : watchlist));
-      toast.success('Watchlist updated.');
-    } catch {
-      toast.error('Failed to toggle watchlist.');
-    }
-  };
-
   const handleDelete = async (id: string) => {
     if (!window.confirm('Delete this watchlist?')) return;
 
@@ -213,12 +176,11 @@ const WatchlistsPage = () => {
         name: suggestion.query.slice(0, 40),
         queryKeywords: suggestion.query,
         location: suggestion.location,
-        status: 'active',
-        alertEmail: true,
-        alertInApp: true,
+        status: 'paused',
+        alertEmail: false,
       });
       setWatchlists(prev => [created, ...prev]);
-      toast.success('Watchlist added from suggestion!');
+      toast.success('Saved search added. Automatic alerts are paused.');
     } catch {
       toast.error('Failed to add suggested watchlist.');
     }
@@ -228,8 +190,6 @@ const WatchlistsPage = () => {
     return <AppLoader layout="block" />;
   }
 
-  const activeCount = watchlists.filter(watchlist => watchlist.status === 'active').length;
-  const totalMatches = watchlists.reduce((sum, watchlist) => sum + watchlist.matchedTotal, 0);
 
   return (
     <>
@@ -239,18 +199,16 @@ const WatchlistsPage = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold text-on-surface">Watchlists</h1>
-            <p className="text-sm text-on-surface-variant mt-1">Saved searches that auto-deliver new matches to your pipeline.</p>
+            <p className="text-sm text-on-surface-variant mt-1">Saved search preferences. Automatic matching and alerts are paused until they use real job results.</p>
           </div>
           <button onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold rounded-lg transition-colors">
             <Plus size={15} /> New Watchlist
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {[
             { label: 'Total Watchlists', value: watchlists.length, icon: <Bell size={15} /> },
-            { label: 'Active', value: activeCount, icon: <Zap size={15} /> },
-            { label: 'Total Matches', value: totalMatches, icon: <ChevronRight size={15} /> },
           ].map(stat => (
             <div key={stat.label} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">{stat.icon}</div>
@@ -265,14 +223,14 @@ const WatchlistsPage = () => {
         {watchlists.length > 0 ? (
           <div className="space-y-3">
             {watchlists.map(watchlist => (
-              <WatchlistCard key={watchlist.id} watchlist={watchlist} onToggle={handleToggle} onDelete={handleDelete} deleting={deleting === watchlist.id} />
+              <WatchlistCard key={watchlist.id} watchlist={watchlist} onDelete={handleDelete} deleting={deleting === watchlist.id} />
             ))}
           </div>
         ) : (
           <EmptyState
             icon={<Bell size={28} className="text-slate-300" />}
             message="No watchlists yet"
-            description="Create a saved search to get automatic job alerts delivered to your pipeline."
+            description="Save a search now. Automatic alerts are paused until matching uses real job results."
             cta="New Watchlist"
             onCta={() => setShowModal(true)}
           />

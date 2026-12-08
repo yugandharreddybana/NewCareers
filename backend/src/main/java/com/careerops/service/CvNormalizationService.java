@@ -22,7 +22,7 @@ public class CvNormalizationService {
 
     private static final String SYSTEM_PROMPT = """
         You convert résumé content into a single markdown document suitable for AI job matching.
-        Use Irish/UK English. Use ## headings: Summary, Experience, Skills, Education.
+        Use Irish/UK English. Use ## headings: Summary, Skills, Experience, Education.
         Experience bullets use CAR format (Challenge → Action → Result) where possible.
         Do not invent employers or dates not present in the input. Output markdown only, no code fences.
         """;
@@ -151,6 +151,9 @@ public class CvNormalizationService {
         } else {
             md.append("## Summary\n\n").append(firstParagraph(parsed)).append("\n\n");
         }
+        if (profile != null && profile.getTechStack() != null && profile.getTechStack().length > 0) {
+            md.append("## Skills\n\n").append(String.join(", ", profile.getTechStack())).append("\n\n");
+        }
         if (profile != null && profile.getWorkExperience() != null && !profile.getWorkExperience().isEmpty()) {
             md.append("## Experience\n\n");
             profile.getWorkExperience().forEach(w -> {
@@ -166,9 +169,6 @@ public class CvNormalizationService {
             });
         } else {
             md.append("## Experience\n\n").append(truncate(parsed, 8000)).append("\n\n");
-        }
-        if (profile != null && profile.getTechStack() != null && profile.getTechStack().length > 0) {
-            md.append("## Skills\n\n").append(String.join(", ", profile.getTechStack())).append("\n\n");
         }
         if (profile != null && profile.getEducation() != null && !profile.getEducation().isEmpty()) {
             md.append("## Education\n\n");

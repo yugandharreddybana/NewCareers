@@ -15,6 +15,7 @@
 import { useState } from 'react';
 import { Search, SlidersHorizontal, X, Wifi, Stamp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { AppLoader } from '@/components/ui/AppLoader';
 import type { SearchParams } from '@/services/discoveryApi';
 
 const LOCATION_OPTIONS = [
@@ -116,7 +117,7 @@ export default function JobSearchBar({ onSearch, loading = false }: Props) {
           className="h-10 px-5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl
                      font-semibold text-sm transition-all disabled:opacity-50 shrink-0"
         >
-          {loading ? 'Searching…' : 'Search'}
+          {loading ? <AppLoader layout="inline" size="sm" label="Searching…" /> : 'Search'}
         </button>
       </div>
 

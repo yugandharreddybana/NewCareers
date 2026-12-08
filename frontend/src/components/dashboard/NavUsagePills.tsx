@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { DailyQuota, PeriodQuota } from '@/types';
 import { useUsageLimits } from '@/hooks/queries/useUsageLimits';
 import { isCompleteUsageLimits } from '@/lib/usageLimitsUtils';
@@ -33,7 +34,7 @@ function formatResetTooltip(quota: DailyQuota | PeriodQuota): string {
   return `${quota.resetDescription} (${when})`;
 }
 
-function UsagePill({
+const UsagePill = memo(function UsagePill({
   label,
   remaining,
   limit,
@@ -49,7 +50,7 @@ function UsagePill({
 
   return (
     <span
-      className={`hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-mono text-[12px] leading-4 whitespace-nowrap ${pillTone(remaining, limit)}`}
+      className={`hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-mono text-[12px] leading-4 whitespace-nowrap ${pillTone(remaining, limit)}`}
       title={`${label}: ${displayRemaining} / ${displayLimit} left. ${formatResetTooltip(quota)}`}
       aria-label={`${label}: ${displayRemaining} of ${displayLimit} remaining`}
     >
@@ -60,14 +61,14 @@ function UsagePill({
       </span>
     </span>
   );
-}
+});
 
-export function NavUsagePills() {
+export const NavUsagePills = memo(function NavUsagePills() {
   const { data, isError, isLoading, refetch, isFetching } = useUsageLimits();
 
   if (isLoading) {
     return (
-      <div className="hidden md:flex items-center shrink-0">
+      <div className="hidden lg:flex items-center shrink-0">
         <AppLoader layout="inline" size="sm" />
       </div>
     );
@@ -75,7 +76,7 @@ export function NavUsagePills() {
 
   if (isError || !isCompleteUsageLimits(data)) {
     return (
-      <div className="hidden md:flex items-center gap-2 shrink-0">
+      <div className="hidden lg:flex items-center gap-2 shrink-0">
         <span className="font-label-sm text-label-sm text-on-surface-variant">Usage unavailable</span>
         <button
           type="button"
@@ -90,7 +91,7 @@ export function NavUsagePills() {
   }
 
   return (
-    <div className="hidden md:flex items-center gap-1.5 lg:gap-2 shrink-0 min-w-0">
+    <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0 min-w-0">
       <UsagePill
         label="Jobs"
         remaining={data.jobDelivery.remaining}
@@ -111,4 +112,4 @@ export function NavUsagePills() {
       />
     </div>
   );
-}
+});

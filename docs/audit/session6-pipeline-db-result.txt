@@ -1,0 +1,5 @@
+STATUS     | KANBAN_COLUMN | SOFT_DELETED | IS_FAVORITE
+Applied    | Applied       | FALSE        | TRUE
+Discovered | Discovered    | TRUE         | FALSE
+Interview  | Interview     | FALSE        | FALSE
+(3 rows, 40 ms)

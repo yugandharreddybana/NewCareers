@@ -3,6 +3,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import Signup from './Signup';
+import { ThemeProvider } from '@/context/ThemeContext';
 
 const createSignupIntent = vi.hoisted(() => vi.fn());
 
@@ -17,9 +18,11 @@ describe('Signup', () => {
   it('validates email before creating a signup intent', () => {
     render(
       <HelmetProvider>
-        <MemoryRouter>
-          <Signup />
-        </MemoryRouter>
+        <ThemeProvider>
+          <MemoryRouter>
+            <Signup />
+          </MemoryRouter>
+        </ThemeProvider>
       </HelmetProvider>,
     );
 

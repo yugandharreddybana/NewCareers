@@ -12,16 +12,14 @@ export type Basics = {
   name: string;
   headline: string;
   email: string;
-  phone: string;
-  dob: string;
+  phoneCountryCode: string;
+  phoneNumber: string;
   website: string;
-  address: string;
   city: string;
   country: string;
   linkedin: string;
   github: string;
   summary: string;
-  showAge: boolean;
 };
 
 export type SkillItem = { id: string; name: string; group: string };
@@ -88,7 +86,6 @@ export type CustomSection = {
   countsAs: string;
   items: CustomItem[];
 };
-export type FactItem = { id: string; text: string };
 export type Photo = { dataUrl?: string; contentType?: string } | null;
 
 export type ProfileData = {
@@ -103,7 +100,6 @@ export type ProfileData = {
   publications: PublicationItem[];
   references: ReferenceItem[];
   customSections: CustomSection[];
-  facts: FactItem[];
 };
 
 export type Workplace = {
@@ -215,16 +211,14 @@ export const emptyBasics = (): Basics => ({
   name: '',
   headline: '',
   email: '',
-  phone: '',
-  dob: '',
+  phoneCountryCode: '',
+  phoneNumber: '',
   website: '',
-  address: '',
   city: '',
   country: '',
   linkedin: '',
   github: '',
   summary: '',
-  showAge: false,
 });
 
 export const emptyProfileData = (): ProfileData => ({
@@ -239,7 +233,6 @@ export const emptyProfileData = (): ProfileData => ({
   publications: [],
   references: [],
   customSections: [],
-  facts: [],
 });
 
 export function profileStrength(data: ProfileData): { percent: number; hint: string } {

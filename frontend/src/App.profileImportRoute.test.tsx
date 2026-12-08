@@ -32,7 +32,7 @@ describe('profile import route', () => {
       ],
       {
         initialEntries: ['/account/profile/import'],
-        future: { v7_relativeSplatPath: true, v7_startTransition: true },
+        future: { v7_relativeSplatPath: true },
       },
     );
 

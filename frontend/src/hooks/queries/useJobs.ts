@@ -268,7 +268,7 @@ export function useJobFavoriteMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ userJobId, isFavorite }: { userJobId: string; isFavorite: boolean }) =>
-      kanbanApi.patch(userJobId, { status: isFavorite ? 'favorite' : 'unfavorite' }),
+      kanbanApi.patch(userJobId, { isFavorite }),
 
     onMutate: async ({ userJobId, isFavorite }) => {
       await qc.cancelQueries({ queryKey: queryKeys.jobs.list() });

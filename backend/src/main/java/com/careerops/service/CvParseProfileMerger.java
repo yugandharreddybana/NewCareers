@@ -47,12 +47,12 @@ final class CvParseProfileMerger {
             profile.setPortfolioItems(projects);
         }
 
-        String[] tech = cap(parsed.extractedTechStack(), 20);
+        String[] tech = cap(parsed.extractedTechStack(), 80);
         if (tech.length > 0) {
             profile.setTechStack(tech);
         }
 
-        String[] roles = cap(parsed.extractedTargetRoles(), 10);
+        String[] roles = cap(parsed.extractedTargetRoles(), 20);
         if (roles.length > 0) {
             profile.setTargetRoles(roles);
         }

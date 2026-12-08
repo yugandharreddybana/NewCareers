@@ -2,32 +2,6 @@ import { api } from './api';
 import { tokenStore } from '@/lib/tokenStore';
 import type { User } from '@/types';
 
-export interface SessionItem {
-  id: string;
-  deviceInfo: string;
-  ipAddress: string | null;
-  userAgent: string | null;
-  lastActiveAt: string;
-  expiresAt: string;
-  current: boolean;
-  createdAt: string;
-}
-
-export interface SecurityActivityItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  action: string;
-  createdAt: string;
-}
-
-export interface SecurityActivityResponse {
-  entries: SecurityActivityItem[];
-  total: number;
-  page: number;
-  size: number;
-}
-
 export const securityApi = {
   changePassword: async (body: {
     currentPassword: string;
@@ -37,18 +11,4 @@ export const securityApi = {
     if (r.data.token) tokenStore.setAccessOnly(r.data.token);
     return r.data;
   },
-
-  listSessions: (): Promise<SessionItem[]> =>
-    api.get<SessionItem[]>('/account/sessions').then(r => r.data),
-
-  revokeSession: (sessionId: string): Promise<void> =>
-    api.delete(`/account/sessions/${sessionId}`).then(() => undefined),
-
-  revokeOtherSessions: (): Promise<{ revoked: number }> =>
-    api.post<{ revoked: number }>('/account/sessions/revoke-others', {}).then(r => r.data),
-
-  getActivity: (page = 0, size = 10): Promise<SecurityActivityResponse> =>
-    api
-      .get<SecurityActivityResponse>('/account/security/activity', { params: { page, size } })
-      .then(r => r.data),
 };

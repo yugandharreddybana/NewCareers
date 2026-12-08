@@ -22,7 +22,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -36,14 +35,11 @@ public class NetworkingService {
 
     private final NetworkContactRepository contacts;
     private final ContactInteractionRepository interactions;
-    private final AuditLogService audit;
 
     public NetworkingService(NetworkContactRepository contacts,
-                             ContactInteractionRepository interactions,
-                             AuditLogService audit) {
+                             ContactInteractionRepository interactions) {
         this.contacts     = contacts;
         this.interactions = interactions;
-        this.audit        = audit;
     }
 
     // ── Create contact ─────────────────────────────────────────────────────────
@@ -74,8 +70,6 @@ public class NetworkingService {
                 .build();
 
         contacts.save(c);
-        audit.log(userId, "NETWORKING_CONTACT_CREATED",
-                Map.of("contactId", c.getId().toString(), "name", c.getName()));
         log.info("Contact created: {} for user {}", c.getId(), userId);
         return toResponse(c, null);
     }
@@ -119,8 +113,6 @@ public class NetworkingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Contact not found"));
         c.setPipelineStage(newStage);
         contacts.save(c);
-        audit.log(userId, "NETWORKING_STAGE_UPDATED",
-                Map.of("contactId", contactId.toString(), "stage", newStage.name()));
         List<ContactInteraction> ci =
                 interactions.findByContactIdOrderByCreatedAtDesc(c.getId());
         InteractionSummary last = ci.isEmpty() ? null : toSummary(ci.get(0));
@@ -135,8 +127,6 @@ public class NetworkingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Contact not found"));
         interactions.deleteByContactId(contactId);
         contacts.delete(c);
-        audit.log(userId, "NETWORKING_CONTACT_DELETED",
-                Map.of("contactId", contactId.toString()));
         log.info("Contact deleted: {} by user {}", contactId, userId);
     }
 
@@ -162,9 +152,6 @@ public class NetworkingService {
         advancePipelineStage(contact, ci);
         contacts.save(contact);
 
-        audit.log(userId, "NETWORKING_INTERACTION_LOGGED",
-                Map.of("contactId", contactId.toString(),
-                        "type", req.interactionType().name()));
         return toInteractionResponse(ci);
     }
 
@@ -239,8 +226,6 @@ public class NetworkingService {
             return new CsvImportResult(imported, skipped, List.of("Read error: " + e.getMessage()));
         }
 
-        audit.log(userId, "NETWORKING_CSV_IMPORTED",
-                Map.of("imported", String.valueOf(imported), "skipped", String.valueOf(skipped)));
         log.info("CSV import for user {}: {} imported, {} skipped", userId, imported, skipped);
         return new CsvImportResult(imported, skipped, errors);
     }

@@ -3,11 +3,9 @@
 -- H2-safe: avoid NOT NULL on add-column (Hibernate/H2 copy-table path rejects NULLs).
 
 ALTER TABLE careerops.user_profiles
-    ADD COLUMN IF NOT EXISTS phone            VARCHAR(64);
+    ADD COLUMN IF NOT EXISTS phone_country_code   VARCHAR(10);
 ALTER TABLE careerops.user_profiles
-    ADD COLUMN IF NOT EXISTS dob              VARCHAR(32);
-ALTER TABLE careerops.user_profiles
-    ADD COLUMN IF NOT EXISTS show_age         BOOLEAN DEFAULT FALSE;
+    ADD COLUMN IF NOT EXISTS phone_number         VARCHAR(64);
 ALTER TABLE careerops.user_profiles
     ADD COLUMN IF NOT EXISTS street_address   VARCHAR(255);
 ALTER TABLE careerops.user_profiles
@@ -29,7 +27,6 @@ ALTER TABLE careerops.user_profiles
 ALTER TABLE careerops.user_profiles
     ADD COLUMN IF NOT EXISTS photo            JSONB;
 
-UPDATE careerops.user_profiles SET show_age = FALSE WHERE show_age IS NULL;
 UPDATE careerops.user_profiles SET profile_data_legacy = '{}'::jsonb WHERE profile_data_legacy IS NULL;
 
 -- Seed city/country from location when shaped like "City, Country"

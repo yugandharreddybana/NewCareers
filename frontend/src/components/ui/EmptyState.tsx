@@ -3,6 +3,7 @@
  * Reusable empty-state component used across all pages/lists.
  */
 import { ReactNode } from 'react';
+import { AppLoader } from '@/components/ui/AppLoader';
 
 type Props = {
   /** Icon element - typically a lucide icon */
@@ -62,7 +63,7 @@ export default function EmptyState({
             className="px-7 py-3 bg-primary text-on-primary rounded-xl font-bold
                        text-sm hover:opacity-90 transition-all disabled:opacity-50"
           >
-            {ctaLoading ? 'Loading…' : cta}
+            {ctaLoading ? <AppLoader layout="inline" size="sm" label="Loading…" /> : cta}
           </button>
 
           {secondaryCta && onSecondaryCta && (

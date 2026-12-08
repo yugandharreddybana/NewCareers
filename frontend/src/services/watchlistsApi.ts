@@ -18,7 +18,6 @@ export interface Watchlist {
   sponsorshipRequired: boolean;
   minMatchScore: number;
   alertEmail: boolean;
-  alertInApp: boolean;
   status: 'active' | 'paused';
   lastRunAt: string | null;
   matchedTotal: number;

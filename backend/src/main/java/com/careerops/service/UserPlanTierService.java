@@ -86,12 +86,8 @@ public class UserPlanTierService {
     }
 
     private void persistTierIfChanged(UUID userId, PlanTier tier) {
-        userProfileRepository.findByUserId(userId).ifPresent(profile -> {
-            if (profile.getPlanTier() != tier) {
-                profile.setPlanTier(tier);
-                userProfileRepository.save(profile);
-                log.info("Updated planTier userId={} tier={}", userId, tier);
-            }
-        });
+        if (userProfileRepository.patchPlanTier(userId, tier) > 0) {
+            log.info("Updated planTier userId={} tier={}", userId, tier);
+        }
     }
 }

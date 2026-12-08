@@ -97,10 +97,13 @@ export function CvUploadDropzone({
           </label>
         )}
         <div
-          className={`onboarding-cv-zone group${dragOver && !disabled ? ' onboarding-cv-zone--active' : ''}${disabled ? ' onboarding-cv-zone--disabled' : ''}`}
+          className={`relative onboarding-cv-zone group${dragOver && !disabled ? ' onboarding-cv-zone--active' : ''}${disabled ? ' onboarding-cv-zone--disabled' : ''}`}
           role="button"
           tabIndex={disabled ? -1 : 0}
           aria-disabled={disabled || undefined}
+          onClick={() => {
+            if (!disabled) inputRef.current?.click();
+          }}
           onKeyDown={e => {
             if (disabled) return;
             if (e.key === 'Enter' || e.key === ' ') {
@@ -127,7 +130,7 @@ export function CvUploadDropzone({
             type="file"
             accept={ACCEPT}
             disabled={disabled}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10 disabled:cursor-not-allowed"
+            className="sr-only"
             onChange={e => {
               acceptFile(e.target.files?.[0] ?? null);
               e.target.value = '';

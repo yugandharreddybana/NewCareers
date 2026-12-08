@@ -43,10 +43,10 @@ const PLANS: PricingPlan[] = [
     planCode: 'FREE',
     name: 'Free',
     monthlyPrice: 0,
-    description: 'Try one application with the core AI apply pack.',
+    description: 'Find matching roles and prepare materials for your own applications.',
     limitFeatures: [
       { text: '5 AI runs per month' },
-      { text: '10 auto-apply runs per month' },
+      { text: 'Job matching and application preparation' },
     ],
     cta: 'Get Started Free',
     ctaVariant: 'outline',
@@ -57,7 +57,7 @@ const PLANS: PricingPlan[] = [
     name: 'Pro',
     checkoutPlan: 'PRO',
     monthlyPrice: 19,
-    description: 'Run your full job search: apply, interview, and pipeline tools.',
+    description: 'Prepare tailored materials and track the jobs you apply to yourself.',
     limitFeatures: [
       { text: '200 AI runs per month', textVariant: 'default' },
       { text: 'Unlimited job tracking', textVariant: 'default' },
@@ -171,7 +171,7 @@ export default function BillingPage() {
   return (
     <>
       <PageMeta title="Pricing" />
-      <div className="font-sans antialiased min-h-screen flex flex-col text-on-surface bg-surface">
+      <div className="pricing-page font-sans antialiased min-h-screen flex flex-col text-on-surface bg-surface">
         {user ? <DashboardTopNav /> : <MarketingNav activeLink="pricing" />}
 
         <main className={`flex-grow pb-stack-xl app-shell w-full flex flex-col items-center ${user ? 'pt-stack-xl' : 'pt-[calc(8rem+var(--status-banner-height,0px))]'}`}>
@@ -277,7 +277,7 @@ export default function BillingPage() {
                         key={`${feature.excluded ? 'x' : 'i'}-${feature.text}`}
                         className={`flex items-center gap-2 font-body-md text-body-md ${
                           feature.excluded
-                            ? 'text-on-surface-variant/70 line-through'
+                            ? 'text-on-surface-variant line-through'
                             : feature.textVariant === 'default'
                               ? featureTextClass
                               : 'text-on-surface-variant'

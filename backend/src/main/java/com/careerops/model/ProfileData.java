@@ -47,16 +47,13 @@ public class ProfileData {
     @Builder.Default
     private List<CustomSection> customSections = new ArrayList<>();
 
-    @Builder.Default
-    private List<FactItem> facts = new ArrayList<>();
-
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
     public static class Basics {
         private String name;
         private String headline;
         private String email;
-        private String phone;
-        private String dob;
+        private String phoneCountryCode;
+        private String phoneNumber;
         private String website;
         private String address;
         private String city;
@@ -64,8 +61,6 @@ public class ProfileData {
         private String linkedin;
         private String github;
         private String summary;
-        @Builder.Default
-        private boolean showAge = false;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -227,14 +222,6 @@ public class ProfileData {
         private String countsAs = "EXTRA_ACTIVITIES";
         @Builder.Default
         private List<CustomItem> items = new ArrayList<>();
-        @Builder.Default
-        private int sort = 0;
-    }
-
-    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-    public static class FactItem {
-        private String id;
-        private String text;
         @Builder.Default
         private int sort = 0;
     }

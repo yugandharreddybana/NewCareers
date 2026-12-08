@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Moon, Sun } from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useAuth } from '@/context/authCtx';
 import { useTheme } from '@/context/ThemeContext';
 import { BrandLogo } from '@/components/ui/BrandLogo';
-import NotificationBell from '@/components/notifications/NotificationBell';
 import { NavUsagePills } from '@/components/dashboard/NavUsagePills';
 import { NavJobLimitNotice } from '@/components/dashboard/NavJobLimitNotice';
 
@@ -20,9 +19,12 @@ export function DashboardTopNav() {
   const location = useLocation();
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const isDashboard = location.pathname === '/dashboard';
+  const isJobs =
+    location.pathname.startsWith('/jobs') || location.pathname.startsWith('/kanban');
   const isSettings = location.pathname.startsWith('/account');
 
   const navLinkClass = (active: boolean) =>
@@ -34,6 +36,7 @@ export function DashboardTopNav() {
     if (signingOut) return;
     setSigningOut(true);
     setMenuOpen(false);
+    setMobileOpen(false);
     try {
       await signOut();
     } catch {
@@ -42,6 +45,11 @@ export function DashboardTopNav() {
     navigate('/login', { replace: true });
     setSigningOut(false);
   }, [signOut, navigate, signingOut]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -62,29 +70,28 @@ export function DashboardTopNav() {
   const isDark = resolvedTheme === 'dark';
 
   return (
-    <nav className="w-full sticky top-0 z-50 bg-background border-b border-outline-variant">
-      <div className="flex items-center h-14 app-shell gap-2 sm:gap-4">
-        <BrandLogo to="/dashboard" className="h-8 w-auto" />
-        <div className="flex flex-1 justify-center items-center gap-4 sm:gap-6 min-w-0">
-          <Link
-            id="nav-dashboard"
+    <header className="w-full sticky top-0 z-50 bg-background border-b border-outline-variant">
+      <nav className="flex items-center h-14 app-shell gap-2 sm:gap-3 min-w-0" aria-label="App">
+        {/* Left: logo + primary links (never centered against icon cluster) */}
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
+          <BrandLogo
             to="/dashboard"
-            className={navLinkClass(isDashboard)}
-          >
-            Dashboard
-          </Link>
-          <Link
-            id="nav-jobs"
-            to="/jobs"
-            className={navLinkClass(location.pathname.startsWith('/jobs') || location.pathname.startsWith('/kanban'))}
-          >
-            Jobs
-          </Link>
+            className="h-7 sm:h-8 w-auto max-w-[7.25rem] sm:max-w-[9rem] lg:max-w-none overflow-hidden"
+          />
+          <div className="hidden sm:flex items-center gap-3 md:gap-5 min-w-0">
+            <Link id="nav-dashboard" to="/dashboard" className={navLinkClass(isDashboard)}>
+              Dashboard
+            </Link>
+            <Link id="nav-jobs" to="/jobs" className={navLinkClass(isJobs)}>
+              Jobs
+            </Link>
+          </div>
         </div>
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+
+        {/* Right: progressive disclosure by breakpoint */}
+        <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
           <NavUsagePills />
           <NavJobLimitNotice />
-          <NotificationBell />
           <button
             type="button"
             onClick={toggleTheme}
@@ -97,16 +104,24 @@ export function DashboardTopNav() {
           <Link
             id="nav-account"
             to="/account"
-            className={`p-2 rounded-lg transition-colors ${isSettings ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'}`}
+            className={`hidden md:inline-flex p-2 rounded-lg transition-colors ${
+              isSettings
+                ? 'text-primary'
+                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+            }`}
             aria-label="Settings"
             aria-current={isSettings ? 'page' : undefined}
           >
             <span className="material-symbols-outlined text-[20px]">settings</span>
           </Link>
+
           <div className="relative" ref={menuRef}>
             <button
               type="button"
-              onClick={() => setMenuOpen(v => !v)}
+              onClick={() => {
+                setMenuOpen(v => !v);
+                setMobileOpen(false);
+              }}
               className="h-8 w-8 rounded-lg bg-surface-container-high overflow-hidden border border-outline-variant flex items-center justify-center text-on-surface font-label-sm text-label-sm hover:bg-surface-container-highest transition-colors"
               aria-label="Account menu"
               aria-expanded={menuOpen}
@@ -117,7 +132,7 @@ export function DashboardTopNav() {
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-44 rounded-lg border border-outline-variant bg-surface-container-lowest shadow-lg py-1 z-50"
+                className="absolute right-0 mt-2 w-48 rounded-lg border border-outline-variant bg-surface-container-lowest shadow-lg py-1 z-50"
               >
                 <Link
                   role="menuitem"
@@ -147,8 +162,49 @@ export function DashboardTopNav() {
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            className="sm:hidden p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileOpen}
+            onClick={() => {
+              setMobileOpen(v => !v);
+              setMenuOpen(false);
+            }}
+          >
+            {mobileOpen ? <X size={20} strokeWidth={1.75} /> : <Menu size={20} strokeWidth={1.75} />}
+          </button>
         </div>
-      </div>
-    </nav>
+      </nav>
+
+      {mobileOpen && (
+        <div className="sm:hidden border-t border-outline-variant bg-background px-4 py-3 app-shell">
+          <div className="flex flex-col gap-1">
+            <Link
+              to="/dashboard"
+              className={`rounded-lg px-3 py-2.5 text-sm ${isDashboard ? 'bg-primary/10 text-primary font-medium' : 'text-on-surface hover:bg-surface-container-high'}`}
+              onClick={() => setMobileOpen(false)}
+            >
+              Dashboard
+            </Link>
+            <Link
+              to="/jobs"
+              className={`rounded-lg px-3 py-2.5 text-sm ${isJobs ? 'bg-primary/10 text-primary font-medium' : 'text-on-surface hover:bg-surface-container-high'}`}
+              onClick={() => setMobileOpen(false)}
+            >
+              Jobs
+            </Link>
+            <Link
+              to="/account"
+              className={`rounded-lg px-3 py-2.5 text-sm ${isSettings ? 'bg-primary/10 text-primary font-medium' : 'text-on-surface hover:bg-surface-container-high'}`}
+              onClick={() => setMobileOpen(false)}
+            >
+              Settings
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
   );
 }

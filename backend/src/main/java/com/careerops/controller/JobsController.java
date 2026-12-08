@@ -226,16 +226,13 @@ public class JobsController {
         return out.toArray(new String[0]);
     }
 
-    /**
-     * Soft-deletes every job in the user's pipeline (Discovered, Applied, etc.).
-     * Use before re-running onboarding delivery or after changing match preferences.
-     */
+    /** Clears only untouched discovery rows; tracked application history is retained. */
     @DeleteMapping("/pipeline")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void clearPipeline() {
         UUID uid = AuthUtil.currentUserId();
-        int removed = userJobs.softDeleteAllByUserId(uid, java.time.Instant.now());
+        int removed = userJobs.softDeleteDiscoveredByUserId(uid, java.time.Instant.now());
         org.slf4j.LoggerFactory.getLogger(JobsController.class)
                 .info("Cleared {} pipeline jobs for user {}", removed, uid);
     }
@@ -291,7 +288,8 @@ public class JobsController {
             return delivery.deliver(uid, count);
         } catch (Exception e) {
             log.error("Job fetch failed for user {}: {}", uid, e.getMessage(), e);
-            return new FetchSummary(0, limits.getCount(uid), limits.maxForUser(uid), limits.remaining(uid));
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Job search failed. Please try again later.");
         }
     }
 

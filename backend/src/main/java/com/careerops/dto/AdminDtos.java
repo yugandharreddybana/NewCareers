@@ -1,7 +1,6 @@
 package com.careerops.dto;
 
 import java.util.List;
-import java.util.Map;
 
 public class AdminDtos {
 
@@ -9,8 +8,6 @@ public class AdminDtos {
         long totalUsers,
         long activeUsers,
         long jobsDeliveredToday,
-        long auditEventsToday,
-        List<Map<String, Object>> topAuditEvents,
         long activeFlagCount,
         String asOf
     ) {}

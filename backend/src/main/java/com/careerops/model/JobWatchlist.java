@@ -56,10 +56,6 @@ public class JobWatchlist {
     private boolean alertEmail = true;
 
     @Builder.Default
-    @Column(name = "alert_in_app", nullable = false)
-    private boolean alertInApp = true;
-
-    @Builder.Default
     @Column(nullable = false, length = 20)
     private String status = "active";
 

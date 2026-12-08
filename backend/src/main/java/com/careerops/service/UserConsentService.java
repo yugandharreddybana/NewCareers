@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -37,17 +36,14 @@ public class UserConsentService {
     private final UserConsentRepository repo;
     private final UserRepository users;
     private final SkillRunRepository skillRuns;
-    private final AuditLogService audit;
 
     public UserConsentService(
             UserConsentRepository repo,
             UserRepository users,
-            SkillRunRepository skillRuns,
-            AuditLogService audit) {
+            SkillRunRepository skillRuns) {
         this.repo = repo;
         this.users = users;
         this.skillRuns = skillRuns;
-        this.audit = audit;
     }
 
     public boolean hasConsent(UUID userId, ConsentType type) {
@@ -107,8 +103,6 @@ public class UserConsentService {
                 .userAgent(request != null ? request.getHeader("User-Agent") : null)
                 .build();
         UserConsent saved = repo.save(row);
-        audit.log(userId, "CONSENT_RECORDED", request,
-                Map.of("type", type.name(), "accepted", accepted, "version", version));
         return saved;
     }
 
@@ -180,10 +174,6 @@ public class UserConsentService {
         int skillRunsDeleted = skillRuns.deleteByUserIdAndCreatedAtBefore(userId, cutoff);
 
         if (hadConsent) {
-            audit.log(userId, "AI_CONSENT_WITHDRAWN", request,
-                    Map.of(
-                            "version", com.careerops.dto.ConsentDtos.CONSENT_VERSION,
-                            "skillRunsDeleted", skillRunsDeleted));
         }
 
         return new WithdrawAiConsentResult(consentRow, skillRunsDeleted);

@@ -1,4 +1,18 @@
-export function MonthYearField({
+import { memo, useCallback } from 'react';
+import { Input } from '@/components/ui/Input';
+
+function shallowEqualSkipFunctions(prev: Record<string, unknown>, next: Record<string, unknown>): boolean {
+  const keys = Object.keys(prev);
+  if (keys.length !== Object.keys(next).length) return false;
+  return keys.every((k) => {
+    const pv = prev[k];
+    const nv = next[k];
+    if (typeof pv === 'function' || typeof nv === 'function') return true;
+    return Object.is(pv, nv);
+  });
+}
+
+export const MonthYearField = memo(function MonthYearField({
   label,
   year,
   month,
@@ -15,38 +29,47 @@ export function MonthYearField({
   minYear?: number;
   maxYear?: number;
 }) {
+  const handleMonthChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      const val = e.target.value ? Number(e.target.value) : null;
+      onChange(year, val);
+    },
+    [onChange, year],
+  );
+  const handleYearChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const val = e.target.value ? Number(e.target.value) : null;
+      onChange(val, month);
+    },
+    [onChange, month],
+  );
+
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-[rgb(var(--nc-on-surface-variant))]">{label}</span>
       <div className="flex gap-2">
         <select
-          className="nc-input"
+          className="input"
           disabled={disabled}
           value={month ?? ''}
-          onChange={(e) => {
-            const val = e.target.value ? Number(e.target.value) : null;
-            onChange(year, val);
-          }}
+          onChange={handleMonthChange}
         >
-          <option value="">Month</option>
+          <option value="">e.g., Jan</option>
           {Array.from({ length: 12 }, (_, i) => (
             <option key={i + 1} value={i + 1}>
               {new Date(2000, i, 1).toLocaleString('en', { month: 'short' })}
             </option>
           ))}
         </select>
-        <input
-          className="nc-input w-24"
+        <Input
+          className="w-24"
           type="number"
           disabled={disabled}
           min={minYear}
           max={maxYear}
-          placeholder="Year"
+          placeholder="e.g., 2022"
           value={year ?? ''}
-          onChange={(e) => {
-            const val = e.target.value ? Number(e.target.value) : null;
-            onChange(val, month);
-          }}
+          onChange={handleYearChange}
         />
       </div>
       <p className="mt-1 text-xs text-[rgb(var(--nc-on-surface-variant))]">
@@ -54,9 +77,9 @@ export function MonthYearField({
       </p>
     </label>
   );
-}
+}, shallowEqualSkipFunctions);
 
-export function Field({
+export const Field = memo(function Field({
   label,
   value,
   onChange,
@@ -75,23 +98,26 @@ export function Field({
   placeholder?: string;
   hint?: string;
 }) {
-  return (
-    <label className={wide ? 'block text-sm sm:col-span-2' : 'block text-sm'}>
-      <span className="mb-1 block text-[rgb(var(--nc-on-surface-variant))]">{label}</span>
-      <input
-        className="nc-input w-full"
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onBlur}
-      />
-      {hint ? <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">{hint}</span> : null}
-    </label>
-  );
-}
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value), [
+    onChange,
+  ]);
 
-export function TextArea({
+  return (
+    <Input
+      label={label}
+      type={type}
+      value={value}
+      placeholder={placeholder}
+      onChange={handleChange}
+      onBlur={onBlur}
+      className="w-full"
+      {...(hint ? { hint } : {})}
+      {...(wide ? { wrapperClassName: 'sm:col-span-2' } : {})}
+    />
+  );
+}, shallowEqualSkipFunctions);
+
+export const TextArea = memo(function TextArea({
   label,
   value,
   onChange,
@@ -104,16 +130,20 @@ export function TextArea({
   rows?: number;
   placeholder?: string;
 }) {
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value), [
+    onChange,
+  ]);
+
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-[rgb(var(--nc-on-surface-variant))]">{label}</span>
       <textarea
-        className="nc-input w-full"
+        className="input w-full"
         rows={rows}
         value={value}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={handleChange}
       />
     </label>
   );
-}
+}, shallowEqualSkipFunctions);

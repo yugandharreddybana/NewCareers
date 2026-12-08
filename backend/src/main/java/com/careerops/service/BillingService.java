@@ -189,7 +189,7 @@ public class BillingService {
         return switch (plan) {
             case FREE -> List.of(
                     limits.aiSkillRunsPerMonth() + " AI runs per month",
-                    limits.jobApplicationsPerMonth() + " auto-apply runs per month",
+                    "Job matching and application preparation",
                     "Job Evaluation",
                     "Tailor My CV",
                     "Cover Letter");
@@ -200,7 +200,7 @@ public class BillingService {
                     "Everything in Free",
                     "Interview Prep",
                     "Salary Negotiation",
-                    "Apply + Outreach + Research",
+                    "Application Prep + Outreach + Research",
                     "Skills Gap Plan",
                     "Compare & Triage");
             case ENTERPRISE -> List.of(

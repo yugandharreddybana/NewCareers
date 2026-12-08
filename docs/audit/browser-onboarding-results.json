@@ -1,0 +1,30 @@
+{
+  "label": "SYNTHETIC AUDIT / onboarding CV boundaries",
+  "events": [
+    {
+      "status": 200,
+      "path": "/api/v1/csrf"
+    },
+    {
+      "status": 200,
+      "path": "/api/v1/auth/signup-intent"
+    },
+    {
+      "status": 200,
+      "path": "/api/v1/auth/onboarding/parse-cv"
+    },
+    {
+      "status": 200,
+      "path": "/api/v1/csrf"
+    }
+  ],
+  "invalidUrlAlert": null,
+  "valid-cv.txt": false,
+  "oversized.pdf": false,
+  "validSelected": true,
+  "afterUploadUrl": "http://localhost:15173/onboarding",
+  "afterUploadHeading": "Tell us about your background",
+  "afterUploadExcerpt": "PROFILE COMPLETENESS\n33%\ncheck_circle\nBasic Identity\nradio_button_unchecked\nExperience Mapping\nradio_button_unchecked\nStrategic Preferences\nCAREER TRAJECTORY PROJECTION\nENTRY\n\nRapid skill ramp - foundation & first-role momentum\n\ntrending_up\n0-2 yrs\nENTRY\nMID\nSENIOR\nLEAD\nshield_lock\n\nSecure Session\n\nAES-256 End-to-End Encryption\n\ncheck\nBasic Info\n2\nExperience\n3\nPreferences\nTell us about your background\n\nAdd your work experience, education, and projects so we can match you to the right roles.\n\nwork\nWork Experience\n0 positions\nexpand_more\nschool\nEducation\n0 schools\nexpand_more\ncode\nProjects\n0 projects\nexpand_more\nBack\nContinue\narrow_forward\nWe could not detect work experience in your CV. Please add it manually.\nFile must be 5 MB or smaller.\nPlease upload a PDF or DOCX file.",
+  "afterReloadHeading": "Let's build your professional profile",
+  "afterReloadExcerpt": "PROFILE COMPLETENESS\n0%\nradio_button_unchecked\nBasic Identity\nradio_button_unchecked\nExperience Mapping\nradio_button_unchecked\nStrategic Preferences\nCAREER TRAJECTORY PROJECTION\n\nSelect years of experience to personalize your career projection\n\nENTRY\nMID\nSENIOR\nLEAD\nshield_lock\n\nSecure Session\n\nAES-"
+}

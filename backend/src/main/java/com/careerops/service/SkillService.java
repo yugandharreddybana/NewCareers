@@ -14,7 +14,6 @@ import com.careerops.model.UserProfile;
 import com.careerops.exception.ApiException;
 import org.springframework.http.HttpStatus;
 import com.careerops.model.AgentResult;
-import com.careerops.model.Notification;
 import com.careerops.model.SkillConversation;
 import com.careerops.model.SkillRun;
 import com.careerops.repository.SkillConversationRepository;
@@ -73,16 +72,14 @@ import java.util.concurrent.TimeUnit;
  *   On a successful Done result (Phase 1 only, since Phase 2 returns before
  *   reaching handleAgentResult), fires:
  * - sendSkillCompleteEmail(userId, skillDisplayName, jobTitle)
- * - notificationService.create(..., SKILL_COMPLETE, ...)
- *   Both are non-fatal: wrapped in try/catch so a notification failure
- *   never rolls back the skill save.
+ *   Non-fatal: wrapped in try/catch so an email failure never rolls back the skill save.
  */
 @Service
 public class SkillService {
 
     private static final Logger log = LoggerFactory.getLogger(SkillService.class);
 
-    /** Human-readable display names for the Phase 1 skills shown in notifications/emails. */
+    /** Human-readable display names for the Phase 1 skills shown in completion emails. */
     private static final Map<String, String> SKILL_DISPLAY_NAMES = Map.of(
         "evaluate",       "CV Evaluation",
         "research",       "Company Research",
@@ -108,7 +105,6 @@ public class SkillService {
     private final SkillHandlerRegistry        registry;
     private final ObjectMapper                mapper;
     private final ResendEmailService          emailService;
-    private final NotificationService         notificationService;
     private final TokenUsageService           tokenUsageService;
     private final MeterRegistry               meterRegistry;
     private final CatalogSkillService         catalogSkills;
@@ -176,7 +172,6 @@ public class SkillService {
             SkillHandlerRegistry registry,
             ObjectMapper mapper,
             ResendEmailService emailService,
-            NotificationService notificationService,
             TokenUsageService tokenUsageService,
             MeterRegistry meterRegistry,
             CatalogSkillService catalogSkills,
@@ -209,7 +204,6 @@ public class SkillService {
         this.registry             = registry;
         this.mapper               = mapper;
         this.emailService         = emailService;
-        this.notificationService  = notificationService;
         this.tokenUsageService    = tokenUsageService;
         this.meterRegistry        = meterRegistry;
         this.catalogSkills        = catalogSkills;
@@ -345,7 +339,6 @@ public class SkillService {
         long tierBudget = quotaGrantService.tokenBudget(userId, tier);
         if (tokenUsageService.hasExceededBudget(userId, tierBudget)) {
             log.warn("Daily token budget exhausted for userId={}", userId);
-            notifyBudgetExhausted(userId);
             if (!isBudgetDegradableSkill(skill)) {
                 return SkillRunResponse.error(skill,
                         "Daily token budget exhausted. Please try again tomorrow.");
@@ -831,19 +824,6 @@ public class SkillService {
             String jobTitle = fetchJobTitle(userJobId);
 
             emailService.sendSkillCompleteEmail(userId, displayName, jobTitle);
-
-            Map<String, Object> meta = new LinkedHashMap<>();
-            meta.put("skill", skill);
-            meta.put("skillDisplayName", displayName);
-            if (userJobId != null) meta.put("userJobId", userJobId.toString());
-
-            notificationService.create(
-                    userId,
-                    Notification.TYPE_SKILL_COMPLETE,
-                    "\u2728 " + displayName + " complete",
-                    displayName + " finished for \"" + jobTitle + "\". View the results in your job detail page.",
-                    meta
-            );
         } catch (Exception e) {
             log.warn("triggerSkillCompleteEvents non-fatal failure for skill={}, userId={}: {}",
                      skill, userId, e.getMessage());
@@ -1273,17 +1253,4 @@ public class SkillService {
         return "tailor-resume".equals(skill) || "evaluate".equals(skill);
     }
 
-    private void notifyBudgetExhausted(UUID userId) {
-        try {
-            notificationService.create(
-                userId,
-                Notification.TYPE_SYSTEM,
-                "Daily token budget exhausted",
-                "You have exhausted your daily token usage limit. Tailor CV and evaluate will use local drafts until tomorrow.",
-                Map.of("reason", "daily_token_budget")
-            );
-        } catch (Exception e) {
-            log.warn("Failed to trigger budget notification: {}", e.getMessage());
-        }
-    }
 }

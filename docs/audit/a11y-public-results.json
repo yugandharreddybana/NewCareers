@@ -1,0 +1,155 @@
+{
+  "label": "SYNTHETIC AUDIT / public accessibility",
+  "pages": [
+    {
+      "path": "/login",
+      "violations": [],
+      "passes": 26,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 3
+        }
+      ],
+      "styles": {
+        "theme": "light",
+        "pricingInk": null,
+        "panelBackground": null,
+        "cookieLinkColor": "rgb(0, 104, 95)"
+      }
+    },
+    {
+      "path": "/signup",
+      "violations": [],
+      "passes": 26,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 3
+        }
+      ],
+      "styles": {
+        "theme": "light",
+        "pricingInk": null,
+        "panelBackground": null,
+        "cookieLinkColor": "rgb(0, 104, 95)"
+      }
+    },
+    {
+      "path": "/forgot-password",
+      "violations": [],
+      "passes": 26,
+      "incomplete": [],
+      "styles": {
+        "theme": "light",
+        "pricingInk": null,
+        "panelBackground": null,
+        "cookieLinkColor": "rgb(0, 104, 95)"
+      }
+    },
+    {
+      "path": "/billing",
+      "violations": [],
+      "passes": 25,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 1
+        }
+      ],
+      "styles": {
+        "theme": "dark",
+        "pricingInk": "#f5f5f5",
+        "panelBackground": "rgb(35, 35, 38)",
+        "cookieLinkColor": "rgb(94, 234, 212)"
+      }
+    }
+  ],
+  "tabSequence": [
+    {
+      "tag": "A",
+      "id": "",
+      "text": "",
+      "name": "Landrole"
+    },
+    {
+      "tag": "INPUT",
+      "id": "email",
+      "text": "",
+      "name": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "text": "Forgot password?",
+      "name": null
+    },
+    {
+      "tag": "INPUT",
+      "id": "password",
+      "text": "",
+      "name": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "text": "",
+      "name": "Show password"
+    },
+    {
+      "tag": "INPUT",
+      "id": "remember",
+      "text": "",
+      "name": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "text": "Sign in",
+      "name": null
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "text": "Login with demo account",
+      "name": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "text": "Create an account",
+      "name": null
+    },
+    {
+      "tag": "BODY",
+      "id": "",
+      "text": "Sign inEmailPasswordForgot password?Keep me signed inSign in",
+      "name": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "text": "",
+      "name": "Landrole"
+    },
+    {
+      "tag": "INPUT",
+      "id": "email",
+      "text": "",
+      "name": null
+    },
+    {
+      "tag": "A",
+      "id": "",
+      "text": "Forgot password?",
+      "name": null
+    },
+    {
+      "tag": "INPUT",
+      "id": "password",
+      "text": "",
+      "name": null
+    }
+  ],
+  "zoom200HorizontalOverflow": false
+}

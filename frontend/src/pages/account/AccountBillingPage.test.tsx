@@ -106,7 +106,7 @@ describe('AccountBillingPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('AI Skill Runs')).toBeInTheDocument();
     expect(screen.getByText('2 / 200')).toBeInTheDocument();
-    expect(screen.getByText('Auto-Apply Runs')).toBeInTheDocument();
+    expect(screen.queryByText('Auto-Apply Runs')).not.toBeInTheDocument();
     expect(screen.getByText('CV Versions')).toBeInTheDocument();
 
     tokensUsed = 54_000;

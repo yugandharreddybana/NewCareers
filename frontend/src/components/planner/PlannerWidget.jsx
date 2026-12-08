@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useUpcoming } from '../../hooks/usePlanner';
+import { AppLoader } from '@/components/ui/AppLoader';
 
 function isToday(d) {
   const today = new Date();
@@ -54,11 +55,8 @@ export default function PlannerWidget({ onOpenJob }) {
 
   if (loading) {
     return (
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-sm p-5 animate-pulse">
-        <div className="h-5 bg-surface-container-high rounded w-1/3 mb-4" />
-        {[...Array(3)].map((_, i) => (
-          <div key={i} className="h-4 bg-surface-container rounded mb-2" />
-        ))}
+      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-sm p-5">
+        <AppLoader layout="block" label="Loading planner…" className="py-8" />
       </div>
     );
   }

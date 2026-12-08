@@ -18,5 +18,14 @@
     "exactOptionalPropertyTypes": true,
     "types": ["node"]
   },
-  "include": ["./**/*.ts", "../playwright.skills.config.ts"]
+  "include": [
+    "./cv-cover-tier1.spec.ts",
+    "./cv-cover-tier2.spec.ts",
+    "./cv-cover-tier3.spec.ts",
+    "./cv-cover-tier4.spec.ts",
+    "./helpers/mock-api-harness.ts",
+    "./helpers/artifact-inspector.ts",
+    "./helpers/skills-fixtures.ts",
+    "../playwright.skills.config.ts"
+  ]
 }

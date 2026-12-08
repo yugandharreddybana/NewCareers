@@ -5,9 +5,11 @@ import com.careerops.model.UserProfile;
 import com.careerops.security.AesGcmCodec;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Section resolution and professional-summary copy for the deterministic tailor fallback
@@ -106,7 +108,8 @@ final class TailorResumeDeterministicSupport {
     private static List<CvMarkdownSections.Section> synthesizeSectionsFromProfile(
             UserProfile profile,
             String baseline) {
-        List<CvMarkdownSections.Section> sections = new ArrayList<>();
+        // Build all section content into a map first, then order by profile's sectionOrder.
+        Map<String, String> sectionContent = new LinkedHashMap<>();
 
         String summaryBody = firstParagraph(baseline);
         if (profile != null) {
@@ -116,7 +119,12 @@ final class TailorResumeDeterministicSupport {
             }
         }
         if (!summaryBody.isBlank()) {
-            sections.add(new CvMarkdownSections.Section("Professional summary", summaryBody));
+            sectionContent.put("Professional summary", summaryBody);
+        }
+
+        String skills = formatSkillsFromProfile(profile);
+        if (!skills.isBlank()) {
+            sectionContent.put("Skills", skills);
         }
 
         String experience = formatExperienceFromProfile(profile);
@@ -124,23 +132,62 @@ final class TailorResumeDeterministicSupport {
             experience = extractExperienceChunk(baseline);
         }
         if (!experience.isBlank()) {
-            sections.add(new CvMarkdownSections.Section("Professional experience", experience));
-        }
-
-        String skills = formatSkillsFromProfile(profile);
-        if (!skills.isBlank()) {
-            sections.add(new CvMarkdownSections.Section("Skills", skills));
+            sectionContent.put("Professional experience", experience);
         }
 
         String education = formatEducationFromProfile(profile);
         if (!education.isBlank()) {
-            sections.add(new CvMarkdownSections.Section("Education", education));
+            sectionContent.put("Education", education);
         }
 
-        if (sections.isEmpty() && baseline != null && !baseline.isBlank()) {
-            sections.add(new CvMarkdownSections.Section("Professional summary", truncate(baseline, 1500)));
+        if (sectionContent.isEmpty() && baseline != null && !baseline.isBlank()) {
+            sectionContent.put("Professional summary", truncate(baseline, 1500));
+        }
+
+        // Order sections by the user's saved sectionOrder, keeping header sections (summary)
+        // anchored at the top. Fall back to the default order when no custom order is saved.
+        List<String> sectionOrder = profile != null ? profile.getSectionOrder() : null;
+        List<String> orderedSectionNames = new ArrayList<>();
+        java.util.Set<String> added = new LinkedHashSet<>();
+
+        if (sectionOrder != null) {
+            for (String sectionId : sectionOrder) {
+                String resumeSection = mapSectionIdToResumeSection(sectionId);
+                if (resumeSection != null
+                        && sectionContent.containsKey(resumeSection)
+                        && added.add(resumeSection)) {
+                    orderedSectionNames.add(resumeSection);
+                }
+            }
+        }
+
+        // Append any sections not covered by sectionOrder
+        for (String name : sectionContent.keySet()) {
+            if (!added.contains(name)) {
+                orderedSectionNames.add(name);
+            }
+        }
+
+        List<CvMarkdownSections.Section> sections = new ArrayList<>();
+        for (String name : orderedSectionNames) {
+            sections.add(new CvMarkdownSections.Section(name, sectionContent.get(name)));
         }
         return sections;
+    }
+
+    /**
+     * Maps a profile section ID (e.g. "skills") to the resume section name used in
+     * synthesized markdown (e.g. "Skills"). Returns null when there is no resume
+     * section for the given ID.
+     */
+    private static String mapSectionIdToResumeSection(String sectionId) {
+        return switch (sectionId) {
+            case "summary" -> "Professional summary";
+            case "skills" -> "Skills";
+            case "experience" -> "Professional experience";
+            case "education" -> "Education";
+            default -> null;
+        };
     }
 
     private static String whoYouAreSentence(UserProfile profile, Job job, boolean techRole) {

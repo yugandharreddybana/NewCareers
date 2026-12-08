@@ -94,7 +94,7 @@ final class ProjectsSectionParser {
 
     private static boolean currentLooksLikeProjectStarted(List<String> current) {
         for (String raw : current) {
-            String line = raw.strip().replaceFirst("^#+\\s*", "").replaceFirst("^[â€¢\\-*â-ªâ-º#]+\\s*", "").trim();
+            String line = raw.strip().replaceFirst("^#+\\s*", "").replaceFirst("^[\\u2022\\-*\\u25AA\\u25BA#]+\\s*", "").trim();
             if (line.isBlank() || GENERIC_HEADER.matcher(line).find() || TECH_LABEL_LINE.matcher(line).find()
                 || isCommaSeparatedTech(line)) {
                 continue;

@@ -52,14 +52,11 @@ function mergeVersionList(current: ResumeVersion[], next: ResumeVersion) {
 }
 
 const UploadProgressBar = ({ progress, onAbort }: { progress: number; onAbort: () => void }) => (
-  <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
-    <div className="flex items-center justify-between mb-2">
-      <p className="text-xs font-semibold text-indigo-700">Uploading... {progress}%</p>
-      <button aria-label="Cancel upload" onClick={onAbort} title="Cancel upload" className="text-indigo-400 hover:text-red-500 transition-colors p-0.5 rounded">
-        <X size={14} />
-      </button>
-    </div>
-    <progress value={progress} max={100} className="w-full h-2" />
+  <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex items-center justify-between gap-3">
+    <AppLoader layout="inline" size="sm" label={`Uploading... ${progress}%`} />
+    <button aria-label="Cancel upload" onClick={onAbort} title="Cancel upload" className="text-indigo-400 hover:text-red-500 transition-colors p-0.5 rounded">
+      <X size={14} />
+    </button>
   </div>
 );
 

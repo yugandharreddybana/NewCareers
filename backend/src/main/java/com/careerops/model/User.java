@@ -17,7 +17,7 @@ import java.util.UUID;
  * deterministic backfill so existing rows continue to validate.
  */
 @Entity
-@EntityListeners({AuditEntityListener.class, FieldEncryptionListener.class})
+@EntityListeners({FieldEncryptionListener.class})
 @Table(name = "users", schema = "careerops")
 @org.hibernate.annotations.SQLRestriction("deleted_at IS NULL")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder

@@ -1,0 +1,56 @@
+Yugandhar Reddy ΒΑΝΑ
+Full Stack Software Engineer
+Hyderabad, India | +91 9030774761 | banayugandhar89@outlook.com
+linkedin.com/in/yugandhar-reddy-bana | github.com/yugandharreddybana | portfolio-pghq.onrender.com
+
+PROFESSIONAL SUMMARY
+Full Stack Software Engineer with hands-on experience building scalable web applications
+using React, Node.js, and cloud platforms. Passionate about shipping reliable products
+that create real value for customers and businesses.
+
+SKILLS
+Languages: TypeScript, JavaScript, Java, Python, SQL
+Frontend: React, Next.js, HTML, CSS, Tailwind CSS
+Backend: Node.js, Express, Spring Boot, REST APIs, JWT Authentication
+Cloud & DevOps: AWS, Docker, CI/CD, GitHub Actions
+Databases: PostgreSQL, MongoDB, Redis
+Testing: Jest, React Testing Library, JUnit, Integration Testing
+AI/LLM: Prompt Engineering, LangChain, OpenAI API, RAG
+Collaboration: Confluence, Jira, Agile
+
+PROFESSIONAL EXPERIENCE
+Freelance Full Stack Engineer
+Incedo Technologies Solutions Limited (Client: Shaping Success Stories)    April 2024 – Present
+Remote
+• Delivered end-to-end features across React and Node.js services for client products
+• Key Achievement: Reduced API latency by optimizing query paths and caching
+• Collaborated with stakeholders to ship production-ready releases on schedule
+
+Software Engineer
+Incedo Technologies Solutions Limited (Client: Verizon)    January 2023 – March 2024
+Hyderabad, India
+• Built and maintained Spring Boot microservices supporting telecom workflows
+• Improved CI/CD pipelines and Docker-based local developer experience
+• Partnered with QA to expand automated regression coverage
+
+PROJECTS
+Personal Finance Tracker with AI | finance-tracker-frontend-woad.vercel.app
+• Built an AI-assisted budgeting dashboard with React and Node.js
+• Integrated categorization insights and spending visualizations
+
+ARIA (In Development) | github.com/yugandharreddybana/ARIA-V1
+• Designing an agentic assistant for career workflows
+• Exploring retrieval-augmented generation for document Q&A
+
+EDUCATION
+M.Sc. in Data Analytics (2:1)
+National College of Ireland    January 2024 – March 2025
+Dublin, Ireland
+
+B.Tech in Computer Science
+Jawaharlal Nehru Technological University    August 2018 – May 2022
+Hyderabad, India
+
+CERTIFICATIONS
+AWS Certified Cloud Practitioner (AWS) | Meta Front-End Developer (Meta) | IBM Java Developer Professional Certificate (IBM)
+Google Prompting Essentials Specialisation (Google)

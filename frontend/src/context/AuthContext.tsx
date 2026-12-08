@@ -208,6 +208,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void refresh();
     };
     const onLoggedOut = () => {
+      // DEV_BYPASS: never flip mid-edit to the synthetic "Dev User" placeholder.
+      // Re-seed the demo session so subsequent writes keep working.
+      if (DEV_BYPASS && !bypassSignedOutRef.current) {
+        void refresh();
+        return;
+      }
       setUser(null);
       queryClient.removeQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
     };

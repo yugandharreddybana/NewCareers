@@ -3,7 +3,6 @@ package com.careerops.service;
 import com.careerops.exception.ApiException;
 import com.careerops.model.FeatureFlag;
 import com.careerops.model.User;
-import com.careerops.repository.AuditLogRepository;
 import com.careerops.repository.FeatureFlagRepository;
 import com.careerops.repository.UserJobRepository;
 import com.careerops.repository.UserRepository;
@@ -15,9 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Task 135 - AdminService.
@@ -35,20 +32,17 @@ public class AdminService {
 
     private final UserRepository        users;
     private final UserJobRepository     userJobs;
-    private final AuditLogRepository    auditLogs;
     private final FeatureFlagRepository flags;
     private final AuthService           authService;
     private final SupabaseStorageService storage;
 
     public AdminService(UserRepository users,
                         UserJobRepository userJobs,
-                        AuditLogRepository auditLogs,
                         FeatureFlagRepository flags,
                         AuthService authService,
                         SupabaseStorageService storage) {
         this.users       = users;
         this.userJobs    = userJobs;
-        this.auditLogs   = auditLogs;
         this.flags       = flags;
         this.authService = authService;
         this.storage     = storage;
@@ -59,7 +53,6 @@ public class AdminService {
     /**
      * Returns a snapshot of live platform metrics:
      *   totalUsers, activeUsers (no deleted_at), jobsDeliveredToday,
-     *   auditEventsToday, topAuditEventTypes (last 24 h, top 5),
      *   activeFeatureFlags count.
      */
     public com.careerops.dto.AdminDtos.AdminStatsResponse platformStats() {
@@ -68,24 +61,13 @@ public class AdminService {
         long totalUsers  = users.count();
         long activeUsers = users.countByDeletedAtIsNull();
         long jobsToday   = userJobs.countDeliveredSince(since);
-        long auditToday  = auditLogs.countCreatedSince(since);
         long activeFlagsCount = flags.findAll().stream()
             .filter(f -> Boolean.TRUE.equals(f.getEnabled())).count();
-
-        List<Map<String, Object>> topEvents = auditLogs.topEventTypesSince(since).stream()
-            .limit(5)
-            .map(row -> Map.<String, Object>of(
-                "eventType", row[0],
-                "count",     row[1]
-            ))
-            .collect(Collectors.toList());
 
         return new com.careerops.dto.AdminDtos.AdminStatsResponse(
             totalUsers,
             activeUsers,
             jobsToday,
-            auditToday,
-            topEvents,
             activeFlagsCount,
             Instant.now().toString()
         );

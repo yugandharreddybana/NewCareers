@@ -203,7 +203,9 @@ public class JobDescriptionEnrichmentService {
                 .timeout(timeoutMs)
                 .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 .header("Accept-Language", "en-US,en;q=0.9")
-                .followRedirects(true)
+                // A redirect can point to an internal address after the initial
+                // URL passes SafeUrlFetcher. Do not follow an unvalidated hop.
+                .followRedirects(false)
                 .get();
 
             String title = doc.title().toLowerCase();

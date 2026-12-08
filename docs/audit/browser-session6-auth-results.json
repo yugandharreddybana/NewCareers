@@ -1,0 +1,43 @@
+{
+  "label": "SYNTHETIC AUDIT / isolated H2 authenticated browser",
+  "steps": [
+    {
+      "path": "/jobs",
+      "status": 401,
+      "excerpt": "{\"error\":\"Unauthorized - no token provided\"}"
+    },
+    {
+      "path": "/watchlists",
+      "status": 401,
+      "excerpt": "{\"error\":\"Unauthorized - no token provided\"}"
+    },
+    {
+      "path": "/kanban/columns",
+      "status": 401,
+      "excerpt": "{\"error\":\"Unauthorized - no token provided\"}"
+    },
+    {
+      "path": "/auto-apply/history",
+      "status": 401,
+      "excerpt": "{\"error\":\"Unauthorized - no token provided\"}"
+    },
+    {
+      "path": "/workspaces",
+      "status": 401,
+      "excerpt": "{\"error\":\"Unauthorized - no token provided\"}"
+    },
+    {
+      "path": "/auto-apply",
+      "finalUrl": "http://127.0.0.1:15173/auto-apply",
+      "heading": "Sign in"
+    },
+    {
+      "path": "/workspaces",
+      "finalUrl": "http://127.0.0.1:15173/workspaces",
+      "heading": "Sign in"
+    }
+  ],
+  "errors": [],
+  "loginUrl": "http://127.0.0.1:15173/login",
+  "loginBody": "Sign in\nInvalid email or password.\nEmail\nPassword\nForgot password?\nKeep me signed in\nSign inLogin with demo account\n\nNew to Landrole? Create an account\n\nPipeline\nPERMIT OK\nFound\n1\n\nProduct Designer\n\nStripe\n\nApplied\n2\n\nData Analyst\n\nHubSpot\n\nPM, Growth\n\nWorkday\n\nInterview\n1\n\nSWE II\n\nMicrosoft"
+}

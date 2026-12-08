@@ -141,15 +141,11 @@ public class UserProfile {
 
     // ── Profile-parity rich profile fields (V139) ──────────────────────────
 
-    @Column(name = "phone", length = 64)
-    private String phone;
+    @Column(name = "phone_country_code", length = 10)
+    private String phoneCountryCode;
 
-    @Column(name = "dob", length = 32)
-    private String dob;
-
-    @Column(name = "show_age")
-    @Builder.Default
-    private Boolean showAge = false;
+    @Column(name = "phone_number", length = 64)
+    private String phoneNumber;
 
     @Column(name = "street_address", length = 255)
     private String address;
@@ -199,13 +195,9 @@ public class UserProfile {
     private List<PublicationEntry> publications = new ArrayList<>();
 
     @Type(JsonType.class)
-    @Column(name = "references", columnDefinition = "jsonb")
+    @Column(name = "\"references\"", columnDefinition = "jsonb")
     @Builder.Default
     private List<ReferenceEntry> references = new ArrayList<>();
-
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(name = "facts", columnDefinition = "text[]")
-    private String[] facts;
 
     @Type(JsonType.class)
     @Column(name = "custom_sections", columnDefinition = "jsonb")

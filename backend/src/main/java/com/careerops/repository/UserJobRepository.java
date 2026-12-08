@@ -273,8 +273,10 @@ public interface UserJobRepository extends JpaRepository<UserJob, UUID>, JpaSpec
             SET uj.deletedAt = :now
             WHERE uj.userId = :userId
               AND uj.deletedAt IS NULL
+              AND uj.status = 'Discovered'
+              AND uj.kanbanColumn = 'Discovered'
             """)
-    int softDeleteAllByUserId(@Param("userId") UUID userId, @Param("now") Instant now);
+    int softDeleteDiscoveredByUserId(@Param("userId") UUID userId, @Param("now") Instant now);
 
     /** Phase-1 nightly fetch rows awaiting AI scoring in Phase 2. */
     @Query("""

@@ -35,7 +35,7 @@ describe('RunAllSkillsButton', () => {
       id: 'batch-1',
       userJobId: 'job-1',
       status: 'in_progress',
-      total: 14,
+      total: 1,
       completed: 0,
       createdAt: new Date().toISOString(),
       results: {},
@@ -44,10 +44,10 @@ describe('RunAllSkillsButton', () => {
       id: 'batch-1',
       userJobId: 'job-1',
       status: 'completed',
-      total: 14,
-      completed: 14,
+      total: 1,
+      completed: 1,
       createdAt: new Date().toISOString(),
-      results: {},
+      results: { evaluate: { type: 'RESULT', skillName: 'evaluate', tokensUsed: 1, data: {} } },
     });
 
     render(<RunAllSkillsButton userJobId="job-1" />);

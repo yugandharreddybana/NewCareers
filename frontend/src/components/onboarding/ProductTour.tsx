@@ -279,7 +279,7 @@ export const HOME_APP_TOUR_STEPS: TourStep[] = [
   {
     targetId:  'nav-account',
     title:     'Profile & settings',
-    body:      'Update your CV, target roles, location, match threshold, notifications, and billing from the settings gear.',
+    body:      'Update your CV, target roles, location, match threshold, and billing from the settings gear.',
     placement: 'left',
   },
   {

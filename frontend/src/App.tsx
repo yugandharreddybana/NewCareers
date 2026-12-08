@@ -63,9 +63,9 @@ const PipelineDashboard    = withPreload(() => import('./pages/PipelineDashboard
 const JobDetail            = withPreload(() => import('./pages/JobDetail'));
 const AccountSettingsLayout   = withPreload(() => import('./pages/account/AccountSettingsLayout'));
 const AccountProfilePage      = withPreload(() => import('./pages/account/AccountProfilePage'));
+const BaseResumePage          = withPreload(() => import('./pages/account/profile/BaseResumePage'));
 const ProfileImportPage       = withPreload(() => import('./pages/account/profile/ProfileImportPage'));
 const AccountSecurityPage     = withPreload(() => import('./pages/account/AccountSecurityPage'));
-const AccountNotificationsPage = withPreload(() => import('./pages/account/AccountNotificationsPage'));
 const AccountBillingPage      = withPreload(() => import('./pages/account/AccountBillingPage'));
 const BillingCheckoutSuccessPage = withPreload(() =>
   import('./pages/account/BillingCheckoutResultPage').then(m => ({
@@ -79,7 +79,6 @@ const AccountDangerZonePage   = withPreload(() => import('./pages/account/Accoun
 const InterviewHistoryPage = withPreload(() => import('./pages/InterviewHistoryPage'));
 const InterviewPage        = withPreload(() => import('./pages/InterviewPage'));
 const NetworkingPage       = withPreload(() => import('./pages/NetworkingPage'));
-const WorkspacePage        = withPreload(() => import('./pages/WorkspacePage'));
 const ProgressPage         = withPreload(() => import('./pages/ProgressPage'));
 const ExperimentDashboard  = withPreload(() => import('./pages/ExperimentDashboardPage'));
 const SaasDashboard        = withPreload(() => import('./pages/admin/SaasDashboard'));
@@ -91,7 +90,6 @@ const BillingPage          = withPreload(() => import('./pages/BillingPage'));
 const Refer                = withPreload(() => import('./pages/Refer'));
 const PlannerPage          = withPreload(() => import('./pages/PlannerPage'));
 const WatchlistsPage       = withPreload(() => import('./pages/WatchlistsPage'));
-const AutoApplyPage        = withPreload(() => import('./pages/AutoApplyPage'));
 const OutreachPage         = withPreload(() => import('./pages/OutreachPage'));
 const AgentMemoryPage      = withPreload(() => import('./pages/AgentMemoryPage'));
 const ResumeVersionsPage   = withPreload(() => import('./pages/ResumeVersionsPage'));
@@ -187,15 +185,14 @@ export const App: React.FC = () => (
                       <Route index element={<RouteWithBoundary label="Profile settings"><AccountProfilePage /></RouteWithBoundary>} />
                       <Route path="import" element={<RouteWithBoundary label="Import resume"><ProfileImportPage /></RouteWithBoundary>} />
                     </Route>
+                    <Route path="resume"        element={<RouteWithBoundary label="Base resume"><BaseResumePage /></RouteWithBoundary>} />
                     <Route path="security"      element={<RouteWithBoundary label="Security settings"><AccountSecurityPage /></RouteWithBoundary>} />
-                    <Route path="notifications" element={<RouteWithBoundary label="Notification settings"><AccountNotificationsPage /></RouteWithBoundary>} />
                     <Route path="billing"       element={<RouteWithBoundary label="Billing settings"><AccountBillingPage /></RouteWithBoundary>} />
                     <Route path="danger-zone"   element={<RouteWithBoundary label="Danger zone"><AccountDangerZonePage /></RouteWithBoundary>} />
                   </Route>
                   <Route path="/interviews"       element={<RouteWithBoundary label="Interview history"><InterviewHistoryPage /></RouteWithBoundary>} />
                   <Route path="/interview"        element={<RouteWithBoundary label="Interview"><InterviewPage /></RouteWithBoundary>} />
                   <Route path="/networking"       element={<RouteWithBoundary label="Networking"><NetworkingPage /></RouteWithBoundary>} />
-                  <Route path="/workspaces"       element={<RouteWithBoundary label="Workspaces"><WorkspacePage /></RouteWithBoundary>} />
                   <Route path="/progress"         element={<RouteWithBoundary label="Progress"><ProgressPage /></RouteWithBoundary>} />
                   <Route path="/jobs"             element={<RouteWithBoundary label="Jobs"><Kanban /></RouteWithBoundary>} />
                   <Route path="/kanban"           element={<Navigate to="/jobs" replace />} />
@@ -204,7 +201,6 @@ export const App: React.FC = () => (
                   <Route path="/analytics"        element={<RouteWithBoundary label="Analytics"><Analytics /></RouteWithBoundary>} />
                   <Route path="/refer"            element={<RouteWithBoundary label="Refer"><Refer /></RouteWithBoundary>} />
                   <Route path="/planner"          element={<RouteWithBoundary label="Planner"><PlannerPage /></RouteWithBoundary>} />
-                  <Route path="/auto-apply"       element={<RouteWithBoundary label="Auto apply"><AutoApplyPage /></RouteWithBoundary>} />
                   <Route path="/watchlists"       element={<RouteWithBoundary label="Watchlists"><WatchlistsPage /></RouteWithBoundary>} />
                   <Route path="/outreach"         element={<RouteWithBoundary label="Outreach"><OutreachPage /></RouteWithBoundary>} />
                   <Route path="/agent-memory"     element={<RouteWithBoundary label="Agent memory"><AgentMemoryPage /></RouteWithBoundary>} />
@@ -241,11 +237,11 @@ export const App: React.FC = () => (
 export const lazyPages = {
   Home, Login, Signup, ForgotPasswordPage, ResetPasswordPage, Onboarding,
   Dashboard, WelcomeDashboard, PipelineDashboard, JobDetail,
-  AccountSettingsLayout, AccountProfilePage, ProfileImportPage, AccountSecurityPage, AccountNotificationsPage,
+  AccountSettingsLayout, AccountProfilePage, ProfileImportPage, AccountSecurityPage,
   AccountBillingPage, AccountDangerZonePage,
-  InterviewHistoryPage, InterviewPage, NetworkingPage, WorkspacePage,
+  InterviewHistoryPage, InterviewPage, NetworkingPage,
   ProgressPage, ExperimentDashboard, SaasDashboard, Kanban, CvManager, Skills, Analytics,
-  BillingPage, Refer, PlannerPage, WatchlistsPage, AutoApplyPage, OutreachPage,
+  BillingPage, Refer, PlannerPage, WatchlistsPage, OutreachPage,
   AgentMemoryPage, ResumeVersionsPage, GetStarted,
 };
 

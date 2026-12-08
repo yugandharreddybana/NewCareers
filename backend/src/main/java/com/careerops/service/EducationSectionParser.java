@@ -24,6 +24,21 @@ final class EducationSectionParser {
         Pattern.CASE_INSENSITIVE
     );
 
+    private static final String MONTH =
+        "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|"
+            + "Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
+
+    private static final Pattern MONTH_RANGE = Pattern.compile(
+        "\\b((?:" + MONTH + ")\\.?\\s+(?:19|20)\\d{2}\\s*[-–—-]\\s*"
+            + "(?:Present|Current|(?:" + MONTH + ")\\.?\\s+(?:19|20)\\d{2}|(?:19|20)\\d{2}))\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern CITY_COUNTRY = Pattern.compile(
+        "(?i)\\b((?:Dublin|Cork|Galway|Limerick|Hyderabad|Bengaluru|Bangalore|Mumbai|Chennai|Pune|London|Berlin|"
+            + "Remote)(?:,\\s*(?:Ireland|India|UK|United Kingdom|USA|United States|Germany))?)$"
+    );
+
     private static final Pattern DEGREE_HINT = Pattern.compile(
         "(?i)\\b(B\\.?\\s*Tech\\.?|B\\.?E\\.?|B\\.?S\\.?c?\\.?|B\\.?A\\.?|M\\.?S\\.?c?\\.?|M\\.?Tech\\.?|"
             + "M\\.?A\\.?|M\\.?B\\.?A\\.?|Ph\\.?D\\.?|Bachelor|Master|Doctor|Diploma|Certificate|"
@@ -225,7 +240,13 @@ final class EducationSectionParser {
                 line = stripLocationSuffix(line);
             }
             if (year.isBlank()) {
-                year = extractYear(line);
+                // Keep the full month/year range text so start+end years both survive.
+                Matcher monthRange = MONTH_RANGE.matcher(DashSanitizer.sanitize(line));
+                if (monthRange.find()) {
+                    year = monthRange.group(1);
+                } else {
+                    year = extractYear(line);
+                }
             }
             if (school.isBlank() && INSTITUTION_HINT.matcher(line).find()) {
                 school = line.replaceAll("[|]", " ").trim();
@@ -255,13 +276,63 @@ final class EducationSectionParser {
         }
         field = inferFieldOfStudy(degree, field);
 
+        // Strip date ranges / locations that PDF layout glued onto school or degree.
+        CleanedField schoolClean = stripDateAndLocation(school);
+        if (!schoolClean.location().isBlank() && location.isBlank()) {
+            location = schoolClean.location();
+        }
+        school = schoolClean.text();
+        CleanedField degreeClean = stripDateAndLocation(degree);
+        if (!degreeClean.location().isBlank() && location.isBlank()) {
+            location = degreeClean.location();
+        }
+        degree = degreeClean.text();
+        if (year.isBlank() && !schoolClean.yearHint().isBlank()) {
+            year = schoolClean.yearHint();
+        }
+        if (year.isBlank() && !degreeClean.yearHint().isBlank()) {
+            year = degreeClean.yearHint();
+        }
+
         YearRange years = extractYearRange(year.isBlank() ? block : year);
         if (years.startYear().isBlank() && years.endYear().isBlank() && !year.isBlank()) {
+            years = extractYearRange(block);
+        }
+        if (years.startYear().isBlank() && years.endYear().isBlank()) {
             years = extractYearRange(block);
         }
         String endYear = years.endYear();
         String gradYear = endYear.isBlank() ? year : endYear;
         return new ParsedEducation(degree, school, field, years.startYear(), endYear, gradYear, location);
+    }
+
+    private record CleanedField(String text, String location, String yearHint) {}
+
+    private static CleanedField stripDateAndLocation(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return new CleanedField("", "", "");
+        }
+        String text = DashSanitizer.sanitize(raw).replaceAll("\\s{2,}", " ").trim();
+        String yearHint = "";
+        String loc = "";
+        Matcher month = MONTH_RANGE.matcher(text);
+        if (month.find()) {
+            yearHint = month.group(1);
+            text = (text.substring(0, month.start()) + text.substring(month.end())).trim();
+        } else {
+            Matcher years = YEAR_RANGE.matcher(text);
+            if (years.find()) {
+                yearHint = years.group(0);
+                text = (text.substring(0, years.start()) + text.substring(years.end())).trim();
+            }
+        }
+        Matcher city = CITY_COUNTRY.matcher(text);
+        if (city.find()) {
+            loc = city.group(1).trim();
+            text = text.substring(0, city.start()).trim();
+        }
+        text = text.replaceAll("[,|\\-–—]+$", "").trim();
+        return new CleanedField(text, loc, yearHint);
     }
 
     private record YearRange(String startYear, String endYear) {}
@@ -270,17 +341,23 @@ final class EducationSectionParser {
         if (text == null || text.isBlank()) {
             return "";
         }
+        Matcher cityCountry = CITY_COUNTRY.matcher(text.trim());
+        if (cityCountry.find()) {
+            return cityCountry.group(1).trim();
+        }
         Matcher paren = PAREN_LOCATION.matcher(text);
         if (paren.find()) {
             String inner = paren.group(1).trim();
-            if (!inner.matches("(?i).*(remote|present|current).*") && !inner.matches(".*\\d{4}.*")) {
+            if (!inner.matches("(?i).*(remote|present|current).*")
+                    && !inner.matches(".*\\d{4}.*")
+                    && !looksLikeGradeOrHonours(inner)) {
                 return inner;
             }
         }
         Matcher dash = TRAILING_DASH_LOCATION.matcher(DashSanitizer.sanitize(text));
         if (dash.find()) {
             String place = dash.group(1).trim();
-            if (!place.matches(".*\\d{4}.*")) {
+            if (!place.matches(".*\\d{4}.*") && !looksLikeGradeOrHonours(place)) {
                 return place;
             }
         }
@@ -295,7 +372,7 @@ final class EducationSectionParser {
         Matcher paren = PAREN_LOCATION.matcher(out);
         if (paren.find()) {
             String inner = paren.group(1).trim();
-            if (!inner.matches(".*\\d{4}.*")) {
+            if (!inner.matches(".*\\d{4}.*") && !looksLikeGradeOrHonours(inner)) {
                 out = (out.substring(0, paren.start()) + out.substring(paren.end()))
                     .replaceAll("\\s+,", ",")
                     .trim();
@@ -334,17 +411,45 @@ final class EducationSectionParser {
         if (text == null || text.isBlank()) {
             return new YearRange("", "");
         }
-        Matcher range = YEAR_RANGE.matcher(DashSanitizer.sanitize(text));
-        if (range.find()) {
-            String start = range.group(1);
-            String endRaw = range.group(2);
+        String sanitized = DashSanitizer.sanitize(text);
+        Matcher month = MONTH_RANGE.matcher(sanitized);
+        if (month.find()) {
+            return yearsFromMatch(month.group(1));
+        }
+        Matcher yearYear = Pattern.compile(
+                "\\b((?:19|20)\\d{2})\\s*-\\s*((?:19|20)\\d{2}|Present|Current)\\b",
+                Pattern.CASE_INSENSITIVE).matcher(sanitized);
+        if (yearYear.find()) {
+            String start = yearYear.group(1);
+            String endRaw = yearYear.group(2);
             if (endRaw != null && endRaw.matches("(?i)present|current")) {
                 return new YearRange(start, "");
             }
             String end = endRaw != null ? endRaw : "";
             return new YearRange(start, end.isBlank() ? start : end);
         }
-        return new YearRange("", extractSingleYear(text));
+        // Fall back to first/last calendar years in the snippet (month ranges, prose, etc.).
+        YearRange fromText = yearsFromMatch(sanitized);
+        if (!fromText.startYear().isBlank()) {
+            return fromText;
+        }
+        return new YearRange("", "");
+    }
+
+    private static YearRange yearsFromMatch(String text) {
+        Matcher years = Pattern.compile("\\b((?:19|20)\\d{2})\\b").matcher(text);
+        String start = "";
+        String end = "";
+        while (years.find()) {
+            if (start.isBlank()) {
+                start = years.group(1);
+            }
+            end = years.group(1);
+        }
+        if (start.isBlank()) {
+            return new YearRange("", "");
+        }
+        return new YearRange(start, start.equals(end) ? "" : end);
     }
 
     private static String extractYear(String text) {
@@ -415,5 +520,15 @@ final class EducationSectionParser {
             return false;
         }
         return hasDegree || hasInstitution;
+    }
+
+    /** UK/Irish class marks like (2:1), GPA, First Class — not places. */
+    private static boolean looksLikeGradeOrHonours(String value) {
+        if (value == null || value.isBlank()) return false;
+        String v = value.trim();
+        return v.matches("\\d\\s*:\\s*\\d")
+                || v.matches("(?i)(?:first|second|third)\\s*class.*")
+                || v.matches("(?i)gpa\\s*[\\d.]+")
+                || v.matches("(?i)cum\\s*laude");
     }
 }

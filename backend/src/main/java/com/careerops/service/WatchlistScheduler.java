@@ -24,18 +24,9 @@ public class WatchlistScheduler {
     }
 
     // Run all active watchlists every 6 hours
-    @Scheduled(cron = "0 0 */6 * * *", zone = "Europe/Dublin")
-    @net.javacrumbs.shedlock.spring.annotation.SchedulerLock(name = "runActiveWatchlists", lockAtMostFor = "2h", lockAtLeastFor = "10m")
     public void runActiveWatchlists() {
-        List<JobWatchlist> active = watchlistRepo.findByStatus(JobWatchlist.STATUS_ACTIVE);
-        log.info("WatchlistScheduler: running {} active watchlists", active.size());
-        for (JobWatchlist w : active) {
-            try {
-                watchlistService.runWatchlist(w);
-            } catch (Exception e) {
-                log.warn("Failed to run watchlist {}: {}", w.getId(), e.getMessage());
-                // Non-fatal per-item failure
-            }
-        }
+        // Matching is paused until watchlist filters are backed by real job data.
+        // Existing watchlist and run rows are retained for audit/history.
+        log.info("Watchlist matching is paused; no alerts generated");
     }
 }

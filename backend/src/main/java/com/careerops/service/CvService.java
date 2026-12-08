@@ -106,10 +106,13 @@ public class CvService {
     private UserCv persistUploadedCv(UUID userId, MultipartFile file) throws IOException {
         String name = fileUtil.sanitizeFilename(file.getOriginalFilename());
         String lc   = name.toLowerCase();
-        if (!(lc.endsWith(".pdf") || lc.endsWith(".docx")))
-            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Only PDF or DOCX");
+        boolean plainText = lc.endsWith(".md") || lc.endsWith(".txt");
+        if (!(lc.endsWith(".pdf") || lc.endsWith(".docx") || plainText))
+            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Only PDF, DOCX, or Markdown");
 
-        validateMagicBytes(file);
+        if (!plainText) {
+            validateMagicBytes(file);
+        }
 
         byte[] fileBytes = file.getBytes();
         virusScanner.scan(fileBytes, name);

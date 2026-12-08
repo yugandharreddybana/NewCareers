@@ -7,7 +7,6 @@ import com.careerops.model.Subscription;
 import com.careerops.model.SubscriptionPlan;
 import com.careerops.model.SubscriptionStatus;
 import com.careerops.repository.AiTokenUsageRepository;
-import com.careerops.repository.AuditLogRepository;
 import com.careerops.repository.CareerMemoryRepository;
 import com.careerops.repository.OrgMemberRepository;
 import com.careerops.repository.SkillConversationRepository;
@@ -26,13 +25,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,8 +42,6 @@ class UserAnonymizationServiceTest {
     @Mock AuthService authService;
     @Mock CvService cvService;
     @Mock SupabaseStorageService storage;
-    @Mock AuditLogService audit;
-    @Mock AuditLogRepository auditLogs;
     @Mock SkillRunRepository skillRuns;
     @Mock AiTokenUsageRepository tokenUsage;
     @Mock CareerMemoryRepository careerMemories;
@@ -62,7 +57,7 @@ class UserAnonymizationServiceTest {
     private final UUID userId = UUID.randomUUID();
 
     @Test
-    @DisplayName("anonymizeAndDelete revokes tokens first, deletes CVs, scrubs PII, audits ACCOUNT_DELETED_GDPR")
+    @DisplayName("anonymizeAndDelete revokes tokens first, deletes CVs, and scrubs PII")
     void anonymizeAndDelete() {
         User user = User.builder()
                 .id(userId)
@@ -93,7 +88,7 @@ class UserAnonymizationServiceTest {
         service.anonymizeAndDelete(userId, request);
 
         InOrder order = inOrder(authService, cvService, profiles, users, skillRuns, tokenUsage,
-                careerMemories, skillConversations, audit, auditLogs, storage);
+                careerMemories, skillConversations, storage);
         order.verify(authService).revokeAllTokensForUser(userId);
         order.verify(cvService).deleteAllForUser(userId);
         order.verify(profiles).save(any(UserProfile.class));
@@ -102,9 +97,6 @@ class UserAnonymizationServiceTest {
         order.verify(tokenUsage).deleteAllByUserId(userId);
         order.verify(careerMemories).deleteByUserId(userId);
         order.verify(skillConversations).deleteAllByUserId(userId);
-        order.verify(audit).log(eq(userId), eq("GDPR_ERASURE_COMPLETE"), eq(request), any(Map.class));
-        order.verify(audit).log(eq(userId), eq("ACCOUNT_DELETED_GDPR"), eq(request), any(Map.class));
-        order.verify(auditLogs).nullifyUserId(userId);
         order.verify(storage).purgeUserFiles(userId);
 
         ArgumentCaptor<User> userCap = ArgumentCaptor.forClass(User.class);
@@ -124,12 +116,6 @@ class UserAnonymizationServiceTest {
         assertThat(scrubbed.getTechStack()).isNull();
         assertThat(scrubbed.getSalaryMin()).isNull();
         assertThat(scrubbed.getSalaryMax()).isNull();
-
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, Object>> metaCap = ArgumentCaptor.forClass(Map.class);
-        verify(audit).log(eq(userId), eq("ACCOUNT_DELETED_GDPR"), eq(request), metaCap.capture());
-        assertThat(metaCap.getValue()).containsKey("deletedAt");
-        assertThat(metaCap.getValue().get("deletedAt")).isEqualTo(saved.getDeletedAt().toString());
     }
 
     @Test

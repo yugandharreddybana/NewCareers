@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowUpRight, Loader2, Upload } from 'lucide-react';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { profileApi } from '../../../services/api';
-import type { ProfileEditorResponse, ProfileData } from '../../../types/profileData';
-import { emptyProfileData, newId, profileStrength } from '../../../types/profileData';
-import { SectionNav, type NavEntry, type SectionStatus } from './SectionNav';
-import { StrengthMeter } from './StrengthMeter';
+import { emptyProfileData, newId, profileStrength, type ProfileData } from '../../../types/profileData';
+import {
+  buildDraftFromResponse,
+  buildNavEntries,
+  isDraftDirty,
+  prepareDataForSave,
+  validateDraftForSave,
+  type EditorMeta,
+  type ProfileDraftState,
+} from './profileDraft';
 import {
   BasicsSection,
   CertificationsSection,
   CustomSectionEditor,
   EducationSection,
   ExperienceSection,
-  FactsSection,
   LanguagesSection,
-  normalizeData,
   ProjectsSection,
   PublicationsSection,
   ReferencesSection,
@@ -22,212 +28,252 @@ import {
   TargetSection,
   VolunteeringSection,
 } from './ProfileSections';
-import { navSections, sectionFromParam, sectionHref } from './sections';
-import { useAutosave } from './useAutosave';
+import { SectionNav } from './SectionNav';
+import { StrengthMeter } from './StrengthMeter';
+import { sectionFromParam, sectionHref, type SectionId } from './sections';
 
-function listed(count: number, one: string, many: string, optional: boolean): { status: SectionStatus; note: string } {
-  if (count > 0) return { status: 'done', note: `${count} ${count === 1 ? one : many}` };
-  return { status: optional ? 'empty' : 'warn', note: optional ? 'Optional · none yet' : 'None yet' };
+function friendlyError(err: unknown, fallback: string): string {
+  if (import.meta.env.DEV) {
+    console.error('[ProfileEditor]', err);
+  }
+  const e = err as {
+    response?: { status?: number; data?: { error?: string; message?: string } };
+    normalizedMessage?: string;
+    message?: string;
+  };
+  const status = e.response?.status;
+  if (status === 409) {
+    return 'Profile was updated elsewhere. Reload the latest profile or overwrite with your changes.';
+  }
+  if (status === 401) {
+    return 'Session expired. Sign in again, then click Save to retry — your edits are still here.';
+  }
+  const msg = e.response?.data?.error || e.response?.data?.message || e.normalizedMessage || e.message || '';
+  if (!msg || msg.startsWith('Request failed with status code')) {
+    return fallback;
+  }
+  return msg;
 }
 
 export function ProfileEditor() {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const section = sectionFromParam(params.get('section'));
-  const [editor, setEditor] = useState<ProfileEditorResponse | null>(null);
-  const [data, setData] = useState<ProfileData>(emptyProfileData());
-  const [saving, setSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const skipAutosave = useRef(false);
-  const editorRef = useRef<ProfileEditorResponse | null>(null);
-  editorRef.current = editor;
 
-  useEffect(() => {
-    let cancelled = false;
+  const [draft, setDraft] = useState<ProfileDraftState>(() => ({
+    data: emptyProfileData(),
+    meta: {
+      sectionOrder: [],
+      levelsFrom: null,
+      levelsTo: null,
+      targetRoles: [],
+      techStack: [],
+      workTypes: [],
+      salaryMin: null,
+      salaryMax: null,
+      salaryCurrency: null,
+      remotePolicy: null,
+      hybridOnsiteDays: null,
+      availability: null,
+      sponsorshipRequired: null,
+      openToRemote: null,
+      experienceLevel: null,
+      jobDomain: null,
+      goalLocation: null,
+    },
+  }));
+  const [baseline, setBaseline] = useState<ProfileDraftState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [saveFlash, setSaveFlash] = useState(false);
+
+  const versionRef = useRef<number | undefined>(undefined);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+
+  const hydrateFromServer = useCallback((resetDraft: boolean) => {
+    setLoadError(null);
     setLoading(true);
-    profileApi
+    return profileApi
       .getEditor()
       .then((res) => {
-        if (cancelled) return;
-        skipAutosave.current = true;
-        setEditor(res);
-        editorRef.current = res;
-        setData(normalizeData(res.data));
+        const next = buildDraftFromResponse(res);
+        versionRef.current = res.version ?? 0;
+        setBaseline(next);
+        if (resetDraft) {
+          setDraft(next);
+        }
       })
-      .catch((e: { normalizedMessage?: string; message?: string }) => {
-        if (!cancelled) setError(e.normalizedMessage || e.message || 'Could not load profile');
+      .catch((e: unknown) => {
+        setLoadError(friendlyError(e, 'Could not load your profile. Please try again.'));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        setLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
-  const persist = useCallback(
-    async (nextData: ProfileData, patch?: Partial<ProfileEditorResponse>) => {
-      const currentEditor = editorRef.current;
-      if (!currentEditor) return;
+  useEffect(() => {
+    void hydrateFromServer(true);
+  }, [hydrateFromServer]);
+
+  const dirty = useMemo(() => isDraftDirty(draft, baseline), [draft, baseline]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  const strength = useMemo(() => profileStrength(draft.data), [draft.data]);
+  const entries = useMemo(() => buildNavEntries(draft, baseline), [draft, baseline]);
+  const index = entries.findIndex((n) => n.id === section);
+  const current = entries[index] ?? entries[0];
+  const previous = index > 0 ? entries[index - 1] : null;
+  const next = index >= 0 && index < entries.length - 1 ? entries[index + 1] : null;
+
+  const updateData = useCallback((patch: Partial<ProfileData> | ((prev: ProfileData) => ProfileData)) => {
+    setDraft((prev) => ({
+      ...prev,
+      data: typeof patch === 'function' ? patch(prev.data) : { ...prev.data, ...patch },
+    }));
+  }, []);
+
+  const updateMeta = useCallback((patch: Partial<EditorMeta>) => {
+    setDraft((prev) => ({
+      ...prev,
+      meta: { ...prev.meta, ...patch },
+    }));
+  }, []);
+
+  const onBasicsChange = useCallback((basics: ProfileData['basics']) => updateData({ basics }), [updateData]);
+  const onExperienceChange = useCallback((experience: ProfileData['experience']) => updateData({ experience }), [updateData]);
+  const onProjectsChange = useCallback((projects: ProfileData['projects']) => updateData({ projects }), [updateData]);
+  const onEducationChange = useCallback((education: ProfileData['education']) => updateData({ education }), [updateData]);
+  const onCertificationsChange = useCallback(
+    (certifications: ProfileData['certifications']) => updateData({ certifications }),
+    [updateData],
+  );
+  const onPublicationsChange = useCallback(
+    (publications: ProfileData['publications']) => updateData({ publications }),
+    [updateData],
+  );
+  const onReferencesChange = useCallback((references: ProfileData['references']) => updateData({ references }), [updateData]);
+  const onSkillsChange = useCallback((skills: ProfileData['skills']) => updateData({ skills }), [updateData]);
+  const onLanguagesChange = useCallback((languages: ProfileData['languages']) => updateData({ languages }), [updateData]);
+  const onCustomSectionChange = useCallback(
+    (updated: ProfileData['customSections'][number]) => {
+      updateData((prev) => ({
+        ...prev,
+        customSections: prev.customSections.map((c) => (c.id === updated.id ? updated : c)),
+      }));
+    },
+    [updateData],
+  );
+  const onDeleteCustomSection = useCallback(
+    (id: string) => {
+      updateData((prev) => ({
+        ...prev,
+        customSections: prev.customSections.filter((c) => c.id !== id),
+      }));
+      navigate(sectionHref('basics'));
+    },
+    [navigate, updateData],
+  );
+  const handleReorder = useCallback(
+    (newOrder: SectionId[]) => {
+      updateMeta({ sectionOrder: newOrder });
+    },
+    [updateMeta],
+  );
+
+  const performSave = useCallback(
+    async (forceLatestVersion = false) => {
+      if (saving) return;
+      const currentDraft = draftRef.current;
+      const { errors, summary } = validateDraftForSave(currentDraft, section);
+      setSaveErrors(errors);
+      if (summary) {
+        setSaveError(summary);
+        return;
+      }
+
+      setSaveError(null);
       setSaving(true);
-      setError(null);
       try {
-        const body = {
-          data: nextData,
-          sectionOrder: patch?.sectionOrder ?? currentEditor.sectionOrder,
-          levelsFrom: patch?.levelsFrom !== undefined ? patch.levelsFrom : currentEditor.levelsFrom,
-          levelsTo: patch?.levelsTo !== undefined ? patch.levelsTo : currentEditor.levelsTo,
-          workplace: patch?.workplace !== undefined ? patch.workplace : currentEditor.workplace,
-          targetRoles: patch?.targetRoles ?? currentEditor.targetRoles,
-          techStack: patch?.techStack ?? currentEditor.techStack,
-          workTypes: patch?.workTypes ?? currentEditor.workTypes,
-          salaryMin: patch?.salaryMin !== undefined ? patch.salaryMin : currentEditor.salaryMin,
-          salaryMax: patch?.salaryMax !== undefined ? patch.salaryMax : currentEditor.salaryMax,
-          salaryCurrency: patch?.salaryCurrency ?? currentEditor.salaryCurrency,
-          remotePolicy: patch?.remotePolicy ?? currentEditor.remotePolicy,
-          hybridOnsiteDays:
-            patch?.hybridOnsiteDays !== undefined ? patch.hybridOnsiteDays : currentEditor.hybridOnsiteDays,
-          availability: patch?.availability !== undefined ? patch.availability : currentEditor.availability,
-          sponsorshipRequired:
-            patch?.sponsorshipRequired !== undefined
-              ? patch.sponsorshipRequired
-              : currentEditor.sponsorshipRequired,
-          openToRemote: patch?.openToRemote ?? currentEditor.openToRemote,
-          experienceLevel: patch?.experienceLevel ?? currentEditor.experienceLevel,
-          jobDomain: patch?.jobDomain ?? currentEditor.jobDomain,
-          goalLocation: patch?.goalLocation !== undefined ? patch.goalLocation : currentEditor.goalLocation,
-        };
-        const saved = await profileApi.saveEditor(body, currentEditor.version);
-        skipAutosave.current = true;
-        setEditor(saved);
-        editorRef.current = saved;
-        setData(normalizeData(saved.data));
-        setSavedAt(new Date());
-      } catch (e: unknown) {
-        const err = e as { response?: { status?: number }; normalizedMessage?: string; message?: string };
-        if (err.response?.status === 409) {
-          skipAutosave.current = true;
-          try {
-            const reloaded = await profileApi.getEditor();
-            setEditor(reloaded);
-            editorRef.current = reloaded;
-            setData(normalizeData(reloaded.data));
-            setError('Profile was updated elsewhere. Your changes were not saved — please re-apply them.');
-          } catch {
-            setError('Profile was updated elsewhere. Please refresh and try again.');
-            setSaving(false);
-          }
-          return;
+        let ifMatch = versionRef.current;
+        if (forceLatestVersion) {
+          const latest = await profileApi.getEditor();
+          ifMatch = latest.version ?? 0;
+          versionRef.current = ifMatch;
         }
-        const errMsg = err as { normalizedMessage?: string; message?: string };
-        setError(errMsg.normalizedMessage || errMsg.message || 'Save failed');
+
+        const preparedData = prepareDataForSave(currentDraft.data);
+        const body = {
+          data: preparedData,
+          sectionOrder: currentDraft.meta.sectionOrder,
+          levelsFrom: currentDraft.meta.levelsFrom,
+          levelsTo: currentDraft.meta.levelsTo,
+          targetRoles: currentDraft.meta.targetRoles,
+          ...(section === 'target' ? { techStack: currentDraft.meta.techStack } : {}),
+          workTypes: currentDraft.meta.workTypes,
+          salaryMin: currentDraft.meta.salaryMin,
+          salaryMax: currentDraft.meta.salaryMax,
+          salaryCurrency: currentDraft.meta.salaryCurrency,
+          remotePolicy: currentDraft.meta.remotePolicy,
+          hybridOnsiteDays: currentDraft.meta.hybridOnsiteDays,
+          availability: currentDraft.meta.availability,
+          sponsorshipRequired: currentDraft.meta.sponsorshipRequired,
+          openToRemote: currentDraft.meta.openToRemote,
+          experienceLevel: currentDraft.meta.experienceLevel,
+          jobDomain: currentDraft.meta.jobDomain,
+          goalLocation: currentDraft.meta.goalLocation,
+        };
+
+        const saved = await profileApi.saveEditor(body, ifMatch);
+        versionRef.current = saved.version ?? (ifMatch != null ? ifMatch + 1 : 0);
+        const nextBaseline = buildDraftFromResponse(saved);
+        setBaseline(nextBaseline);
+        // Do not clobber edits typed while this save was in flight.
+        if (draftRef.current === currentDraft) setDraft(nextBaseline);
+        setSaveErrors({});
+        setSaveFlash(true);
+        window.setTimeout(() => setSaveFlash(false), 1800);
+      } catch (e: unknown) {
+        setSaveError(friendlyError(e, 'Could not save your profile. Please try again.'));
+      } finally {
         setSaving(false);
       }
     },
-    [],
+    [saving, section],
   );
 
-  useAutosave(
-    data,
-    (value) => {
-      if (skipAutosave.current) {
-        skipAutosave.current = false;
-        return;
-      }
-      void persist(value);
-    },
-    300,
-    (err) => {
-      const errorMsg = err as { normalizedMessage?: string; message?: string };
-      setError(errorMsg.normalizedMessage || errorMsg.message || 'Autosave failed');
-    },
-  );
+  const handleDiscard = useCallback(() => {
+    if (!baseline) return;
+    setDraft(baseline);
+    setSaveErrors({});
+    setSaveError(null);
+  }, [baseline]);
 
-  const strength = useMemo(() => profileStrength(data), [data]);
-  const nav = useMemo(
-    () => navSections(data.customSections ?? [], editor?.sectionOrder),
-    [data.customSections, editor?.sectionOrder],
-  );
-  const index = nav.findIndex((n) => n.id === section);
-  const current = nav[index] ?? nav[0];
-  const previous = index > 0 ? nav[index - 1] : null;
-  const next = index >= 0 && index < nav.length - 1 ? nav[index + 1] : null;
-
-  const entries: NavEntry[] = nav.map((entry) => {
-    if (entry.id.startsWith('custom:')) {
-      const custom = data.customSections.find((c) => `custom:${c.id}` === entry.id);
-      return { ...entry, ...listed(custom?.items.length ?? 0, 'item', 'items', true) };
-    }
-    const basicsAsked = ['name', 'headline', 'email', 'city', 'country', 'summary'] as const;
-    const basicsFilled = basicsAsked.filter((f) => (data.basics[f] ?? '').trim()).length;
-    const paid = data.experience.filter((e) => !e.volunteering);
-    const bare = paid.filter((e) => !e.bullets.trim()).length;
-    const words = data.basics.summary.trim() ? data.basics.summary.trim().split(/\s+/).length : 0;
-    const standing: Record<string, { status: SectionStatus; note: string }> = {
-      basics: {
-        status: basicsFilled === basicsAsked.length ? 'done' : 'warn',
-        note: `${basicsFilled} of ${basicsAsked.length} filled in`,
-      },
-      summary:
-        data.basics.headline.trim() && words > 0
-          ? { status: 'done', note: `Written · ${words} words` }
-          : { status: 'warn', note: !data.basics.headline.trim() ? 'No headline yet' : 'No summary yet' },
-      experience:
-        paid.length === 0
-          ? { status: 'warn', note: 'No roles yet' }
-          : { status: bare > 0 ? 'warn' : 'done', note: `${paid.length} role${paid.length === 1 ? '' : 's'}${bare ? ` · ${bare} without lines` : ''}` },
-      volunteering: listed(data.experience.length - paid.length, 'role', 'roles', true),
-      projects: listed(data.projects.length, 'project', 'projects', true),
-      education: listed(data.education.length, 'entry', 'entries', false),
-      certifications: listed(data.certifications.length, 'certification', 'certifications', true),
-      publications: listed(data.publications.length, 'publication', 'publications', true),
-      references: listed(data.references.length, 'reference', 'references', true),
-      skills: listed(data.skills.length, 'skill', 'skills', false),
-      languages: listed(data.languages.length, 'language', 'languages', true),
-      facts: listed(data.facts.filter((f) => f.text.trim()).length, 'fact for the AI', 'facts for the AI', true),
-      target: {
-        status: editor?.levelsFrom && editor?.levelsTo ? 'done' : 'empty',
-        note: editor?.levelsFrom && editor?.levelsTo ? `${editor.levelsFrom}–${editor.levelsTo}` : 'Optional · none yet',
-      },
-    };
-    return {
-      ...entry,
-      ...(standing[entry.id] ?? { status: 'empty' as const, note: '' }),
-    };
-  });
-
-  const updateData = (patch: Partial<ProfileData> | ((prev: ProfileData) => ProfileData)) => {
-    setData((prev) => (typeof patch === 'function' ? patch(prev) : { ...prev, ...patch }));
-  };
-
-  if (loading) {
-    return <p className="p-6 text-sm text-[rgb(var(--nc-on-surface-variant))]">Loading profile…</p>;
+  if (loading && !baseline) {
+    return <AppLoader layout="block" label="Loading profile…" className="p-6" />;
   }
 
-  if (error && !editor) {
+  if (loadError && !baseline) {
     return (
       <div className="p-6 space-y-3">
-        <p className="text-sm text-error">{error}</p>
+        <p className="text-sm text-[rgb(var(--nc-error))] dark:text-red-400">{loadError}</p>
         <button
           type="button"
-          className="text-sm text-primary underline"
-          onClick={() => {
-            setError(null);
-            setLoading(true);
-            profileApi
-              .getEditor()
-              .then((res) => {
-                skipAutosave.current = true;
-                setEditor(res);
-                editorRef.current = res;
-                setData(normalizeData(res.data));
-              })
-              .catch((e: { normalizedMessage?: string; message?: string }) => {
-                setError(e.normalizedMessage || e.message || 'Could not load profile');
-              })
-              .finally(() => setLoading(false));
-          }}
+          className="rounded-lg border border-[rgb(var(--nc-outline-variant))] px-3 py-1.5 text-sm font-medium text-[rgb(var(--nc-primary))] hover:bg-[rgb(var(--nc-surface-container-high))]"
+          onClick={() => void hydrateFromServer(true)}
         >
           Retry
         </button>
@@ -237,60 +283,49 @@ export function ProfileEditor() {
 
   const custom =
     typeof section === 'string' && section.startsWith('custom:')
-      ? data.customSections.find((c) => `custom:${c.id}` === section)
+      ? draft.data.customSections.find((c) => `custom:${c.id}` === section)
       : undefined;
 
   return (
-    <div className="profile-editor mx-auto w-full max-w-7xl px-1 pb-24 pt-2">
-      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--nc-on-surface))]">Your profile</h1>
-          <p className="mt-1 text-sm text-[rgb(var(--nc-on-surface-variant))]">
-            Everything here feeds your resumes and cover letters. Fill in what you like. You can always come back to it.
-            {saving ? ' Saving…' : savedAt ? ` Saved at ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : ''}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="profile-editor w-full pb-24 pt-2">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--nc-on-surface))]">
+          Your profile
+        </h1>
+        <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/account/profile/import"
-            className="inline-flex items-center rounded-lg border border-[rgb(var(--nc-outline-variant))] px-3 py-2 text-sm font-medium hover:bg-[rgb(var(--nc-surface-container-high))]"
+            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary/25 bg-primary/10 px-3.5 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
           >
-            Import from a resume
+            <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Import from Resume
           </Link>
           <Link
             to="/account/resume"
-            className="inline-flex items-center rounded-lg bg-[rgb(var(--nc-primary))] px-3 py-2 text-sm font-medium text-[rgb(var(--nc-on-primary))] hover:bg-[rgb(var(--nc-primary-hover))]"
+            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-outline-variant bg-transparent px-3.5 text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-high"
           >
-            See base resume →
+            See base resume
+            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
         </div>
       </header>
-
-      {error ? (
-        <p className="mb-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
-          {error}
-        </p>
-      ) : null}
 
       <div className="mb-6">
         <StrengthMeter percent={strength.percent} hint={strength.hint} />
       </div>
 
-      {/* Master-detail: section list | active editor. Stack below lg. */}
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10 pb-8">
-        <aside className="w-full shrink-0 lg:w-[280px] xl:w-[300px] lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto">
+      <div className="flex flex-col gap-8 md:flex-row md:items-start lg:gap-10 pb-8">
+        <aside className="w-full shrink-0 md:w-[230px] md:sticky md:top-4 md:self-start md:max-h-[calc(100vh-6rem)] md:overflow-y-auto md:pb-8">
           <div className="flex flex-col gap-4">
-            <SectionNav entries={entries} current={section} />
+            <SectionNav entries={entries} activeId={current?.id} onReorder={handleReorder} />
             <p className="text-[11px] text-pretty text-[rgb(var(--nc-on-surface-variant))]">
-              Drag to reorder. Resumes use this order unless one has its own.
+              Drag to reorder. Click Save to keep your section order.
             </p>
             <button
               type="button"
               className="w-full rounded-lg border border-dashed border-[rgb(var(--nc-outline-variant))] px-3 py-2 text-sm text-[rgb(var(--nc-on-surface-variant))] hover:bg-[rgb(var(--nc-surface-container-high))]"
               onClick={() => {
-                const existingUntitled = data.customSections.filter(
-                  (c) => c.title === 'Untitled section',
-                ).length;
+                const count = draft.data.customSections.filter((c) => c.title.startsWith('Untitled section')).length;
                 const id = newId();
                 updateData((prev) => ({
                   ...prev,
@@ -298,14 +333,14 @@ export function ProfileEditor() {
                     ...prev.customSections,
                     {
                       id,
-                      title: existingUntitled > 0 ? `Untitled section ${existingUntitled + 1}` : 'Untitled section',
+                      title: count > 0 ? `Untitled section ${count + 1}` : 'Untitled section',
                       format: 'ENTRIES',
                       countsAs: 'EXTRA_ACTIVITIES',
                       items: [],
                     },
                   ],
                 }));
-                window.history.replaceState(null, '', sectionHref(`custom:${id}`));
+                navigate(sectionHref(`custom:${id}`));
               }}
             >
               + Add a section
@@ -313,94 +348,134 @@ export function ProfileEditor() {
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1 flex flex-col gap-6">
+        <div className="min-w-0 flex-1">
           {current ? (
-            <>
-              <div className="flex flex-col gap-1.5">
-                <h2 className="text-section font-serif">{current.title}</h2>
+            <section className="flex flex-col gap-5 rounded-2xl border border-[rgb(var(--nc-outline-variant))] bg-[rgb(var(--nc-surface-container))] p-5 sm:p-6 shadow-sm">
+              <header className="flex flex-col gap-1">
+                <h2 className="text-xl font-semibold tracking-tight text-[rgb(var(--nc-on-surface))]">
+                  {current.title}
+                </h2>
                 <p className="text-sm text-pretty text-[rgb(var(--nc-on-surface-variant))]">
                   {current.optional && 'Optional. '}
                   {current.hint}
                 </p>
+              </header>
+
+              <div className="min-w-0">
+                {section === 'basics' && (
+                  <BasicsSection basics={draft.data.basics} onChange={onBasicsChange} saveErrors={saveErrors} />
+                )}
+                {section === 'summary' && <SummarySection basics={draft.data.basics} onChange={onBasicsChange} />}
+                {section === 'experience' && <ExperienceSection items={draft.data.experience} onChange={onExperienceChange} />}
+                {section === 'volunteering' && <VolunteeringSection items={draft.data.experience} onChange={onExperienceChange} />}
+                {section === 'projects' && <ProjectsSection items={draft.data.projects} onChange={onProjectsChange} />}
+                {section === 'education' && <EducationSection items={draft.data.education} onChange={onEducationChange} />}
+                {section === 'certifications' && (
+                  <CertificationsSection items={draft.data.certifications} onChange={onCertificationsChange} />
+                )}
+                {section === 'publications' && (
+                  <PublicationsSection items={draft.data.publications} onChange={onPublicationsChange} />
+                )}
+                {section === 'references' && <ReferencesSection items={draft.data.references} onChange={onReferencesChange} />}
+                {section === 'skills' && <SkillsSection items={draft.data.skills} onChange={onSkillsChange} />}
+                {section === 'languages' && <LanguagesSection items={draft.data.languages} onChange={onLanguagesChange} />}
+                {section === 'target' && <TargetSection meta={draft.meta} onChange={updateMeta} />}
+                {custom && (
+                  <CustomSectionEditor
+                    section={custom}
+                    onChange={onCustomSectionChange}
+                    onDelete={() => onDeleteCustomSection(custom.id)}
+                  />
+                )}
               </div>
 
-              {section === 'basics' && (
-                <BasicsSection basics={data.basics} onChange={(basics) => updateData({ basics })} />
-              )}
-              {section === 'summary' && (
-                <SummarySection basics={data.basics} onChange={(basics) => updateData({ basics })} />
-              )}
-              {section === 'experience' && (
-                <ExperienceSection items={data.experience} onChange={(experience) => updateData({ experience })} />
-              )}
-              {section === 'volunteering' && (
-                <VolunteeringSection items={data.experience} onChange={(experience) => updateData({ experience })} />
-              )}
-              {section === 'projects' && (
-                <ProjectsSection items={data.projects} onChange={(projects) => updateData({ projects })} />
-              )}
-              {section === 'education' && (
-                <EducationSection items={data.education} onChange={(education) => updateData({ education })} />
-              )}
-              {section === 'certifications' && (
-                <CertificationsSection
-                  items={data.certifications}
-                  onChange={(certifications) => updateData({ certifications })}
-                />
-              )}
-              {section === 'publications' && (
-                <PublicationsSection
-                  items={data.publications}
-                  onChange={(publications) => updateData({ publications })}
-                />
-              )}
-              {section === 'references' && (
-                <ReferencesSection items={data.references} onChange={(references) => updateData({ references })} />
-              )}
-              {section === 'skills' && (
-                <SkillsSection items={data.skills} onChange={(skills) => updateData({ skills })} />
-              )}
-              {section === 'languages' && (
-                <LanguagesSection items={data.languages} onChange={(languages) => updateData({ languages })} />
-              )}
-              {section === 'facts' && <FactsSection items={data.facts} onChange={(facts) => updateData({ facts })} />}
-              {section === 'target' && editor && (
-                <TargetSection
-                  editor={{ ...editor, data }}
-                  onChange={(patch) => {
-                    setEditor((prev) => (prev ? { ...prev, ...patch } : prev));
-                    if (editorRef.current) {
-                      editorRef.current = {
-                        ...editorRef.current,
-                        ...patch,
-                        data: editorRef.current.data || data,
-                      };
-                    }
-                    void persist(data, patch);
-                  }}
-                />
-              )}
-              {custom && (
-                <CustomSectionEditor
-                  section={custom}
-                  onChange={(updated) =>
-                    updateData({
-                      customSections: data.customSections.map((c) => (c.id === updated.id ? updated : c)),
-                    })
-                  }
-                />
-              )}
+              {saveError ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+                >
+                  <p className="min-w-0 flex-1">{saveError}</p>
+                  {saveError.includes('updated elsewhere') ? (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        className="rounded-md bg-red-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-800 disabled:opacity-50"
+                        onClick={() => void performSave(true)}
+                      >
+                        Overwrite with my changes
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        className="rounded-md border border-red-300 px-2.5 py-1 text-xs font-medium hover:bg-red-100 dark:border-red-700 dark:hover:bg-red-900/50"
+                        onClick={() => {
+                          setSaveError(null);
+                          void hydrateFromServer(true);
+                        }}
+                      >
+                        Reload latest profile
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
-              <div className="flex items-center justify-between gap-3 pt-2">
+              <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgb(var(--nc-outline-variant))] pt-4">
                 {previous ? (
-                  <Link to={sectionHref(previous.id)} className="text-sm font-medium text-[rgb(var(--nc-primary))]">
+                  <Link
+                    to={sectionHref(previous.id)}
+                    className="text-sm font-medium text-[rgb(var(--nc-primary))] hover:underline"
+                  >
                     ← {previous.label}
                   </Link>
                 ) : (
                   <span />
                 )}
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {dirty && !saving ? (
+                    <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                      Unsaved changes
+                    </span>
+                  ) : null}
+                  {saveFlash && !dirty ? (
+                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                      Saved
+                    </span>
+                  ) : null}
+                  {dirty ? (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={handleDiscard}
+                      className="inline-flex items-center rounded-lg border border-[rgb(var(--nc-outline-variant))] px-3 py-2 text-sm font-medium text-[rgb(var(--nc-on-surface-variant))] hover:bg-[rgb(var(--nc-surface-container-high))] disabled:opacity-50"
+                    >
+                      Discard
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={saving || !dirty}
+                    onClick={() => void performSave(false)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[rgb(var(--nc-primary))] px-4 py-2 text-sm font-medium text-[rgb(var(--nc-on-primary))] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {saving ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Saving…
+                      </>
+                    ) : (
+                      'Save'
+                    )}
+                  </button>
+                </div>
+
                 {next ? (
-                  <Link to={sectionHref(next.id)} className="inline-flex items-center rounded-lg border border-[rgb(var(--nc-outline-variant))] px-3 py-2 text-sm font-medium text-[rgb(var(--nc-on-surface))] hover:bg-[rgb(var(--nc-surface-container-high))]">
+                  <Link
+                    to={sectionHref(next.id)}
+                    className="inline-flex items-center rounded-lg border border-[rgb(var(--nc-outline-variant))] bg-[rgb(var(--nc-surface-container-lowest))] px-3 py-2 text-sm font-medium text-[rgb(var(--nc-primary))] hover:bg-[rgb(var(--nc-surface-container-high))]"
+                  >
                     Next: {next.label} →
                   </Link>
                 ) : (
@@ -411,8 +486,8 @@ export function ProfileEditor() {
                     Looks good. See my resume →
                   </Link>
                 )}
-              </div>
-            </>
+              </footer>
+            </section>
           ) : null}
         </div>
       </div>

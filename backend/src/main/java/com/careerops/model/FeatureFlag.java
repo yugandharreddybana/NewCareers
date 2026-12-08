@@ -11,7 +11,6 @@ import java.util.UUID;
  * Managed via GET/PUT /admin/flags.
  */
 @Entity
-@EntityListeners(AuditEntityListener.class)
 @Table(name = "feature_flags", schema = "careerops")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class FeatureFlag {

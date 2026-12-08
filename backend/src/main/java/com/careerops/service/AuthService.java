@@ -33,7 +33,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -80,7 +79,6 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final ResendEmailService email;
-    private final AuditLogService audit;
     private final RefreshTokenRepository refreshTokens;
     private final CaptchaService captcha;
     private final WordCaptchaService wordCaptcha;
@@ -101,7 +99,6 @@ public class AuthService {
             PasswordEncoder encoder,
             JwtService jwt,
             ResendEmailService email,
-            AuditLogService audit,
             RefreshTokenRepository refreshTokens,
             CaptchaService captcha,
             WordCaptchaService wordCaptcha,
@@ -121,7 +118,6 @@ public class AuthService {
         this.encoder = encoder;
         this.jwt = jwt;
         this.email = email;
-        this.audit = audit;
         this.refreshTokens = refreshTokens;
         this.captcha = captcha;
         this.wordCaptcha = wordCaptcha;
@@ -203,8 +199,6 @@ public class AuthService {
 
             consentService.recordSignupConsents(u.getId(), consents, request);
 
-            audit.log(u.getId(), "SIGNUP", request);
-
             provisionDefaultOrgOrThrow(u);
 
             String rawRefresh = issueRefreshToken(u, null, false);
@@ -265,7 +259,6 @@ public class AuthService {
         u.setLastLoginAt(Instant.now());
         users.save(u);
 
-        audit.log(u.getId(), "GOOGLE_LOGIN", httpRequest);
         return createAuthResponse(u, httpRequest);
     }
 
@@ -296,7 +289,6 @@ public class AuthService {
         u.setLastLoginAt(Instant.now());
         users.save(u);
 
-        audit.log(u.getId(), "GOOGLE_LINK_CONFIRM", httpRequest);
         return createAuthResponse(u, httpRequest);
     }
 
@@ -340,8 +332,6 @@ public class AuthService {
                     .build());
 
             consentService.recordSignupConsents(u.getId(), consents, httpRequest);
-
-            audit.log(u.getId(), "GOOGLE_SIGNUP", httpRequest);
 
             provisionDefaultOrgOrThrow(u);
 
@@ -427,8 +417,6 @@ public class AuthService {
                 if (attempts >= 5) {
                     users.lockAccount(u.getEmail(), Instant.now().plus(15, ChronoUnit.MINUTES));
                     log.info("Account locked for email={} after {} failures", u.getEmail(), attempts);
-                    audit.log(u.getId(), "ACCOUNT_LOCKED", httpRequest,
-                            Map.of("reason", "Too many failed attempts", "count", attempts));
                 }
             }
             throw new ApiException(HttpStatus.UNAUTHORIZED, GENERIC_LOGIN_FAILURE, captchaRequired);
@@ -440,7 +428,6 @@ public class AuthService {
         users.resetFailedAttempts(u.getEmail());
 
         boolean rememberMe = Boolean.TRUE.equals(req.rememberMe());
-        audit.log(u.getId(), "LOGIN", httpRequest);
         return createAuthResponse(u, httpRequest, rememberMe);
     }
 
@@ -477,8 +464,7 @@ public class AuthService {
      */
     @Transactional(timeout = 10)
     public AuthResponse createAuthResponse(User u, @Nullable HttpServletRequest request, boolean rememberMe) {
-        boolean onboarded = profiles.findByUserId(u.getId())
-                .map(OnboardingStatusResolver::isOnboarded).orElse(false);
+        boolean onboarded = Boolean.TRUE.equals(profiles.findOnboardedByUserId(u.getId()));
 
         String rawRefresh = issueRefreshToken(u, request, rememberMe);
         return new AuthResponse(jwt.issue(u.getId().toString(), u.getEmail()), rawRefresh, toDto(u, onboarded));
@@ -552,14 +538,11 @@ public class AuthService {
         rt.setConsumedAt(Instant.now());
         refreshTokens.save(rt);
 
-        audit.log(u.getId(), "TOKEN_REFRESH", httpRequest);
-
         boolean rememberMe = rt.isRememberMe();
         String newRawRefresh = issueRefreshToken(u, httpRequest, rememberMe, rt.getTokenFamilyId());
         String newAccessToken = jwt.issue(u.getId().toString(), u.getEmail());
 
-        boolean onboarded = profiles.findByUserId(u.getId())
-                .map(OnboardingStatusResolver::isOnboarded).orElse(false);
+        boolean onboarded = Boolean.TRUE.equals(profiles.findOnboardedByUserId(u.getId()));
 
         return new AuthResponse(newAccessToken, newRawRefresh, toDto(u, onboarded));
     }
@@ -585,7 +568,6 @@ public class AuthService {
             refreshTokens.deleteByUserId(userId);
             revoked = true;
         }
-        audit.log(userId, "LOGOUT", httpRequest);
         return revoked;
     }
 
@@ -684,7 +666,6 @@ public class AuthService {
 
         refreshTokens.deleteByUserId(u.getId());
         users.save(u);
-        audit.log(u.getId(), "PASSWORD_RESET", Map.of());
 
         pr.setUsed(true);
 
@@ -824,9 +805,7 @@ public class AuthService {
 
         assertAccountActive(u);
 
-        boolean onboarded = profiles.findByUserId(u.getId())
-                .map(OnboardingStatusResolver::isOnboarded)
-                .orElse(false);
+        boolean onboarded = Boolean.TRUE.equals(profiles.findOnboardedByUserId(u.getId()));
 
         return toDto(u, onboarded);
     }

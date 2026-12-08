@@ -95,14 +95,15 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
 
-            // Last registered runs first.
-            // Order: correlation → IP rate limit → CSRF → JWT session → rate limit → idempotency
-            .addFilterBefore(idempotencyFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(jwtSessionFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(csrfCookieFilter, UsernamePasswordAuthenticationFilter.class)
+            // Order: correlation → IP rate limit → CSRF → JWT session → rate limit → idempotency.
+            // Anchoring each filter explicitly matters: filters added at the same position keep
+            // registration order, so rate limiting and idempotency must sit after JWT auth.
+            .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(ipRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(csrfCookieFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(jwtSessionFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(idempotencyFilter, RateLimitFilter.class);
 
         if (env.acceptsProfiles(org.springframework.core.env.Profiles.of("prod"))) {
             http.requiresChannel(c -> c.anyRequest().requiresSecure());

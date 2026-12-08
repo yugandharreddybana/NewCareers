@@ -51,7 +51,6 @@ import {
   formatReliabilityScore,
 } from '@/utils/reliabilityUtils';
 import { CountUp } from './CountUp';
-import { PanelSkeleton, CardSkeleton } from './PanelSkeleton';
 import { CompanyProfileDrawer } from './CompanyProfileDrawer';
 import { formatIE, formatPct, sectorColor } from './format';
 import { YEAR_TABS, MONTH_FIELDS, TIER_TABS, type SelectedYear } from './constants';
@@ -320,12 +319,9 @@ export function IrishPermitIntelligenceSection() {
         {!isAllYears && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {summaryLoading || sectorsLoading ? (
-              <>
-                <CardSkeleton />
-                <CardSkeleton />
-                <CardSkeleton />
-                <CardSkeleton />
-              </>
+              <div className="col-span-full">
+                <AppLoader layout="block" label="Loading permit KPIs…" className="py-10" />
+              </div>
             ) : (
               <>
                 <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm">
@@ -367,7 +363,7 @@ export function IrishPermitIntelligenceSection() {
             <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
               <h3 className="text-sm font-semibold text-on-surface">Ireland Employment Permit Market 2009-2026</h3>
               {marketLoading ? (
-                <PanelSkeleton className="h-72 mt-4" />
+                <AppLoader layout="block" label="Loading market chart…" className="h-72 mt-4" />
               ) : (
                 <div className="h-72 mt-4">
                   <ResponsiveContainer width="100%" height="100%">
@@ -412,7 +408,7 @@ export function IrishPermitIntelligenceSection() {
                 ))}
               </div>
               {sectorTrendLoading ? (
-                <PanelSkeleton className="h-72" />
+                <AppLoader layout="block" label="Loading sector trends…" className="h-72" />
               ) : (
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
@@ -448,7 +444,7 @@ export function IrishPermitIntelligenceSection() {
             <h3 className="text-sm font-semibold text-on-surface">Sector Demand {selectedYear}</h3>
             <p className="text-xs text-on-surface-variant mb-4">Click a bar to filter companies</p>
             {sectorsLoading ? (
-              <PanelSkeleton className="h-80" />
+              <AppLoader layout="block" label="Loading sectors…" className="h-80" />
             ) : sectorChartData.length === 0 ? (
               <div className="text-center py-12 text-on-surface-variant text-sm">No sector data for this year yet.</div>
             ) : (
@@ -515,7 +511,7 @@ export function IrishPermitIntelligenceSection() {
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
             <h3 className="text-sm font-semibold text-on-surface mb-4">County Intelligence</h3>
             {countiesLoading ? (
-              <PanelSkeleton className="h-64" />
+              <AppLoader layout="block" label="Loading counties…" className="h-64" />
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
                 <div className="lg:col-span-3 h-72">
@@ -596,7 +592,7 @@ export function IrishPermitIntelligenceSection() {
             {searchQuery.trim().length >= 2 && (
               <div className="rounded-lg border p-4 text-sm">
                 {companiesSource.isLoading ? (
-                  <PanelSkeleton className="h-12" />
+                  <AppLoader layout="inline" size="sm" label="Loading…" />
                 ) : searchResult && searchResult.grandTotal > 0 ? (
                   <div className="text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
                     <strong>Found in official {selectedYear} data</strong>
@@ -820,7 +816,7 @@ export function IrishPermitIntelligenceSection() {
             ))}
           </div>
           {leaderboardLoading ? (
-            <PanelSkeleton className="h-48" />
+            <AppLoader layout="block" label="Loading leaderboard…" className="h-48" />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -877,7 +873,7 @@ export function IrishPermitIntelligenceSection() {
               </Link>
             </div>
           ) : domainLoading ? (
-            <PanelSkeleton className="h-40 mt-4" />
+            <AppLoader layout="block" label="Loading domain insights…" className="h-40 mt-4" />
           ) : domainDash ? (
             <div className="mt-4 space-y-4">
               <p className="text-lg font-bold text-on-surface">

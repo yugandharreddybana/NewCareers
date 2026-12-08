@@ -57,7 +57,6 @@ class AuthServiceTest {
     @Mock PasswordEncoder encoder;
     @Mock JwtService jwt;
     @Mock ResendEmailService email;
-    @Mock AuditLogService audit;
     @Mock RefreshTokenRepository refreshTokens;
     @Mock CaptchaService captcha;
     @Mock WordCaptchaService wordCaptcha;
@@ -119,7 +118,6 @@ class AuthServiceTest {
 
         verify(userKeyService).provisionForUser(any(UUID.class));
         verify(consentService).recordSignupConsents(userId, defaultConsents, httpRequest);
-        verify(audit).log(eq(userId), eq("SIGNUP"), eq(httpRequest));
     }
 
     @Test
@@ -186,7 +184,7 @@ class AuthServiceTest {
             return u;
         });
         when(jwt.issue(any(), any())).thenReturn("access-token");
-        when(profiles.findByUserId(userId)).thenReturn(Optional.empty());
+        when(profiles.findOnboardedByUserId(userId)).thenReturn(false);
 
         authService.authenticateWithGoogle(
                 new GoogleAuthRequest(idToken, defaultConsents, null), httpRequest);
@@ -206,7 +204,7 @@ class AuthServiceTest {
         when(googleOAuth.verifyIdToken(idToken)).thenReturn(identity);
         when(users.findByGoogleSub("existing-sub")).thenReturn(Optional.of(user));
         when(jwt.issue(any(), any())).thenReturn("access-token");
-        when(profiles.findByUserId(userId)).thenReturn(Optional.empty());
+        when(profiles.findOnboardedByUserId(userId)).thenReturn(false);
 
         authService.authenticateWithGoogle(new GoogleAuthRequest(idToken, defaultConsents, null), httpRequest);
 
@@ -259,12 +257,15 @@ class AuthServiceTest {
     @DisplayName("rememberMe=true issues ~30-day refresh token expiry")
     void rememberMeLongerRefreshExpiry() {
         when(jwt.issue(any(), any())).thenReturn("access-token");
-        when(profiles.findByUserId(userId)).thenReturn(Optional.empty());
+        when(profiles.findOnboardedByUserId(userId)).thenReturn(false);
 
         ArgumentCaptor<RefreshToken> cap = ArgumentCaptor.forClass(RefreshToken.class);
 
         authService.createAuthResponse(user, null, true);
         verify(refreshTokens).save(cap.capture());
+        // Regression: loading the profile entity here made @PostLoad decryption dirty and
+        // flushed a full-row update on login, bumping @Version and 409-ing editor saves.
+        verify(profiles, never()).findByUserId(any());
 
         Instant expected = Instant.now().plus(30, ChronoUnit.DAYS);
         assertThat(cap.getValue().getExpiresAt())
@@ -275,7 +276,7 @@ class AuthServiceTest {
     @DisplayName("rememberMe=false issues ~1-day refresh token expiry")
     void sessionRefreshExpiry() {
         when(jwt.issue(any(), any())).thenReturn("access-token");
-        when(profiles.findByUserId(userId)).thenReturn(Optional.empty());
+        when(profiles.findOnboardedByUserId(userId)).thenReturn(false);
 
         ArgumentCaptor<RefreshToken> cap = ArgumentCaptor.forClass(RefreshToken.class);
 

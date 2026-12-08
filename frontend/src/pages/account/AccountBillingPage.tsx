@@ -125,10 +125,12 @@ function UsageBar({
 }) {
   const unlimited = isUnlimitedLimit(limit);
   const displayLimit = unlimited ? unlimitedLabel : formatValue(limit);
-  const overLimit = !unlimited && limit > 0 && used > limit;
+  const overLimit = !unlimited && limit >= 0 && used > limit;
   const pct = unlimited
-    ? usagePercent(used, 100)
-    : Math.min((used / Math.max(limit, 1)) * 100, 100);
+    ? usagePercent(used, limit)
+    : limit === 0
+      ? (used > 0 ? 100 : 0)
+      : Math.max(0, Math.min((used / limit) * 100, 100));
 
   return (
     <div>
@@ -225,13 +227,11 @@ export default function AccountBillingPage() {
   const cancelAtPeriodEnd = Boolean(subscription?.cancelAtPeriodEnd);
   const aiUsed = subscription?.usageThisMonth.aiRuns ?? 0;
   const aiLimit = subscription?.limits.aiRunsPerMonth ?? 5;
-  const appsUsed = subscription?.usageThisMonth.applications ?? 0;
-  const appsLimit = subscription?.limits.applicationsPerMonth ?? 10;
   const cvUsed = subscription?.cvUploadsTotal ?? 0;
   const cvLimit = subscription?.limits.cvUploads ?? 1;
 
   return (
-    <main className="flex-1 flex flex-col gap-stack-lg min-w-0">
+    <main className="flex-1 flex flex-col gap-stack-lg min-w-0 w-full max-w-5xl">
       <AccountSettingsPageHeader
         title="Subscription & Billing"
         subtitle="Manage your plan, billing cycle, and payment methods."
@@ -375,7 +375,7 @@ export default function AccountBillingPage() {
           ) : (
             <>
               <p className="font-label-sm text-label-sm text-on-surface-variant -mt-1 mb-1">
-                AI skill runs reset each billing period (30 days from checkout). Daily AI tokens reset at midnight; auto-apply runs reset each calendar month.
+                AI skill runs reset each billing period (30 days from checkout). Daily AI tokens reset at midnight.
               </p>
               {isCompleteUsageLimits(usageLimits) && (
                 <UsageBar
@@ -386,7 +386,6 @@ export default function AccountBillingPage() {
                 />
               )}
               <UsageBar label="AI Skill Runs" used={aiUsed} limit={aiLimit} />
-              <UsageBar label="Auto-Apply Runs" used={appsUsed} limit={appsLimit} />
               <UsageBar label="CV Versions" used={cvUsed} limit={cvLimit} />
             </>
           )}

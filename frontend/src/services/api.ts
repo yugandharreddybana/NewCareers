@@ -29,6 +29,7 @@ import { isPublicFrontendPath } from '@/lib/publicRoutes';
 import { tokenStore } from '@/lib/tokenStore';
 import { reportError } from '@/lib/telemetry';
 import { API_V1_URL, DEV_BYPASS } from '@/lib/env';
+import { DEV_DEMO_ACCOUNT } from '@/lib/devDemoAccount';
 import { isJwtExpired } from '@/lib/jwt';
 import { endApiLoading, resetApiLoading, startApiLoading } from '@/lib/apiLoading';
 import '@/lib/apiLoading';
@@ -388,19 +389,61 @@ async function postAuthRefresh(body: Record<string, unknown>): Promise<AuthRespo
   return resp.data as AuthResponse;
 }
 
+/**
+ * DEV_BYPASS only: re-seed the demo session when cookie refresh is missing/dead.
+ * Uses raw axios so a nested 401 cannot recurse through the interceptor.
+ */
+async function tryRecoverDevBypassSession(): Promise<string | null> {
+  if (!DEV_BYPASS) return null;
+  try {
+    await initCsrfToken();
+    const csrf = getCsrfToken();
+    const resp = await axios.post<AuthResponse>(
+      `${API_V1_URL}/auth/login`,
+      {
+        email: DEV_DEMO_ACCOUNT.email,
+        password: DEV_DEMO_ACCOUNT.password,
+      },
+      {
+        withCredentials: true,
+        timeout: 30_000,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+        },
+      },
+    );
+    const completed = await completeAuthResponse(resp.data);
+    const access = completed.token ?? tokenStore.getAccess();
+    if (!access) return null;
+    emit(AUTH_REFRESHED_EVENT);
+    return access;
+  } catch {
+    return null;
+  }
+}
+
 async function refreshAccessToken(): Promise<string> {
   if (!tokenStore.usesCookieRefresh()) {
+    const recovered = await tryRecoverDevBypassSession();
+    if (recovered) return recovered;
     throw new Error('Your session expired. Please sign in again.');
   }
-  const data = await postAuthRefresh({});
-  applyAuthResponse(data);
+  try {
+    const data = await postAuthRefresh({});
+    applyAuthResponse(data);
 
-  const access = data.token ?? tokenStore.getAccess();
-  if (!access) {
-    throw new Error('Your session expired. Please sign in again.');
+    const access = data.token ?? tokenStore.getAccess();
+    if (!access) {
+      throw new Error('Your session expired. Please sign in again.');
+    }
+    emit(AUTH_REFRESHED_EVENT);
+    return access;
+  } catch (err) {
+    const recovered = await tryRecoverDevBypassSession();
+    if (recovered) return recovered;
+    throw err;
   }
-  emit(AUTH_REFRESHED_EVENT);
-  return access;
 }
 
 /** Deduplicated silent refresh - shared by ensureFreshSession and the 401 interceptor. */
@@ -423,11 +466,10 @@ function getRefreshedAccessToken(): Promise<string> {
 
 /** Refresh the access token when it is missing or expired (e.g. before PDF export). */
 export async function ensureFreshSession(): Promise<void> {
-  if (DEV_BYPASS) return;
-
   const access = tokenStore.getAccess();
   if (access && !isJwtExpired(access)) return;
 
+  // DEV_BYPASS used to no-op here, leaving expired/missing tokens on writes → 401 mid-edit.
   await getRefreshedAccessToken();
 }
 
@@ -835,6 +877,7 @@ export const profileApi = {
   saveEditor: (body: object, ifMatch?: number) =>
     api
       .put('/profile/editor', body, {
+        skipGlobalLoader: true,
         ...(ifMatch != null ? { headers: { 'If-Match': String(ifMatch) } } : {}),
       })
       .then(r => r.data),
@@ -847,6 +890,33 @@ export const profileApi = {
     api.post(`/profile/editor/import/${jobId}/apply`, body).then(r => r.data),
   discardImport: (jobId: string) =>
     api.delete(`/profile/editor/import/${jobId}`).then(r => r.data),
+  /** Base resume preview → real PDF file download (not browser print). */
+  downloadBaseResumePdf: async (): Promise<void> => {
+    const response = await api.get('/profile/resume/pdf', {
+      responseType: 'blob',
+      timeout: 60_000,
+    });
+    const raw = response.data;
+    const blob =
+      raw instanceof Blob
+        ? raw.type === 'application/pdf'
+          ? raw
+          : new Blob([raw], { type: 'application/pdf' })
+        : new Blob([raw as BlobPart], { type: 'application/pdf' });
+    const header = typeof response.headers?.['content-disposition'] === 'string'
+      ? response.headers['content-disposition']
+      : '';
+    const quoted = /filename="([^"]+)"/i.exec(header);
+    const filename = quoted?.[1]?.trim() || 'CV.pdf';
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 // ── Onboarding delivery (Track A) ─────────────────────────────────────────
@@ -1000,7 +1070,7 @@ export const usageApi = {
 
 // ── Kanban API ────────────────────────────────────────────────────────────
 export const kanbanApi = {
-  patch: (id: string, body: { kanbanColumn?: KanbanColumn; status?: string }) =>
+  patch: (id: string, body: { kanbanColumn?: KanbanColumn; status?: string; isFavorite?: boolean }) =>
     api.patch(`/kanban/${id}`, body).then(r => r.data),
   uploadCv: (id: string, file: File) => {
     const fd = new FormData();

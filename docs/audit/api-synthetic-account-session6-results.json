@@ -1,0 +1,46 @@
+{
+  "label": "SYNTHETIC AUDIT / isolated H2 account",
+  "email": "audit-session6-p06@careerops.test",
+  "steps": [
+    {
+      "path": "/csrf",
+      "status": 200
+    },
+    {
+      "path": "/auth/onboarding/send-verification-otp",
+      "status": 202
+    },
+    {
+      "path": "/auth/onboarding/verify-email",
+      "status": 200
+    },
+    {
+      "path": "/auth/signup",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/csrf",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/auth/login",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/auth/refresh",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/csrf",
+      "status": 200
+    }
+  ],
+  "loginUrl": "http://127.0.0.1:15173/signup",
+  "loginHeading": "Sign up",
+  "loginExcerpt": "Sign up\nFull name\nEmail\nPassword\nI agree to the Terms of Service and Privacy Policy\nI consent to AI processing of my CV and profile for job matching and career skills\nSend me product tips and job digests (optional)\nHelp improve Landrole with anonymous usage analytics (optional)\nContinue to profile\n\nAlready have an account? Sign in\n\nPipeline\nPERMIT OK\nFound\n1\n\nProduct Designer\n\nStripe\n\nApplied\n2\n\nData Analyst\n\nHubSpot\n\nPM, Growth\n\nWorkday\n\nInterview\n1\n\nSWE II\n\nMicrosoft",
+  "cookieNames": [
+    "co_csrf",
+    "co_session",
+    "co_refresh"
+  ]
+}

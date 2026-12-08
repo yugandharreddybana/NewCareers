@@ -1,7 +1,6 @@
 package com.careerops.service;
 
 import com.careerops.model.AiTokenUsage;
-import com.careerops.model.AuditLog;
 import com.careerops.model.SkillRun;
 import com.careerops.model.User;
 import com.careerops.model.UserConsent;
@@ -10,7 +9,6 @@ import com.careerops.model.UserCv;
 import com.careerops.model.UserJob;
 import com.careerops.model.UserProfile;
 import com.careerops.repository.AiTokenUsageRepository;
-import com.careerops.repository.AuditLogRepository;
 import com.careerops.repository.OrgMemberRepository;
 import com.careerops.repository.SkillRunRepository;
 import com.careerops.repository.SubscriptionRepository;
@@ -37,8 +35,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,12 +45,10 @@ class GdprExportServiceTest {
     @Mock UserCvRepository cvs;
     @Mock UserConsentRepository consents;
     @Mock UserJobRepository userJobs;
-    @Mock AuditLogRepository auditLogs;
     @Mock SkillRunRepository skillRuns;
     @Mock AiTokenUsageRepository tokenUsage;
     @Mock OrgMemberRepository orgMembers;
     @Mock SubscriptionRepository subscriptions;
-    @Mock AuditLogService audit;
     @Mock HttpServletRequest request;
     @Spy ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
@@ -63,7 +57,7 @@ class GdprExportServiceTest {
     private final UUID userId = UUID.randomUUID();
 
     @Test
-    @DisplayName("exportUserDataJson assembles all domains and audits DATA_EXPORT_REQUESTED")
+    @DisplayName("exportUserDataJson assembles user domains without secrets")
     void exportUserDataJson() throws Exception {
         User user = User.builder()
                 .id(userId)
@@ -94,11 +88,6 @@ class GdprExportServiceTest {
                 .acceptedAt(Instant.now())
                 .build();
         UserJob job = UserJob.builder().userId(userId).jobId(UUID.randomUUID()).status("Saved").build();
-        AuditLog auditRow = AuditLog.builder()
-                .userId(userId)
-                .action("LOGIN")
-                .createdAt(Instant.now())
-                .build();
         ObjectNode skillOutput = objectMapper.createObjectNode()
                 .put("grade", "A")
                 .put("summary", "Strong match for backend engineering role with relevant Java experience.");
@@ -125,7 +114,6 @@ class GdprExportServiceTest {
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(cvs.findByUserIdOrderByUploadedAtDesc(userId)).thenReturn(List.of(cv));
         when(userJobs.findByUserIdOrderByDeliveredAtDesc(userId)).thenReturn(List.of(job));
-        when(auditLogs.findByUserIdOrderByCreatedAtDesc(userId)).thenReturn(List.of(auditRow));
         when(consents.findAllByUserIdOrderByAcceptedAtDesc(userId)).thenReturn(List.of(consent));
         when(skillRuns.findAllByUserIdOrderByCreatedAtDesc(userId)).thenReturn(List.of(skillRun));
         when(tokenUsage.findByUserIdOrderByCreatedAtDesc(userId)).thenReturn(List.of(tokenRow));
@@ -139,7 +127,7 @@ class GdprExportServiceTest {
         assertThat(root.has("profile")).isTrue();
         assertThat(root.get("cvs")).isNotEmpty();
         assertThat(root.get("jobs")).isNotEmpty();
-        assertThat(root.get("auditLogs")).isNotEmpty();
+        assertThat(root.has("auditLogs")).isFalse();
         assertThat(root.get("consents")).isNotEmpty();
         assertThat(root.get("skill_runs")).isNotEmpty();
         assertThat(root.get("token_usage")).isNotEmpty();
@@ -159,7 +147,5 @@ class GdprExportServiceTest {
         assertThat(exportedToken.get("model").asText()).isEqualTo("nvidia/llama");
         assertThat(exportedToken.get("tokens_used").asInt()).isEqualTo(1500);
         assertThat(exportedToken.get("date").asText()).isEqualTo("2026-02-01T12:05:00Z");
-
-        verify(audit).log(eq(userId), eq("DATA_EXPORT_REQUESTED"), eq(request), org.mockito.ArgumentMatchers.anyMap());
     }
 }

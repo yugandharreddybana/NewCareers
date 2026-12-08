@@ -36,7 +36,7 @@ export function CookieConsentBanner() {
           <p id="cookie-consent-desc" className="font-body-sm text-body-sm text-on-surface-variant mt-1">
             Essential cookies run sign-in and security. Optional analytics help us improve reliability
             {hasAnalyticsConsent() ? ' (currently enabled)' : ''}. See our{' '}
-            <Link to={legalPaths.privacy} className="text-primary hover:underline">
+            <Link to={legalPaths.privacy} className="text-[#00685f] dark:text-[#5eead4] underline underline-offset-2">
               Privacy Policy
             </Link>
             .
@@ -53,7 +53,7 @@ export function CookieConsentBanner() {
           <button
             type="button"
             onClick={() => void dismiss(true)}
-            className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md hover:opacity-90 transition-opacity"
+            className="px-4 py-2 rounded-lg bg-[#00685f] text-white dark:bg-[#2dd4bf] dark:text-[#042f2e] font-label-md hover:opacity-90 transition-opacity"
           >
             Accept analytics
           </button>

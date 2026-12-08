@@ -12,7 +12,6 @@
 ## Storage
 
 - Append-only table: `careerops.user_consents`
-- Audit action: `CONSENT_RECORDED` on every insert
 - Legacy `users.ai_processing_consent` deprecated; authoritative source is `user_consents` rows with `consent_type = AI_PROCESSING`
 
 ## Enforcement
@@ -23,15 +22,15 @@
 
 ## Data subject rights
 
-| Right | Endpoint | Audit action |
-|-------|----------|--------------|
-| Access / portability | `GET /api/account/export` | `DATA_EXPORT_REQUESTED` |
-| Erasure | `DELETE /api/account` or `POST /api/account/delete` | `GDPR_ERASURE_COMPLETE`, then `ACCOUNT_DELETED_GDPR` |
-| Consent update | `POST /api/consents` | `CONSENT_RECORDED` |
-| AI consent withdrawal (Art. 7(3)) | `DELETE /api/user/consent/ai` | `CONSENT_RECORDED` + `skill_runs` purge metadata |
-| Read current consents | `GET /api/consents` | — |
+| Right | Endpoint |
+|-------|----------|
+| Access / portability | `GET /api/account/export` |
+| Erasure | `DELETE /api/account` or `POST /api/account/delete` |
+| Consent update | `POST /api/consents` |
+| AI consent withdrawal (Art. 7(3)) | `DELETE /api/user/consent/ai` (also purges older `skill_runs`) |
+| Read current consents | `GET /api/consents` |
 
-Export payload (`my-data.json`): user (no password/google sub), profile, CV metadata + parsed text (no `fileData` bytes), full `user_jobs` rows, audit log entries, consent history, **`skill_runs`** (output JSON + `resumeHtml`), **`token_usage`** (feature, model, tokens, cost, date). Serialized via Jackson (`GdprExportService`).
+Export payload (`my-data.json`): user (no password/google sub), profile, CV metadata + parsed text (no `fileData` bytes), full `user_jobs` rows, consent history, **`skill_runs`** (output JSON + `resumeHtml`), **`token_usage`** (feature, model, tokens, cost, date). Serialized via Jackson (`GdprExportService`).
 
 ## AI consent withdrawal
 
@@ -53,9 +52,7 @@ Frontend: toggling AI processing **off** in `PrivacySettingsSection` calls `cons
 3. Scrubs profile PII (location, target roles, tech stack, salary range, work experience, education, portfolio, goals)
 4. Soft-deletes user row: `name` → Deleted User, `email` → `deleted_<uuid>@redacted.invalid`, clears password/google sub, sets `deleted_at`
 5. **Hard-deletes AI personal data:** `skill_runs`, `ai_token_usage`, `career_memories`, `skill_conversations`
-6. Logs `GDPR_ERASURE_COMPLETE` (cascade summary) then `ACCOUNT_DELETED_GDPR` with `deletedAt`
-7. Nullifies `audit_logs.user_id` for that user
-8. Purges remaining Supabase prefixes (application files)
+6. Purges remaining Supabase prefixes (application files)
 
 Consent rows for **active** users are retained indefinitely as lawful evidence. After account erasure, consent rows are purged once the grace period below expires.
 
@@ -63,12 +60,11 @@ Networking/outreach rows remain linked to the anonymized UUID (identity unlinked
 
 ## Retention schedule
 
-Nightly cleanup runs at **03:00 Europe/Dublin** via `CronJobService.runGdprRetentionCleanup`, logging a single `GDPR_RETENTION_CLEANUP` audit row with per-table delete counts.
+Nightly cleanup runs at **03:00 Europe/Dublin** via `CronJobService.runGdprRetentionCleanup`.
 
 | Data | Retention | Cleanup |
 |------|-----------|---------|
-| `audit_logs` | 12 months (365 days) | Daily 03:00 `GDPR_RETENTION_CLEANUP` |
-| `password_resets` | 30 days | Same |
+| `password_resets` | 30 days | Daily 03:00 `GDPR_RETENTION_CLEANUP` |
 | `refresh_tokens` | Until `expires_at` | 02:00 purge + 03:00 pass (idempotent) |
 | `user_consents` | 30 days after account `deleted_at` | Same |
 | `skill_runs` (global) | 90 days (`created_at`) | Same — `deleteByCreatedAtBefore` |

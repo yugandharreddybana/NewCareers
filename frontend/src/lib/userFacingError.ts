@@ -26,9 +26,9 @@ const SAFE_USER_PHRASE_PREFIXES = [
   'select at least',
   'could not tailor',
   'could not generate',
-  'ai service',
-  'ai provider',
-  'ai generation',
+  'ai generation failed',
+  'ai generation timed out',
+  'ai service is not configured',
   'taking longer than expected',
   'timed out',
   'answer is too long',
@@ -42,28 +42,25 @@ const SAFE_USER_PHRASE_PREFIXES = [
   'backend unavailable',
   'sign in again',
   'empty pdf response',
-  'ai generation failed',
-  'ai provider error',
-  'ai service is not configured',
   'skill execution failed',
-  'nvidia api error',
-  'nvidiaservice',
   'select at least two jobs',
   'could not reach',
 ] as const;
 
+const TECHNICAL_OR_PROVIDER_RE =
+  /sql|exception|stack|undefined|null\s*pointer|nullpointer|hibp|breach|timeout of \d+ms|\bat\s+[\w.$]+\(|com\.careerops|org\.springframework|java\.|nvidiaservice|nvidia\s*api|\bnvidia\b|geminiservice|claudedirectservice|anthropic|openrouter|<[a-z/][^>]*>/i;
+
+export function isTechnicalOrProviderDiagnostic(msg: string): boolean {
+  const trimmed = msg.trim();
+  if (!trimmed) return false;
+  return isTechnicalHttpMessage(trimmed) || TECHNICAL_OR_PROVIDER_RE.test(trimmed);
+}
+
 function isSafeUserPhrase(msg: string): boolean {
   const lower = msg.trim().toLowerCase();
   if (!lower || lower.length > 200) return false;
-  if (isTechnicalHttpMessage(lower)) return false;
-  if (
-    /sql|exception|stack|undefined|null pointer|hibp|breach|timeout of \d+ms exceeded|\bat\s+[\w.$]+\(|com\.careerops|org\.springframework|java\./i.test(
-      lower,
-    )
-  ) {
-    return false;
-  }
-  return SAFE_USER_PHRASE_PREFIXES.some(prefix => lower.startsWith(prefix) || lower.includes(prefix));
+  if (isTechnicalOrProviderDiagnostic(lower)) return false;
+  return SAFE_USER_PHRASE_PREFIXES.some(prefix => lower.startsWith(prefix));
 }
 
 function skillEntitlementMessage(body: Record<string, unknown> | undefined): string | null {
@@ -118,7 +115,7 @@ function statusFallback(
           : typeof (body as { message?: string }).message === 'string'
             ? (body as { message: string }).message
             : null;
-      if (detail && detail.trim() && !isTechnicalHttpMessage(detail)) {
+      if (detail && detail.trim() && !isTechnicalOrProviderDiagnostic(detail)) {
         console.error('[dev] server error detail:', detail);
         return `Server error (${status}): ${detail.trim().slice(0, 180)}`;
       }
@@ -145,7 +142,7 @@ export function getUserFacingErrorMessage(
     const isTimeout =
       error.code === 'ECONNABORTED' ||
       error.code === 'ETIMEDOUT' ||
-      /\btimeout\b.*\bexceeded\b/i.test(error.message);
+      /\btimeout of \d+ms\b|\btimeout\b.*\bexceeded\b/i.test(error.message);
     if (isTimeout) {
       return 'The request timed out while waiting for the AI service. Please try again.';
     }

@@ -22,7 +22,7 @@ import {
   getTierLabel,
 } from '@/utils/reliabilityUtils';
 import { formatIE, formatPct } from './format';
-import { PanelSkeleton } from './PanelSkeleton';
+import { AppLoader } from '@/components/ui/AppLoader';
 import { MONTH_FIELDS } from './constants';
 import type { PermitCompany } from '@/services/permitAnalyticsService';
 
@@ -117,7 +117,7 @@ export function CompanyProfileDrawer({
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-outline-variant">
           <div className="min-w-0 flex-1">
             {isLoading ? (
-              <PanelSkeleton className="h-12 w-3/4" />
+              <AppLoader layout="inline" size="sm" label="Loading company…" />
             ) : (
               <>
                 <h2 className="text-lg font-bold text-on-surface leading-tight">
@@ -145,7 +145,7 @@ export function CompanyProfileDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
-          {isLoading && <PanelSkeleton className="h-64" />}
+          {isLoading && <AppLoader layout="block" label="Loading company profile…" className="py-16" />}
 
           {!isLoading && rel && (
             <section>

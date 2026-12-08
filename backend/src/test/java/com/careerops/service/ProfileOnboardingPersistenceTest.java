@@ -33,7 +33,6 @@ class ProfileOnboardingPersistenceTest {
     @Mock UserCvRepository cvs;
     @Mock UserJobRepository userJobs;
     @Mock UserRepository users;
-    @Mock AuditLogService audit;
     @Mock CvService cvService;
     @Mock CvSkillExtractionService skillExtraction;
     @Mock AesFieldEncryptor fieldEncryptor;
@@ -47,7 +46,7 @@ class ProfileOnboardingPersistenceTest {
     @BeforeEach
     void setUp() {
         profileService = new ProfileService(
-                profiles, cvs, userJobs, users, audit, cvService, skillExtraction, fieldEncryptor);
+                profiles, cvs, userJobs, users, cvService, skillExtraction, fieldEncryptor);
         lenient().when(fieldEncryptor.decrypt(any(), any())).thenAnswer(inv -> inv.getArgument(0));
         when(skillExtraction.extractForUser(any(), any(), any())).thenReturn(List.of());
         profile = UserProfile.builder()
@@ -131,7 +130,6 @@ class ProfileOnboardingPersistenceTest {
         assertThat(response.linkedInUrl()).isEqualTo("https://linkedin.com/in/jane");
         assertThat(response.githubUrl()).isEqualTo("https://github.com/jane");
         assertThat(response.websiteUrl()).isEqualTo("https://jane.dev");
-        verify(audit).log(userId, "ONBOARDING_COMPLETE", java.util.Map.of("targetRole", "Full Stack Developer"));
     }
 
     @Test

@@ -7,10 +7,10 @@ export function DashboardLayout() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-background ${showDevBanner ? 'pb-12' : ''}`}
+      className={`min-h-screen flex flex-col bg-background overflow-x-hidden ${showDevBanner ? 'pb-12' : ''}`}
     >
       <DashboardTopNav />
-      <div className="flex-1 flex flex-col min-h-0">
+      <div className="flex-1 flex flex-col min-h-0 min-w-0">
         <Outlet />
       </div>
     </div>

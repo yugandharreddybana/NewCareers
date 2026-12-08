@@ -10,6 +10,4 @@ ALTER TABLE careerops.user_profiles
 ALTER TABLE careerops.user_profiles
     ADD COLUMN IF NOT EXISTS "references" JSONB;
 ALTER TABLE careerops.user_profiles
-    ADD COLUMN IF NOT EXISTS facts TEXT[];
-ALTER TABLE careerops.user_profiles
     ADD COLUMN IF NOT EXISTS custom_sections JSONB;

@@ -145,7 +145,7 @@ export const MOCK_RESUME_VERSIONS = {
 // watchlistApi
 export const MOCK_WATCHLISTS = {
   watchlists: [
-    { id: 'wl-1', name: 'Dublin Senior React Roles', queryKeywords: 'React TypeScript', location: 'Dublin', minSalary: 70000, maxSalary: null, remoteOnly: false, sponsorshipRequired: false, minMatchScore: 70, alertEmail: true, alertInApp: true, status: 'active', lastRunAt: new Date().toISOString(), matchedTotal: 1, clickedTotal: 0, appliedTotal: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+    { id: 'wl-1', name: 'Dublin Senior React Roles', queryKeywords: 'React TypeScript', location: 'Dublin', minSalary: 70000, maxSalary: null, remoteOnly: false, sponsorshipRequired: false, minMatchScore: 70, alertEmail: true, status: 'active', lastRunAt: new Date().toISOString(), matchedTotal: 1, clickedTotal: 0, appliedTotal: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
   ],
   total: 1,
 };

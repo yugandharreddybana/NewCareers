@@ -23,8 +23,8 @@ public class ProfileImportApplyService {
             if (nonBlank(src.getName())) basics.setName(src.getName());
             if (nonBlank(src.getHeadline())) basics.setHeadline(src.getHeadline());
             if (nonBlank(src.getEmail())) basics.setEmail(src.getEmail());
-            if (nonBlank(src.getPhone())) basics.setPhone(src.getPhone());
-            if (nonBlank(src.getDob())) basics.setDob(src.getDob());
+            if (nonBlank(src.getPhoneCountryCode())) basics.setPhoneCountryCode(src.getPhoneCountryCode());
+            if (nonBlank(src.getPhoneNumber())) basics.setPhoneNumber(src.getPhoneNumber());
             if (nonBlank(src.getWebsite())) basics.setWebsite(src.getWebsite());
             if (nonBlank(src.getAddress())) basics.setAddress(src.getAddress());
             if (nonBlank(src.getCity())) basics.setCity(src.getCity());
@@ -176,7 +176,6 @@ public class ProfileImportApplyService {
                 .publications(publications)
                 .references(references)
                 .customSections(replace ? new ArrayList<>() : nullSafe(base.getCustomSections()))
-                .facts(replace ? new ArrayList<>() : nullSafe(base.getFacts()))
                 .build();
     }
 

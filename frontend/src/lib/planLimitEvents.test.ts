@@ -18,6 +18,8 @@ describe('planLimitEvents', () => {
       feature: 'ai_skill_run',
       currentPlan: 'FREE',
       upgradeUrl: '/pricing',
+      requiredPlan: null,
+      skillName: null,
     });
   });
 

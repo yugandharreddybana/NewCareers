@@ -8,11 +8,9 @@ import org.jspecify.annotations.Nullable;
 import com.careerops.exception.ApiException;
 import com.careerops.model.InterviewQuestionBank;
 import com.careerops.model.InterviewSession;
-import com.careerops.model.Notification;
 import com.careerops.model.UserJob;
 import com.careerops.repository.InterviewQuestionBankRepository;
 import com.careerops.repository.InterviewSessionRepository;
-import com.careerops.repository.NotificationRepository;
 import com.careerops.repository.UserJobRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -34,9 +32,7 @@ import java.util.stream.Collectors;
  *
  * Batch 3 update:
  * - generateInterviewKitAsync() runs the heavy Gemini call in a background
- *    @Async worker and notifies via NotificationRepository when done.
- *    The controller returns 202 Accepted immediately; client polls or listens
- *    on the SSE notification stream.
+ *    @Async worker. The controller returns 202 Accepted immediately; client polls.
  * - start() and reply() remain synchronous (they are fast DB + light AI calls).
  * - AiProviderMetricsService is used to record Gemini latency/failures.
  *
@@ -51,7 +47,6 @@ public class MockInterviewService {
     private final InterviewSessionRepository sessionRepo;
     private final InterviewQuestionBankRepository questionRepo;
     private final UserJobRepository userJobRepo;
-    private final NotificationRepository notificationRepo;
     private final GeminiService gemini;
     private final AiProviderMetricsService aiMetrics;
 
@@ -69,13 +64,11 @@ public class MockInterviewService {
     public MockInterviewService(InterviewSessionRepository sessionRepo,
                                  InterviewQuestionBankRepository questionRepo,
                                  UserJobRepository userJobRepo,
-                                 NotificationRepository notificationRepo,
                                  GeminiService gemini,
                                  AiProviderMetricsService aiMetrics) {
         this.sessionRepo = sessionRepo;
         this.questionRepo = questionRepo;
         this.userJobRepo = userJobRepo;
-        this.notificationRepo = notificationRepo;
         this.gemini = gemini;
         this.aiMetrics = aiMetrics;
     }
@@ -119,17 +112,11 @@ public class MockInterviewService {
             InterviewKitResponse response = toKitResponse(request.getUserJobId(), questions);
             asyncResultCache.put(jobId, response);
             asyncStatusCache.put(jobId, STATUS_COMPLETED);
-            pushNotification(userId, request.getUserJobId(), "MOCK_INTERVIEW_KIT_READY",
-                    "Your interview kit is ready!",
-                    "AI has generated " + questions.size() + " questions.");
             log.info("[MockInterviewAsync] Kit complete jobId={} - {} questions", jobId, questions.size());
             return CompletableFuture.completedFuture(response);
         } catch (Exception e) {
             asyncStatusCache.put(jobId, STATUS_FAILED);
             log.error("[MockInterviewAsync] Failed jobId={}: {}", jobId, e.getMessage());
-            pushNotification(userId, request.getUserJobId(), "MOCK_INTERVIEW_KIT_FAILED",
-                    "Interview kit could not be generated",
-                    "Please try again. Error: " + e.getMessage());
             return CompletableFuture.failedFuture(e);
         }
     }
@@ -171,17 +158,11 @@ public class MockInterviewService {
         try {
             List<InterviewQuestionBank> questions =
                     generateInterviewKit(userId, userJobId, jobTitle, jobDesc, cvSummary);
-            pushNotification(userId, userJobId, "MOCK_INTERVIEW_KIT_READY",
-                    "Your interview kit is ready!",
-                    "AI has generated " + questions.size() + " questions for \"" + jobTitle + "\".");
             log.info("[MockInterviewAsync] Kit complete: {} questions for userJobId={}",
                     questions.size(), userJobId);
             return CompletableFuture.completedFuture(questions);
         } catch (Exception e) {
             log.error("[MockInterviewAsync] Failed for userJobId={}: {}", userJobId, e.getMessage());
-            pushNotification(userId, userJobId, "MOCK_INTERVIEW_KIT_FAILED",
-                    "Interview kit could not be generated",
-                    "Please try again. Error: " + e.getMessage());
             return CompletableFuture.failedFuture(e);
         }
     }
@@ -328,9 +309,6 @@ public class MockInterviewService {
             session.setStatus("completed");
             session.setCompletedAt(Instant.now());
             sessionRepo.save(session);
-            pushNotification(userId, session.getUserJobId(), "MOCK_INTERVIEW_COMPLETE",
-                    "Mock interview complete!",
-                    "You scored " + String.format("%.1f", avg) + "/10 overall.");
         }
 
         @Nullable InterviewQuestionBank next = allQs.stream()
@@ -449,26 +427,6 @@ public class MockInterviewService {
             int valueEnd = block.indexOf("\"", valueStart);
             return valueEnd > valueStart ? block.substring(valueStart, valueEnd) : fallback;
         } catch (Exception e) { return fallback; }
-    }
-
-    // ── Notification helper ────────────────────────────────────────────────────
-
-    private void pushNotification(UUID userId, UUID userJobId, String type, String title, String body) {
-        try {
-            Notification n = new Notification();
-            n.setId(UUID.randomUUID());
-            n.setUserId(userId);
-            n.setType(type);
-            n.setTitle(title);
-            n.setBody(body);
-            n.setRead(false);
-            n.setCreatedAt(Instant.now());
-            n.setEntityType("user_job");
-            n.setEntityId(userJobId);
-            notificationRepo.save(n);
-        } catch (Exception e) {
-            log.warn("[MockInterview] Could not push notification type={}: {}", type, e.getMessage());
-        }
     }
 
     // ---- Mappers for 2.056 ----

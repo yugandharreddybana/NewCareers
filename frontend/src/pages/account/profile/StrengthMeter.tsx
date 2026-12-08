@@ -1,18 +1,17 @@
 export function StrengthMeter({ percent, hint }: { percent: number; hint: string }) {
   const clamped = Math.max(0, Math.min(100, percent));
-  let barColor = 'bg-[rgb(var(--nc-primary))]';
+  // Primary for healthy strength; amber/red only when the profile still needs work.
+  let barColor = 'bg-[rgb(var(--nc-primary))] shadow-[0_0_8px_rgb(var(--nc-primary)/0.35)]';
   if (clamped < 40) {
     barColor = 'bg-red-500';
   } else if (clamped < 70) {
     barColor = 'bg-amber-500';
-  } else {
-    barColor = 'bg-emerald-500';
   }
   return (
-    <div className="rounded-xl border border-[rgb(var(--nc-outline-variant))] bg-[rgb(var(--nc-surface-container-lowest))] p-4">
+    <div className="rounded-xl border border-[rgb(var(--nc-outline-variant))] bg-[rgb(var(--nc-surface-container))] p-4">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-sm font-semibold text-[rgb(var(--nc-on-surface))]">Profile strength</p>
-        <p className="text-sm tabular-nums text-[rgb(var(--nc-on-surface-variant))]">{clamped}%</p>
+        <p className="text-sm tabular-nums font-medium text-[rgb(var(--nc-on-surface))]">{clamped}%</p>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-[rgb(var(--nc-surface-container-high))]">
         <div

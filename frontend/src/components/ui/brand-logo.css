@@ -1,6 +1,9 @@
-/* BrandLogo mark — static (no motion). Size follows the Link height. */
+/* BrandLogo mark — static (no motion). Size follows the Link height / max-width. */
 .brand-logo-mark {
   display: block;
   height: 100%;
   width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
 }

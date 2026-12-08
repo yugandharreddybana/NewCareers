@@ -4,7 +4,7 @@ import { SectionHeader } from './accountSettingsShared';
 
 export default function AccountDangerZonePage() {
   return (
-    <main className="flex-1 flex flex-col gap-stack-lg min-w-0">
+    <main className="flex-1 flex flex-col gap-stack-lg min-w-0 w-full max-w-5xl">
       <AccountSettingsPageHeader
         title="Danger Zone"
         subtitle="Manage consent, export your data, or permanently delete your account."

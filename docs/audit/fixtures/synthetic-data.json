@@ -1,0 +1,63 @@
+{
+  "label": "SYNTHETIC AUDIT DATA — FICTIONAL, NOT CUSTOMERS",
+  "namespace": "audit-2026-12-07",
+  "accountDomain": "example.test",
+  "personas": [
+    {"id":"P01","email":"audit.graduate@example.test","name":"Asha Rowan","scenario":"Recent graduate","profile":"junior-analyst"},
+    {"id":"P02","email":"audit.experienced@example.test","name":"Bela Kavanagh","scenario":"Experienced job seeker","profile":"senior-engineer"},
+    {"id":"P03","email":"audit.simple@example.test","name":"Cora Vale","scenario":"Non-technical user","profile":"customer-support"},
+    {"id":"P04","email":"audit.incomplete@example.test","name":"Dara Moss","scenario":"Incomplete profile","profile":"empty"},
+    {"id":"P05","email":"audit.returning@example.test","name":"Eira Stone","scenario":"Returning user","profile":"senior-engineer"},
+    {"id":"P06","email":"audit.many@example.test","name":"Fara Quinn","scenario":"Many applications","profile":"senior-engineer"},
+    {"id":"P07","email":"audit.multicv@example.test","name":"Gita Flynn","scenario":"Multiple CV formats","profile":"junior-analyst"},
+    {"id":"P08","email":"audit.mobile@example.test","name":"Hana Doyle","scenario":"Mobile-only user","profile":"customer-support"},
+    {"id":"P09","email":"audit.keyboard@example.test","name":"Iona Reed","scenario":"Keyboard-only user","profile":"junior-analyst"},
+    {"id":"P10","email":"audit.slow@example.test","name":"Jaya Byrne","scenario":"Slow-network user","profile":"senior-engineer"},
+    {"id":"P11","email":"audit.invalid@example.test","name":"Kira West","scenario":"Invalid data","profile":"invalid"},
+    {"id":"P12","email":"audit.expired@example.test","name":"Lara Fox","scenario":"Expired session","profile":"junior-analyst"},
+    {"id":"P13","email":"audit.cross@example.test","name":"Mina Blake","scenario":"Unauthorized cross-account user","profile":"customer-support"},
+    {"id":"P14","email":"audit.repeat@example.test","name":"Nora Hale","scenario":"Repeated clicks/submissions","profile":"senior-engineer"},
+    {"id":"P15","email":"audit.resume@example.test","name":"Oona Hart","scenario":"Return after interruption","profile":"junior-analyst"}
+  ],
+  "profiles": {
+    "junior-analyst": {"headline":"Junior Data Analyst","city":"Cork","country":"Ireland","skills":["SQL","Python","Excel"],"education":[{"school":"Fictional South College","degree":"BSc Data Studies","year":2025}],"experience":[]},
+    "senior-engineer": {"headline":"Senior Software Engineer","city":"Dublin","country":"Ireland","skills":["Java","React","Spring","PostgreSQL"],"education":[{"school":"Fictional North Institute","degree":"BEng Software Systems","year":2013}],"experience":[{"employer":"Fictional Cedar Labs","role":"Software Engineer","start":"2018-01","end":"2025-11"}]},
+    "customer-support": {"headline":"Customer Support Specialist","city":"Galway","country":"Ireland","skills":["Customer support","CRM","Writing"],"education":[],"experience":[{"employer":"Fictional Bay Services","role":"Support Associate","start":"2022-03","end":"2025-08"}]},
+    "empty": {"headline":null,"city":null,"country":null,"skills":[],"education":[],"experience":[]},
+    "invalid": {"headline":"A" ,"city":"😀 Éire","country":"Ireland","skills":["SQL","sql","  SQL  "],"education":[{"school":"Fictional Time College","degree":"BSc","year":2099}],"experience":[]}
+  },
+  "jobs": [
+    {"id":"10000000-0000-4000-8000-000000000001","title":"Junior Data Analyst","company":"Fictional Maple Analytics","location":"Cork","sourceUrl":"https://example.test/jobs/analyst","expectedMatch":"P01"},
+    {"id":"10000000-0000-4000-8000-000000000002","title":"Senior Java Engineer","company":"Fictional River Tech","location":"Dublin","sourceUrl":"https://example.test/jobs/engineer","expectedMatch":"P02"},
+    {"id":"10000000-0000-4000-8000-000000000003","title":"Customer Support Specialist","company":"Fictional Coast Services","location":"Galway","sourceUrl":"https://example.test/jobs/support","expectedMatch":"P03"},
+    {"id":"10000000-0000-4000-8000-000000000004","title":"Junior Data Analyst","company":"Fictional Maple Analytics","location":"Cork","sourceUrl":"https://example.test/jobs/analyst?duplicate=1","expectedMatch":"P01","case":"duplicate listing"}
+  ],
+  "applicationHistory": [
+    {"persona":"P06","jobId":"10000000-0000-4000-8000-000000000001","manualStage":"Discovered"},
+    {"persona":"P06","jobId":"10000000-0000-4000-8000-000000000002","manualStage":"Applied"},
+    {"persona":"P06","jobId":"10000000-0000-4000-8000-000000000003","manualStage":"Interview"}
+  ],
+  "coverLetterInputs": [
+    {"persona":"P01","jobId":"10000000-0000-4000-8000-000000000001","motivation":"I enjoy turning messy tables into clear decisions.","evidence":"Fictional university project: cleaned 10,000 survey rows with SQL and Python."},
+    {"persona":"P02","jobId":"10000000-0000-4000-8000-000000000002","motivation":"I want to build reliable services for Irish teams.","evidence":"At Fictional Cedar Labs, improved deployment recovery time during a training exercise."},
+    {"persona":"P04","jobId":"10000000-0000-4000-8000-000000000001","motivation":"","evidence":""}
+  ],
+  "interviewPreparationInputs": [
+    {"persona":"P01","jobId":"10000000-0000-4000-8000-000000000001","question":"Explain a SQL query you improved in a fictional school project.","answer":"I added an index in a class exercise and compared query plans."},
+    {"persona":"P02","jobId":"10000000-0000-4000-8000-000000000002","question":"Describe a production incident you handled.","answer":"In a fictional scenario, I rolled back a faulty deployment and documented the cause."},
+    {"persona":"P11","jobId":"not-a-uuid","question":"","answer":"😀 Éire"}
+  ],
+  "invalidCases": [
+    {"kind":"email","value":"not-an-email"},
+    {"kind":"url","value":"javascript:alert(1)"},
+    {"kind":"date","value":"2025-02-30"},
+    {"kind":"uuid","value":"not-a-uuid"},
+    {"kind":"longText","construction":"repeat 'AUDIT' 20000 times at test runtime"},
+    {"kind":"suspiciousFilename","multipartFilename":"../resume.pdf"},
+    {"kind":"misleadingExtension","fixture":"misleading.pdf"},
+    {"kind":"corruptFile","fixture":"corrupt.pdf"},
+    {"kind":"oversizedFile","fixture":"oversized.pdf"},
+    {"kind":"duplicateRequest","construction":"send same synthetic mutation twice"},
+    {"kind":"expiredAuth","construction":"expire isolated synthetic session, then retry"}
+  ]
+}

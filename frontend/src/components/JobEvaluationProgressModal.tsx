@@ -43,7 +43,7 @@ export const JobEvaluationProgressModal: React.FC<Props> = ({
           ) : isError ? (
             <div className="text-4xl mb-2">⚠️</div>
           ) : (
-            <div className="text-4xl mb-2 animate-pulse">🔍</div>
+            <AppLoader layout="block" size="md" className="py-2" />
           )}
           <h2 className="text-xl font-semibold text-on-surface">
             {isComplete
@@ -122,9 +122,7 @@ export const JobEvaluationProgressModal: React.FC<Props> = ({
         {/* ── Complete state ── */}
         {isComplete && (
           <div className="text-center">
-            <p className="text-sm font-medium text-teal-600 dark:text-teal-400 animate-pulse">
-              Loading your dashboard…
-            </p>
+            <AppLoader layout="inline" size="sm" label="Loading your dashboard…" />
           </div>
         )}
 

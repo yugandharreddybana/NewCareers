@@ -33,7 +33,6 @@ class ProfileServiceFieldDecryptionTest {
     @Mock UserCvRepository cvs;
     @Mock UserJobRepository userJobs;
     @Mock UserRepository users;
-    @Mock AuditLogService audit;
     @Mock CvService cvService;
     @Mock CvSkillExtractionService skillExtraction;
     @Mock UserKeyService userKeyService;
@@ -46,7 +45,7 @@ class ProfileServiceFieldDecryptionTest {
         USER_DEK[0] = 9;
         encryptor = AesFieldEncryptor.forTest(userKeyService, null);
         profileService = new ProfileService(
-                profiles, cvs, userJobs, users, audit, cvService, skillExtraction, encryptor);
+                profiles, cvs, userJobs, users, cvService, skillExtraction, encryptor);
         lenient().when(userKeyService.getUserDek(USER_ID)).thenReturn(USER_DEK);
         lenient().when(skillExtraction.extractForUser(any(), any(), any())).thenReturn(List.of());
         lenient().when(cvs.findFirstByUserIdAndIsActiveTrueOrderByUploadedAtDesc(USER_ID))

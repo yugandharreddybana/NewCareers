@@ -96,11 +96,14 @@ public class OnboardingCvParseService {
 
         String name = fileUtil.sanitizeFilename(file.getOriginalFilename());
         String lc = name.toLowerCase(Locale.ROOT);
-        if (!(lc.endsWith(".pdf") || lc.endsWith(".docx"))) {
-            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Only PDF or DOCX");
+        boolean plainText = lc.endsWith(".md") || lc.endsWith(".txt");
+        if (!(lc.endsWith(".pdf") || lc.endsWith(".docx") || plainText)) {
+            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Only PDF, DOCX, or Markdown");
         }
         byte[] bytes = file.getBytes();
-        validateMagicBytes(bytes, name, file.getContentType());
+        if (!plainText) {
+            validateMagicBytes(bytes, name, file.getContentType());
+        }
 
         long extractStartNs = System.nanoTime();
         String parsedText = parser.extract(

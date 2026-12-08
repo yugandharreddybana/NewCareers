@@ -7,7 +7,7 @@ import { skillsApi } from '@/services/skillsApi';
 import { queryKeys } from '@/lib/queryKeys';
 import { SUBSCRIPTION_QUERY_KEY } from '@/lib/subscriptionUtils';
 import { formatSkillTokens } from '@/lib/formatSkillTokens';
-import { getUserFacingErrorMessage } from '@/lib/userFacingError';
+import { getUserFacingErrorMessage, isTechnicalOrProviderDiagnostic } from '@/lib/userFacingError';
 import { useNavigate } from 'react-router-dom';
 import type { SkillName } from '@/types/skills';
 import { ChevronDown, ChevronUp, Play, Download, CheckCircle2, Sparkles, Lock } from 'lucide-react';
@@ -18,9 +18,6 @@ import {
   isSkillEntitled,
   planDisplayName,
 } from '@/lib/skillCatalog';
-
-const TECHNICAL_SKILL_ERROR_RE =
-  /exception|stack|nullpointer|\bat\s+[\w.$]+\(|timeout of \d+ms|com\.careerops|org\.springframework|java\./i;
 
 const SKILL_LIST = SKILL_CATALOG.filter(s => s.scope === 'job');
 
@@ -69,6 +66,19 @@ export default function Skills() {
     }
   }, [jobs]);
 
+  const clearSkillOutput = (key: string) => {
+    setSkillResults(prev => {
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+    setSkillTokens(prev => {
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+  };
+
   const handleRunSkill = async (jobId: string, skillId: SkillName) => {
     const skill = SKILL_LIST.find(s => s.id === skillId);
     if (skill && !isSkillEntitled(skillId, effectivePlan ?? 'FREE', subscription?.allowedSkills)) {
@@ -95,19 +105,10 @@ export default function Skills() {
         void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
         toast.success(`${skillId.replace('-', ' ')} completed successfully!`);
       } else if (res.type === 'ERROR') {
-        setSkillResults(prev => {
-          const copy = { ...prev };
-          delete copy[key];
-          return copy;
-        });
-        setSkillTokens(prev => {
-          const copy = { ...prev };
-          delete copy[key];
-          return copy;
-        });
+        clearSkillOutput(key);
         const rawMsg = res.errorMessage?.trim();
         const safeMsg =
-          rawMsg && !TECHNICAL_SKILL_ERROR_RE.test(rawMsg)
+          rawMsg && !isTechnicalOrProviderDiagnostic(rawMsg)
             ? rawMsg
             : `Failed to run ${skillId.replace('-', ' ')}`;
         toast.error(safeMsg);
@@ -120,6 +121,7 @@ export default function Skills() {
         });
       }
     } catch (err: unknown) {
+      clearSkillOutput(key);
       toast.error(getUserFacingErrorMessage(err, `Failed to run ${skillId.replace('-', ' ')}`));
     } finally {
       setRunningSkills(prev => ({ ...prev, [key]: false }));

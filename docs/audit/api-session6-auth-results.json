@@ -1,0 +1,45 @@
+{
+  "label": "SYNTHETIC AUDIT / isolated H2 authenticated API",
+  "steps": [
+    {
+      "path": "/csrf",
+      "status": 200,
+      "excerpt": "[redacted]"
+    },
+    {
+      "path": "/auth/login",
+      "status": 200,
+      "excerpt": "{\"user\":{\"id\":\"aed7bf40-677b-44d5-8414-a7f280429fd8\",\"name\":\"Asha Rowan\",\"username\":\"audit_session6_p06\",\"email\":\"audit-session6-p06@careerops.test\",\"role\":\"USER\",\"onboarded\":false,\"createdAt\":\"2026-12-07T14:11:41.472662Z\",\"passwordLoginEnabled\":true"
+    },
+    {
+      "path": "/auth/me",
+      "status": 200,
+      "excerpt": "{\"id\":\"aed7bf40-677b-44d5-8414-a7f280429fd8\",\"name\":\"Asha Rowan\",\"username\":\"audit_session6_p06\",\"email\":\"audit-session6-p06@careerops.test\",\"role\":\"USER\",\"onboarded\":false,\"createdAt\":\"2026-12-07T14:11:41.472662Z\",\"passwordLoginEnabled\":true}"
+    },
+    {
+      "path": "/jobs",
+      "status": 200,
+      "excerpt": "{\"items\":[],\"dailyCount\":0,\"dailyLimit\":5,\"remaining\":5,\"totalCount\":0,\"page\":0,\"size\":20,\"hasMore\":false,\"pipelineTotal\":0}"
+    },
+    {
+      "path": "/watchlists",
+      "status": 200,
+      "excerpt": "{\"watchlists\":[],\"total\":0}"
+    },
+    {
+      "path": "/kanban/columns",
+      "status": 200,
+      "excerpt": "{}"
+    },
+    {
+      "path": "/auto-apply/history",
+      "status": 404,
+      "excerpt": "{\"error\":\"Not found\",\"status\":404,\"timestamp\":\"2026-12-07T14:11:56.341892100Z\",\"code\":\"NOT_FOUND\",\"path\":\"/api/auto-apply/history\",\"correlationId\":\"e519e0934974\",\"fieldErrors\":null,\"captchaRequired\":false}"
+    },
+    {
+      "path": "/workspaces",
+      "status": 404,
+      "excerpt": "{\"error\":\"Not found\",\"status\":404,\"timestamp\":\"2026-12-07T14:11:56.358429100Z\",\"code\":\"NOT_FOUND\",\"path\":\"/api/workspaces\",\"correlationId\":\"41215b4e9ec2\",\"fieldErrors\":null,\"captchaRequired\":false}"
+    }
+  ]
+}

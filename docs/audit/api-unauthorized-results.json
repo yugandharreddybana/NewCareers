@@ -1,0 +1,29 @@
+{
+  "label": "SYNTHETIC AUDIT / signed-out API checks",
+  "responses": [
+    {
+      "path": "/jobs",
+      "status": 401
+    },
+    {
+      "path": "/jobs/recommended",
+      "status": 401
+    },
+    {
+      "path": "/kanban/columns",
+      "status": 401
+    },
+    {
+      "path": "/workspaces",
+      "status": 401
+    },
+    {
+      "path": "/auto-apply/history",
+      "status": 401
+    },
+    {
+      "path": "/profile",
+      "status": 401
+    }
+  ]
+}

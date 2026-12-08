@@ -6,11 +6,15 @@ import com.careerops.exception.ApiException;
 import com.careerops.model.UserProfile;
 import com.careerops.service.CvService;
 import com.careerops.service.LinkedInImportService;
+import com.careerops.service.PdfExportService;
 import com.careerops.service.ProfileCvImportService;
 import com.careerops.ratelimit.RateLimited;
 import com.careerops.service.ProfileEditorService;
 import com.careerops.service.ProfileService;
 import com.careerops.util.AuthUtil;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,17 +32,20 @@ public class ProfileController {
     private final LinkedInImportService linkedIn;
     private final ProfileCvImportService cvImport;
     private final ProfileEditorService profileEditor;
+    private final PdfExportService pdfExport;
     private final com.careerops.service.VirusScannerService scanner;
 
     public ProfileController(ProfileService p, CvService c, LinkedInImportService li,
                              ProfileCvImportService cvImport,
                              ProfileEditorService profileEditor,
+                             PdfExportService pdfExport,
                              com.careerops.service.VirusScannerService s) {
         this.profile = p;
         this.cv = c;
         this.linkedIn = li;
         this.cvImport = cvImport;
         this.profileEditor = profileEditor;
+        this.pdfExport = pdfExport;
         this.scanner = s;
     }
 
@@ -124,6 +131,19 @@ public class ProfileController {
             @RequestHeader(value = "If-Match", required = false) Long ifMatch,
             @PathVariable String itemId) {
         return profile.deletePortfolioItem(AuthUtil.currentUserId(), itemId, ifMatch);
+    }
+
+    @GetMapping(value = "/resume/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @RateLimited(capacity = 20, requestsPerMinute = 20)
+    public ResponseEntity<byte[]> downloadBaseResumePdf() {
+        UUID userId = AuthUtil.currentUserId();
+        byte[] pdf = pdfExport.generateBaseResumePdf(userId);
+        String filename = pdfExport.resumeAttachmentName(userId, "pdf");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 
     @GetMapping("/editor")

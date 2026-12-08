@@ -9,7 +9,6 @@ import com.careerops.dto.GdprExportDtos.UserExport;
 import com.careerops.exception.ResourceNotFoundException;
 import com.careerops.model.User;
 import com.careerops.repository.AiTokenUsageRepository;
-import com.careerops.repository.AuditLogRepository;
 import com.careerops.repository.SkillRunRepository;
 import com.careerops.repository.UserConsentRepository;
 import com.careerops.repository.UserCvRepository;
@@ -26,7 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -41,10 +39,8 @@ public class GdprExportService {
     private final UserCvRepository cvs;
     private final UserConsentRepository consents;
     private final UserJobRepository userJobs;
-    private final AuditLogRepository auditLogs;
     private final SkillRunRepository skillRuns;
     private final AiTokenUsageRepository tokenUsage;
-    private final AuditLogService audit;
     private final ObjectMapper objectMapper;
     private final OrgMemberRepository orgMembers;
     private final SubscriptionRepository subscriptions;
@@ -55,10 +51,8 @@ public class GdprExportService {
             UserCvRepository cvs,
             UserConsentRepository consents,
             UserJobRepository userJobs,
-            AuditLogRepository auditLogs,
             SkillRunRepository skillRuns,
             AiTokenUsageRepository tokenUsage,
-            AuditLogService audit,
             ObjectMapper objectMapper,
             OrgMemberRepository orgMembers,
             SubscriptionRepository subscriptions) {
@@ -67,10 +61,8 @@ public class GdprExportService {
         this.cvs = cvs;
         this.consents = consents;
         this.userJobs = userJobs;
-        this.auditLogs = auditLogs;
         this.skillRuns = skillRuns;
         this.tokenUsage = tokenUsage;
-        this.audit = audit;
         this.objectMapper = objectMapper.copy()
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         this.orgMembers = orgMembers;
@@ -84,7 +76,6 @@ public class GdprExportService {
 
         var cvRows = cvs.findByUserIdOrderByUploadedAtDesc(userId);
         var jobRows = userJobs.findByUserIdOrderByDeliveredAtDesc(userId);
-        var auditRows = auditLogs.findByUserIdOrderByCreatedAtDesc(userId);
         var consentRows = consents.findAllByUserIdOrderByAcceptedAtDesc(userId);
         var skillRunRows = skillRuns.findAllByUserIdOrderByCreatedAtDesc(userId);
         var tokenRows = tokenUsage.findByUserIdOrderByCreatedAtDesc(userId);
@@ -102,19 +93,10 @@ public class GdprExportService {
                 profiles.findByUserId(userId).orElse(null),
                 cvRows.stream().map(UserCvExport::from).toList(),
                 jobRows,
-                auditRows,
                 consentRows,
                 skillRunRows.stream().map(SkillRunExport::from).toList(),
                 tokenRows.stream().map(TokenUsageExport::from).toList(),
                 subscriptionRows);
-
-        audit.log(userId, "DATA_EXPORT_REQUESTED", request, Map.of(
-                "cvCount", cvRows.size(),
-                "jobCount", jobRows.size(),
-                "auditCount", auditRows.size(),
-                "consentCount", consentRows.size(),
-                "skillRunCount", skillRunRows.size(),
-                "tokenUsageCount", tokenRows.size()));
 
         try {
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(payload);
