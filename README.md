@@ -233,6 +233,8 @@ After the H2 database is created the first time (same account for local UI, Play
 | Email | `dev@careerops.ie` |
 | Password | `password` |
 
+Local H2 only, plus local Postgres when `SPRING_PROFILES_ACTIVE=dev` (V110). Staging and production rotate that password in V143 and demote the account if it still had the published password. Do not expect this login there.
+
 If login fails after an old broken DB, stop Java, delete `%USERPROFILE%\.careerops\db\*.mv.db` (or `~/.careerops/db/`), restart the backend, then try again.
 
 ---

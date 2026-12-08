@@ -41,7 +41,7 @@ Open http://localhost:5173 — seed login **`dev@careerops.ie` / `password`**.
 | Default DB file | `${user.home}/.careerops/db/careerops.mv.db` |
 | Override path | Set `H2_DATABASE_PATH` to a folder (no `.mv.db` suffix), e.g. `H2_DATABASE_PATH=D:/Career/careerops-db` before `mvn spring-boot:run` |
 | Reset local data | Stop Java, delete the `.mv.db` / `.trace.db` files in that folder, restart (schema + dev seed recreated) |
-| Seeded dev login | `dev@careerops.ie` / `password` — H2 on first DB create; Postgres after Flyway **V110** (restart Java once). Same account for Playwright E2E / CI checks with `VITE_DEV_BYPASS_GUARDS=false`. |
+| Seeded dev login | `dev@careerops.ie` / `password` — H2 on first DB create; local Postgres profile `dev` after Flyway **V110**. Staging and production rotate it in **V143** (the account is no longer an admin if it still had the published password). |
 
 If you previously ran the backend when it used **in-memory** H2, that data is gone — register again once, or use the seeded dev account above.
 
